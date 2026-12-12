@@ -10,7 +10,7 @@
 
 拖尾（Trail）是游戏中常见且重要的视觉反馈手段：技能轨迹、高速运动残影、特效发射物等，都能通过拖尾增强动作的清晰度与观赏性。本项目的目标是在课程提供的 Dandelion 框架内，实现一套可复用的实时拖尾特效系统。
 
-- **解决什么问题**：Dandelion 原生提供场景布局、离线渲染、网格编辑与基础模拟能力，但**没有实时拖尾能力**。本项目为它补齐这一块，并让条带、粒子两套特效方案共用同一套渲染整合与公共接口。
+- **解决什么问题**：Dandelion 原生提供场景布局、离线渲染、网格编辑与基础模拟能力，但**没有实时拖尾能力**。本项目为它补齐这一块。条带、粒子两种方案**分别维护独立的数据结构和生成算法**，共享每帧的 `TrailUpdateContext`，并通过统一的 `TrailRenderer` 接入 Dandelion 的实时预览渲染。
 - **为什么选择 Dandelion**：课程指定的教学框架，OpenGL 渲染管线、ImGui 界面、相机与场景管理都已就绪，可以聚焦于拖尾本身的算法与渲染，而非从零搭建引擎。
 - **总体目标**：
   - 条带拖尾（Ribbon Trail）与粒子拖尾（Particle Trail）两种方案。
@@ -100,7 +100,7 @@ docs/
 
 - **操作系统**：Windows 10 / 11（x64）。
 - **编译器 / 工具链**：MSVC（Visual Studio 2022）。
-- **构建工具**：CMake（≥ 3.14）+ MSBuild。
+- **构建工具**：CMake（≥ 3.24，项目 `CMakeLists.txt` 的最低要求；本机实测 4.2.0-rc3）+ MSBuild。
 - **GPU / OpenGL**：≥ OpenGL 3.3 Core Profile（实测 4.6）。
 - **第三方依赖**：Dandelion 原有依赖位于 `deps/`（GLFW、Assimp、Eigen、ImGui、Catch2、nlohmann/json 等），以及官方预编译静态库 `dandelion-ray` / `dandelion-bvh`（需从官方 Release 获取，见 [`docs/BUILDING.md`](docs/BUILDING.md) §4）。
 

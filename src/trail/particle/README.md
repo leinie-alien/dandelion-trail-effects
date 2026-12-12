@@ -51,6 +51,7 @@ public:
 ## 数据约定（详见 `docs/INTERFACE.md`）
 - `color` 各通道取值 [0, 1]，A 通道用于透明度渐隐。
 - `normalized_age`：0 = 刚生成，1 = 寿命结束（B 移除）。
+- `size` 为粒子在世界空间中的边长（Billboard 四边形边长）。
 - 坐标一律世界坐标系。
 
 ## 由 B 创建的文件

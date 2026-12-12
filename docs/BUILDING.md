@@ -36,7 +36,7 @@
 | 工具 | 要求 | 本机实测版本 |
 |---|---|---|
 | Visual Studio | 2022（含"C++ 桌面开发"工作负载，即 MSVC + MSBuild） | VS 2022 Community，MSVC 14.44.35207，MSBuild 17.14 |
-| CMake | ≥ 3.14（官方要求；推荐最新稳定版） | 4.2.0-rc3 |
+| CMake | ≥ 3.24（根 `CMakeLists.txt` 与 `test/CMakeLists.txt` 的 `cmake_minimum_required`） | 4.2.0-rc3（本机实测版本） |
 | Git | 任意可用版本 | — |
 | 终端 | PowerShell 或 CMD 均可（推荐 Windows Terminal + PowerShell） | — |
 
@@ -199,9 +199,12 @@ Release\dandelion.exe
 
 ## 11. 重新配置工程
 
-**删除了 build 目录 / 更换环境 / 想干净重建时**：先删除目录，再重新 configure（必须带 `/EHsc`）：
+**删除了 build 目录 / 更换环境 / 想干净重建时**：先删除目录，再重新 configure（必须带 `/EHsc`）。
 
-PowerShell / CMD：
+> 注意：删除目录的命令在 PowerShell 与 CMD 中**不同**——`Remove-Item` 是 PowerShell 命令，
+> **不是 CMD 命令**；CMD 请用 `rmdir`。
+
+PowerShell：
 ```powershell
 # 主程序
 Remove-Item -Recurse -Force build
@@ -213,7 +216,19 @@ Remove-Item -Recurse -Force build-test
 cmake -S test -B build-test -DCMAKE_CXX_FLAGS="/DWIN32 /D_WINDOWS /EHsc"
 cmake --build build-test --config Release --parallel 8
 ```
-CMD 删除目录：`rmdir /s /q build`（或 `rmdir /s /q build-test`）。
+
+CMD：
+```bat
+REM 主程序
+rmdir /s /q build
+cmake -S . -B build -DCMAKE_CXX_FLAGS="/DWIN32 /D_WINDOWS /EHsc"
+cmake --build build --config Release --parallel 8
+
+REM 测试程序
+rmdir /s /q build-test
+cmake -S test -B build-test -DCMAKE_CXX_FLAGS="/DWIN32 /D_WINDOWS /EHsc"
+cmake --build build-test --config Release --parallel 8
+```
 
 **修改了 `CMakeLists.txt`（如新增 .cpp 文件）**：不需要删目录。直接重新 configure 一次即可
 （CMake 会在下次构建时自动检测，显式执行更稳妥）：
@@ -226,15 +241,19 @@ cmake -S test -B build-test
 
 ## 12. 新增 .cpp 文件后的 CMake 修改
 
-`CMakeLists.txt` 用显式源码列表组织（主程序 `dandelion` 与测试 `test` 是两套）：
+`CMakeLists.txt` 用显式源码列表组织（主程序 `dandelion` 与测试 `test` 是两套）。**根 `CMakeLists.txt` 由 C 统一维护**。
 
-- **主程序**（根 `CMakeLists.txt`）：在对应的源码列表变量中追加新文件路径，
-  例如 `src/trail/effects/` 下的新文件可加到：
+- **主程序（根 `CMakeLists.txt`）**：新增的 Trail `.cpp` **必须**加入主程序源码列表，
+  否则不会被编译。在对应的源码列表变量中追加新文件路径，例如 `src/trail/effects/` 下的新文件可加到：
   ```cmake
-  set(DANDELION_RENDER_SOURCES ... )          # 或新建 set(DANDELION_TRAIL_SOURCES ...)
+  set(DANDELION_TRAIL_SOURCES
+      src/trail/effects/trail_renderer.cpp
+      ...
+  )
   ```
   并确保该变量出现在 `set(SOURCES ...)` 中，然后重新 configure + build。
-- **测试程序**（`test/CMakeLists.txt`）：同理，在 `set(TEST_SOURCES ...)` 或 `SOURCES` 中追加。
+- **测试程序（`test/CMakeLists.txt`）**：**只在需要编译相关模块或编写单元测试时**，
+  才把对应源文件加入 `set(TEST_SOURCES ...)` 或 `SOURCES`。平时不需要的模块源文件不必加入测试工程。
 - 头文件（`.hpp`）不需要登记到 CMakeLists，被 `#include` 即可。
 
 ## 13. 常见编译错误及解决方法

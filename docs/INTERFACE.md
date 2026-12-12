@@ -28,10 +28,15 @@
 
 | 字段 | 类型 | 含义 | GPU 上传方式 |
 |---|---|---|---|
-| `positions` | `std::vector<Eigen::Vector3f>` | 顶点位置（世界坐标） | `GL::ArrayBuffer<Vector3f,3>` |
-| `uvs` | `std::vector<Eigen::Vector2f>` | 顶点纹理坐标 | `GL::ArrayBuffer<Vector2f,2>` |
-| `colors` | `std::vector<Eigen::Vector4f>` | 顶点颜色 RGBA，A 通道用于渐隐 | `GL::ArrayBuffer<Vector4f,4>` |
+| `positions` | `std::vector<Eigen::Vector3f>` | 顶点位置（世界坐标） | `GL::ArrayBuffer<float, 3>` |
+| `uvs` | `std::vector<Eigen::Vector2f>` | 顶点纹理坐标 | `GL::ArrayBuffer<float, 2>` |
+| `colors` | `std::vector<Eigen::Vector4f>` | 顶点颜色 RGBA，A 通道用于渐隐 | `GL::ArrayBuffer<float, 4>` |
 | `indices` | `std::vector<unsigned int>` | 三角形索引 | `GL::ElementArrayBuffer<3>`（GL_UNSIGNED_INT） |
+
+> **GPU 上传说明**：`GL::ArrayBuffer<T, size>` 的 `T` 必须是**基本数据类型**
+> （参考 `src/platform/gl.hpp` 与 `GL::DrawableMesh` 的 `ArrayBuffer<float, N>` 用法）。
+> CPU 端字段使用 `Eigen::Vector2f / Vector3f / Vector4f`；**C 在上传 GPU 前需把顶点属性
+> 展平为 `float` 数组**（`GL::ArrayBuffer<float, N>`），索引保持 `GL::ElementArrayBuffer<3>`。
 
 **不变量（A 保证，C 依赖）**：
 - `positions` / `uvs` / `colors` 三个数组长度必须一致。
@@ -46,13 +51,16 @@
 | 字段 | 类型 | 含义 | 单位 / 约定 |
 |---|---|---|---|
 | `position` | `Eigen::Vector3f` | 粒子位置 | 世界坐标系 |
-| `size` | `float` | 粒子大小 | 世界空间尺寸；到屏幕像素的换算由 C 决定 |
+| `size` | `float` | 粒子在世界空间中的边长 | 世界空间单位；C 用它生成面向相机的 Billboard 四边形 |
 | `color` | `Eigen::Vector4f` | 粒子颜色 RGBA | 各通道 [0, 1]，A 通道用于渐隐 |
 | `normalized_age` | `float` | 归一化年龄 | 0 = 刚生成，1 = 寿命结束 |
 
 **约定（B 保证）**：
 - `normalized_age` 由 B 单调推进到 1；达到 1 的粒子由 B 移除。
 - 无存活粒子时返回空数组，C 必须跳过空数据。
+- **渲染方案（第一版）为 Billboard 四边形**：C 用相机 `right/up` 方向为每个粒子生成
+  一个面向相机的四边形（两个三角形），并负责 UV、纹理、Shader 与透明度。**B 只提供
+  `position / size / color / normalized_age`，不负责朝向计算。**
 
 ---
 
@@ -136,7 +144,9 @@ public:
     void render_ribbon(const RibbonMeshData& data,
                        const Eigen::Matrix4f& view_projection);           // 条带：GL_TRIANGLES
     void render_particles(const std::vector<ParticleInstanceData>& particles,
-                          const Eigen::Matrix4f& view_projection);        // 粒子：GL_POINTS
+                          const Eigen::Matrix4f& view_projection,
+                          const Eigen::Vector3f& camera_right,
+                          const Eigen::Vector3f& camera_up);              // 粒子：Billboard 四边形（两个三角形/粒子）
     void shutdown();                                                      // 窗口销毁前调用
 };
 ```
@@ -148,8 +158,10 @@ public:
   `GL::ArrayBuffer` / `GL::ElementArrayBuffer`，见 `src/platform/gl.hpp`），按
   `GL_TRIANGLES` + `GL_UNSIGNED_INT` 绘制。`view_projection` 为 `Matrix4f`，与 Dandelion
   每帧 uniform 约定一致（`preview_renderer.cpp:76`）。**空数据直接返回**。
-- `render_particles(particles, view_projection)`：把存活粒子数组以 `GL_POINTS` 上传绘制。
-  **空数据直接返回**。
+- `render_particles(particles, view_projection, camera_right, camera_up)`：把存活粒子数组渲染为
+  **面向相机的 Billboard 四边形**——每个粒子用 `camera_right / camera_up` 构造两个三角形，
+  C 负责 UV、纹理、Shader 与透明度。`camera_right / camera_up` 由调用方从相机 view 矩阵的
+  行向量取得（`view.row(0).head<3>()` 为 right，`view.row(1).head<3>()` 为 up）。**空数据直接返回**。
 - `shutdown()`：释放 Shader 与 GL 缓冲。在 `glfwDestroyWindow` 之前调用
   （参考 `PreviewRenderer::delete_shaders()` / `delete_drawable_resources()`）。
 
@@ -184,9 +196,13 @@ public:
      ribbon.update(ctx);            // A 的条带
      particles.update(ctx);         // B 的粒子
 3. 渲染阶段（C）：
-     view_projection = scene.main_camera.projection() * scene.main_camera.view();
-     trail_renderer.render_ribbon(ribbon.get_mesh_data(), view_projection);
-     trail_renderer.render_particles(particles.get_particles(), view_projection);
+     const Eigen::Matrix4f vp =
+         scene.main_camera.projection() * scene.main_camera.view();
+     const Eigen::Matrix4f view    = scene.main_camera.view();
+     const Eigen::Vector3f cam_rgt = view.row(0).head<3>();   // 相机 right
+     const Eigen::Vector3f cam_up  = view.row(1).head<3>();   // 相机 up
+     trail_renderer.render_ribbon(ribbon.get_mesh_data(), vp);
+     trail_renderer.render_particles(particles.get_particles(), vp, cam_rgt, cam_up);
 ```
 
 原则：**先全部更新、再全部渲染**。A / B 之间不互相调用，C 只消费两个 `get_*()` 的结果。
@@ -238,7 +254,8 @@ ctx.emitting         = true;
 
 particles.update(ctx);                                              // ① 更新
 const std::vector<ParticleInstanceData>& live = particles.get_particles(); // ② 取存活粒子
-trail_renderer.render_particles(live, view_projection);             // ③ 交给 C
+// ③ 交给 C（Billboard 的相机 right/up 由 C / 调用方从场景相机提供）
+trail_renderer.render_particles(live, view_projection, cam_right, cam_up);
 ```
 
 ### C —— 渲染整合的最小使用（C 的集成代码视角）
@@ -261,9 +278,12 @@ ribbon.update(ctx);                    // ① 更新 A
 particles.update(ctx);                 // ② 更新 B
 
 const Eigen::Matrix4f vp =
-    scene.main_camera.projection() * scene.main_camera.view();   // ③ 计算 VP
-trail_renderer.render_ribbon(ribbon.get_mesh_data(), vp);        // ④ 渲染条带
-trail_renderer.render_particles(particles.get_particles(), vp);  // ⑤ 渲染粒子
+    scene.main_camera.projection() * scene.main_camera.view();        // ③ 计算 VP
+const Eigen::Matrix4f view    = scene.main_camera.view();
+const Eigen::Vector3f cam_rgt = view.row(0).head<3>();               // 相机 right
+const Eigen::Vector3f cam_up  = view.row(1).head<3>();               // 相机 up
+trail_renderer.render_ribbon(ribbon.get_mesh_data(), vp);            // ④ 渲染条带
+trail_renderer.render_particles(particles.get_particles(), vp, cam_rgt, cam_up); // ⑤ 渲染粒子
 
 // 程序退出前
 trail_renderer.shutdown();
@@ -283,6 +303,8 @@ trail_renderer.shutdown();
 
 - 拖尾参数结构（`TrailConfig`：寿命、顶点上限、宽度、开关等）——GUI 阶段在 common 或 effects 中定义。
 - `TrailRenderMode`（RIBBON / PARTICLES 枚举）——effects 阶段按需定义。
-- `TrailUpdateContext` 的相机朝向（`camera_right` / `camera_up`）与累计时间字段——若条带需要面向相机时再加。
+- `TrailUpdateContext` 的相机朝向字段——粒子 Billboard 的 `camera_right / camera_up` 已通过
+  `render_particles` 参数提供，`TrailUpdateContext` 不再需要。若**条带**后续需要面向相机，
+  再考虑在 `TrailUpdateContext` 或 `render_ribbon` 中加入。
 - CPU 数据的 `dirty` 标志（对应 `Mesh::modified` 的懒上传模式）——性能优化阶段再加。
 - 条带与粒子各自模块的内部配置（由 A / B 自行定义）。
