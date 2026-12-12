@@ -34,7 +34,7 @@ public:
 |---|---|---|
 | `initialize` | 创建拖尾 Shader、VAO/VBO/EBO 等 GL 资源 | GL 上下文初始化后一次（参考 `PreviewRenderer::compile_shaders()` 的时机） |
 | `render_ribbon` | 上传 `RibbonMeshData` 并绘制；`view_projection` 为 Matrix4f（与 Dandelion uniform 约定一致） | 每帧，A 更新之后 |
-| `render_particles` | 把存活粒子渲染为面向相机的 Billboard 四边形（每个粒子两个三角形）；`camera_right/up` 由调用方从相机 view 矩阵行向量取得 | 每帧，B 更新之后 |
+| `render_particles` | 把存活粒子渲染为面向相机的 Billboard 四边形（每个粒子两个三角形）；`camera_right/up` 由调用方从相机 view 矩阵行向量取得（`view.block<1,3>(0,0).transpose()` 为 right，`view.block<1,3>(1,0).transpose()` 为 up） | 每帧，B 更新之后 |
 | `shutdown` | 释放 Shader 与 GL 缓冲 | `glfwDestroyWindow` 之前（参考 `delete_shaders()`/`delete_drawable_resources()`） |
 
 ### 数据交接关系

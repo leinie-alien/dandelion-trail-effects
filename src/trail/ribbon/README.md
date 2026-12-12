@@ -51,7 +51,7 @@ trail_renderer.render_ribbon(mesh, view_projection);  // 交给 C 渲染
 
 ### 生命周期与淡出
 - 每个样本的年龄由 A 内部用 `dt` 累加。
-- 用年龄控制 `colors` 的 A 通道做透明度渐隐（如 `alpha = 1 - age/lifetime`，可自定义）。
+- 用年龄控制 `colors` 的 A 通道实现透明度渐隐（具体渐隐曲线由 A 自行设计）。
 - 寿命到期的样本从历史中剔除，并同步重建 `indices`。
 
 ### 空网格处理

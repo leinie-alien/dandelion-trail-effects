@@ -14,6 +14,11 @@
 | B | Particle Trail 粒子拖尾、粒子生成/更新、粒子生命周期、物理运动与运动控制 | `src/trail/particle/`、`src/trail/motion/` |
 | C | 公共工程与接口、GPU 渲染整合（TrailRenderer）、Shader 与纹理、GUI、最终演示 | `src/trail/common/`、`src/trail/effects/`、`src/trail/gui/`、`resources/trail/` |
 
+**自主设计边界**：本文档与各模块 README 只约定——各成员**要交付什么**（任务）、**哪些文件归谁**、
+**公共数据与接口约定**、**每帧交接方式**、**基础验收标准**。**不规定内部算法**：
+条带截面构造、轨迹采样算法、条带方向/UV 计算、粒子运动方程、初速度分布、颜色/大小变化曲线、
+样条曲线等，均由对应成员自主设计与实现。
+
 ## 二、目录职责
 
 ```
@@ -49,6 +54,9 @@ docs/
 - A 尽量只改 `src/trail/ribbon/`。
 - B 尽量只改 `src/trail/particle/` 与 `src/trail/motion/`。
 - C 改 `src/trail/effects/`、`src/trail/gui/`、`resources/trail/`、`docs/BUILDING.md`、`docs/INTERFACE.md`。
+- **A / B 新增 `.cpp` 文件后，需通知 C** 在根 `CMakeLists.txt` 源码列表中登记（见 `docs/BUILDING.md` §12）。
+- **A / B 不负责 OpenGL 渲染**：渲染统一由 C 的 `TrailRenderer`（`src/trail/effects/`）完成；
+  A / B 只需产出 CPU 数据（`RibbonMeshData` / 粒子数组）。
 
 ## 五、公共接口修改规则
 
@@ -57,7 +65,29 @@ docs/
 - 变更优先向后兼容；变更后同步更新 `docs/INTERFACE.md` 与相关模块 README。
 - 未经 C 同意，A / B 不得绕过公共数据结构直接互相调用对方内部实现。
 
-## 六、代码提交规范
+## 六、基础验收标准
+
+仅规定最终效果与交付要求，不规定实现方式：
+
+**A（条带）**
+- 能够生成连续的条带拖尾。
+- 能够正确管理轨迹生命周期。
+- 停止发射后，已有拖尾能自然消失。
+- 输出符合 `RibbonMeshData` 的数据约定。
+
+**B（粒子）**
+- 能够持续生成粒子。
+- 粒子能够正常运动。
+- 能够正确管理粒子生命周期。
+- 停止发射后，已有粒子能自然消失。
+- 输出符合 `ParticleInstanceData` 的数据约定。
+
+**C（渲染整合）**
+- 能够用合成数据完成最小渲染验证。
+- 能够接入 A、B 的实际输出。
+- 能够在 Dandelion Preview 中展示效果。
+
+## 七、代码提交规范
 
 - **不要提交**：`build/`、`build-test/`、`*.exe`、`*.obj`、日志文件、临时文件。
 - `.gitignore` 已覆盖：`build/`、`build-test/`、`*.exe`、`deps/dandelion-*.lib`、`*.log`。

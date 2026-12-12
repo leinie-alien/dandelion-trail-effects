@@ -161,7 +161,7 @@ public:
 - `render_particles(particles, view_projection, camera_right, camera_up)`：把存活粒子数组渲染为
   **面向相机的 Billboard 四边形**——每个粒子用 `camera_right / camera_up` 构造两个三角形，
   C 负责 UV、纹理、Shader 与透明度。`camera_right / camera_up` 由调用方从相机 view 矩阵的
-  行向量取得（`view.row(0).head<3>()` 为 right，`view.row(1).head<3>()` 为 up）。**空数据直接返回**。
+  行向量取得（`view.block<1,3>(0,0).transpose()` 为 right，`view.block<1,3>(1,0).transpose()` 为 up）。**空数据直接返回**。
 - `shutdown()`：释放 Shader 与 GL 缓冲。在 `glfwDestroyWindow` 之前调用
   （参考 `PreviewRenderer::delete_shaders()` / `delete_drawable_resources()`）。
 
@@ -199,8 +199,8 @@ public:
      const Eigen::Matrix4f vp =
          scene.main_camera.projection() * scene.main_camera.view();
      const Eigen::Matrix4f view    = scene.main_camera.view();
-     const Eigen::Vector3f cam_rgt = view.row(0).head<3>();   // 相机 right
-     const Eigen::Vector3f cam_up  = view.row(1).head<3>();   // 相机 up
+     const Eigen::Vector3f cam_rgt = view.block<1, 3>(0, 0).transpose();   // 相机 right
+     const Eigen::Vector3f cam_up  = view.block<1, 3>(1, 0).transpose();   // 相机 up
      trail_renderer.render_ribbon(ribbon.get_mesh_data(), vp);
      trail_renderer.render_particles(particles.get_particles(), vp, cam_rgt, cam_up);
 ```
@@ -232,7 +232,7 @@ ctx.emitting         = true;                            // 或 false
 
 ribbon.update(ctx);                                     // ① 更新
 const RibbonMeshData& mesh = ribbon.get_mesh_data();    // ② 取网格
-trail_renderer.render_ribbon(mesh, view_projection);    // ③ 交给 C
+// ③ 把 mesh 交给 C：渲染由 C 的 TrailRenderer 负责（A 不负责渲染）
 ```
 
 ### B —— 粒子模块的最小使用（`particle` 内部视角）
@@ -254,8 +254,7 @@ ctx.emitting         = true;
 
 particles.update(ctx);                                              // ① 更新
 const std::vector<ParticleInstanceData>& live = particles.get_particles(); // ② 取存活粒子
-// ③ 交给 C（Billboard 的相机 right/up 由 C / 调用方从场景相机提供）
-trail_renderer.render_particles(live, view_projection, cam_right, cam_up);
+// ③ 把 live 交给 C：渲染（Billboard 朝向、UV、纹理等）由 C 的 TrailRenderer 负责（B 不负责渲染）
 ```
 
 ### C —— 渲染整合的最小使用（C 的集成代码视角）
@@ -280,8 +279,8 @@ particles.update(ctx);                 // ② 更新 B
 const Eigen::Matrix4f vp =
     scene.main_camera.projection() * scene.main_camera.view();        // ③ 计算 VP
 const Eigen::Matrix4f view    = scene.main_camera.view();
-const Eigen::Vector3f cam_rgt = view.row(0).head<3>();               // 相机 right
-const Eigen::Vector3f cam_up  = view.row(1).head<3>();               // 相机 up
+const Eigen::Vector3f cam_rgt = view.block<1, 3>(0, 0).transpose();  // 相机 right
+const Eigen::Vector3f cam_up  = view.block<1, 3>(1, 0).transpose();  // 相机 up
 trail_renderer.render_ribbon(ribbon.get_mesh_data(), vp);            // ④ 渲染条带
 trail_renderer.render_particles(particles.get_particles(), vp, cam_rgt, cam_up); // ⑤ 渲染粒子
 
