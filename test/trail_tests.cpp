@@ -242,6 +242,45 @@ TEST_CASE("ParticleTrail caps", "[trail]")
     }
 }
 
+// 单帧上限截断时丢弃整数量积压，避免下一帧集中补发。
+TEST_CASE("ParticleTrail discards capped spawn backlog", "[trail]")
+{
+    ParticleConfig config;
+    config.emit_rate = 1000.0f;
+    config.lifetime = 100.0f;
+    config.max_particles = 10000;
+    config.max_spawn_per_frame = 10;
+
+    ParticleTrail trail(config);
+    trail.update(make_context(1.0f, Vector3f::Zero(), true));
+    REQUIRE(trail.get_particles().size() == 10u);
+
+    // 若上一帧被截断的 990 个请求被保留，这一帧会再次触发单帧上限；正确行为只生成当前帧的 1 个。
+    trail.update(make_context(0.001f, Vector3f::Zero(), true));
+    CHECK(trail.get_particles().size() == 11u);
+}
+
+// 粒子出生时锁定 Alpha 起点，修改全局配置只影响之后新生成的粒子。
+TEST_CASE("ParticleTrail locks birth alpha", "[trail]")
+{
+    ParticleConfig config;
+    config.emit_rate = 1000.0f;
+    config.lifetime = 2.0f;
+    config.start_alpha = 0.8f;
+
+    ParticleTrail trail(config);
+    trail.update(make_context(0.001f, Vector3f::Zero(), true));
+    REQUIRE(trail.get_particles().size() == 1u);
+
+    config.start_alpha = 0.2f;
+    trail.set_config(config);
+    trail.update(make_context(0.5f, Vector3f::Zero(), false));
+
+    // t = 0.5 / 2.0 = 0.25，出生 Alpha 仍为 0.8，因此当前 Alpha = 0.8 * 0.75 = 0.6。
+    REQUIRE(trail.get_particles().size() == 1u);
+    CHECK(trail.get_particles().front().color.w() == Catch::Approx(0.6f).margin(1e-4f));
+}
+
 // 验证 REQ-LC-004~007：曲线端点与字段合法区间。
 TEST_CASE("ParticleTrail curve endpoints and validity", "[trail]")
 {
