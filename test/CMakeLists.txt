@@ -65,6 +65,7 @@ set(DANDELION_SIMULATION_SOURCES
 set(DANDELION_TRAIL_SOURCES
     ../src/trail/particle/particle_trail.cpp
     ../src/trail/motion/motion_emitter.cpp
+    ../src/trail/ribbon/ribbon_trail.cpp
 )
 set(TEST_SOURCES
     basic_tests.cpp
@@ -72,6 +73,7 @@ set(TEST_SOURCES
     rendering_tests.cpp
     benchmark_tests.cpp
     trail_tests.cpp
+    ribbon_tests.cpp
 )
 
 set(SOURCES
