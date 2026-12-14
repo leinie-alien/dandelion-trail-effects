@@ -38,21 +38,18 @@
 - `Object::model()` —— 物体模型变换矩阵（`T · R · S`）。
 - `Camera::projection()` —— 透视投影。
 - 单元测试 `Transformation`、`Perspective Projection` 通过。
-- Trail Effects 公共目录与初步数据接口（`src/trail/common/`：`TrailUpdateContext`、`RibbonMeshData`、`ParticleInstanceData`）。
-- 团队开发文档与公共接口说明。
+- Trail Effects 公共数据接口（`TrailUpdateContext`、`RibbonMeshData`、`ParticleInstanceData`）。
+- Particle Trail CPU 基础实现、MotionEmitter 运动控制与对应单元测试（见 `src/trail/particle/`、`src/trail/motion/`）。
 
 ### 开发中
-- 暂无（当前处于骨架搭建阶段）。
+- Ribbon Trail 条带几何算法。
+- TrailRenderer、Shader、纹理与 Preview 渲染接入。
+- GUI 参数控制与效果演示。
 
-### 计划实现
-- Ribbon Trail 条带拖尾（几何生成、轨迹采样、生命周期）。
-- Particle Trail 粒子拖尾（生成、更新、生命周期）。
-- 物理运动与运动控制（发射点来源）。
-- TrailRenderer 渲染整合、自定义 Shader、拖尾纹理。
-- GUI 拖尾控制面板。
-- 效果演示与录屏。
-
-> 以上状态以实际代码与测试为准；未实现的功能不在此处宣传为已完成。
+### 后续集成
+- 将 Ribbon / Particle 两类 CPU 输出接入统一渲染器。
+- 完成生命周期、交互与物理运动的端到端演示。
+- 整理效果截图 / GIF 与最终录屏。
 
 ## 4. 工程目录
 
@@ -126,7 +123,8 @@ docs/
   - `feature/particle` —— B 的开发分支。
   - `feature/render` —— C 的开发分支。
 - **公共接口由 C 维护**。`src/trail/common/` 的改动属于公共接口变更，必须先与三方沟通；具体规则见 [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) 与 [`docs/INTERFACE.md`](docs/INTERFACE.md)。
-- 各成员尽量只修改自己负责的目录。
+- CMakeLists.txt 由全体成员共同维护：新增模块或测试源文件的成员可以直接登记对应构建目标。
+- 各成员尽量主要修改自己负责的模块目录。
 
 ## 9. 项目进度
 
@@ -137,8 +135,9 @@ docs/
 - [x] Trail 公共目录与初步数据接口
 - [x] 团队开发文档（BUILDING / DEVELOPMENT / INTERFACE）
 - [ ] Ribbon Trail 条带拖尾
-- [ ] Particle Trail 粒子拖尾
-- [ ] 物理运动 / 鼠标交互驱动发射点
+- [x] Particle Trail CPU 基础实现与单元测试
+- [x] MotionEmitter 基础运动控制
+- [ ] 物理运动 / 鼠标交互驱动发射点（实际鼠标事件尚待集成）
 - [ ] TrailRenderer 渲染整合与自定义 Shader
 - [ ] 拖尾纹理
 - [ ] GUI 控制面板
