@@ -159,7 +159,7 @@ private:
     Eigen::Vector3f random_spread();
 
     /*! \~chinese 透明度随归一化年龄 t 的变化曲线（线性淡出）。 */
-    static float evaluate_alpha(float t, float start_alpha);
+    static float evaluate_alpha(float t, const ParticleConfig& config);
 
     /*! \~chinese 尺寸随归一化年龄 t 的变化曲线（线性插值 size0→size0*end_scale）。 */
     static float evaluate_size(float t, const ParticleConfig& config);
@@ -167,6 +167,6 @@ private:
     ParticleConfig                    m_config;              // 当前配置
     std::vector<Particle>             m_pool;                // 内部真实粒子状态（存活粒子）
     std::vector<ParticleInstanceData> m_buffer;              // 每帧重建的对外输出数组
-    double                            m_emit_accumulator = 0.0;  // 仅保留不足 1 个粒子的分数余量，整数量超额丢弃
+    float                             m_emit_accumulator = 0.0f; // 发射累积器（不足 1 个的余量跨帧保留）
     std::mt19937                      m_rng;                 // 初速度随机扩散用的随机数发生器
 };
