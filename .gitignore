@@ -48,5 +48,8 @@ test/ans/
 deps/libdandelion-*.a
 deps/dandelion-*.lib
 
+# Dear ImGui runtime layout ----------------------
+imgui.ini
+
 # For Doxygen ------------------------------------
 docs/build/
