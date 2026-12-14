@@ -94,6 +94,10 @@ set(DANDELION_GEOMETRY_SOURCES
 set(DANDELION_SIMULATION_SOURCES
     src/simulation/solver.cpp
 )
+set(DANDELION_TRAIL_SOURCES
+    src/trail/particle/particle_trail.cpp
+    src/trail/motion/motion_emitter.cpp
+)
 
 set(SOURCES
     src/main.cpp
@@ -104,6 +108,7 @@ set(SOURCES
     ${DANDELION_RENDER_SOURCES}
     ${DANDELION_GEOMETRY_SOURCES}
     ${DANDELION_SIMULATION_SOURCES}
+    ${DANDELION_TRAIL_SOURCES}
     ${GLAD_SOURCES}
     ${IMGUI_SOURCES}
 )

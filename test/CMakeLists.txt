@@ -62,11 +62,16 @@ set(DANDELION_GEOMETRY_SOURCES
 set(DANDELION_SIMULATION_SOURCES
     ../src/simulation/solver.cpp
 )
+set(DANDELION_TRAIL_SOURCES
+    ../src/trail/particle/particle_trail.cpp
+    ../src/trail/motion/motion_emitter.cpp
+)
 set(TEST_SOURCES
     basic_tests.cpp
     geometry_tests.cpp
     rendering_tests.cpp
     benchmark_tests.cpp
+    trail_tests.cpp
 )
 
 set(SOURCES
@@ -76,6 +81,7 @@ set(SOURCES
     ${DANDELION_RENDER_SOURCES}
     ${DANDELION_GEOMETRY_SOURCES}
     ${DANDELION_SIMULATION_SOURCES}
+    ${DANDELION_TRAIL_SOURCES}
     ${TEST_SOURCES}
     ${GLAD_SOURCES}
     ${CATCH2_SOURCES}
