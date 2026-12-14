@@ -10,7 +10,7 @@
  * \brief 粒子拖尾生成器的实现。
  *
  * 本文件只做“粒子数据生成”，不涉及任何渲染、贴图或 GL 调用。核心逻辑：
- *   - 发射：按 emit_rate × dt 累积生成，仅保留不足一个粒子的分数余量，超出帧上限的整数量丢弃；
+ *   - 发射：按 emit_rate × dt 累积生成，余量跨帧保留；
  *   - 推进：年龄 age += dt，位置用显式前向欧拉积分；
  *   - 淘汰：age >= lifetime 的粒子在 update 结束前移除；
  *   - 输出：把内部状态压平成 ParticleInstanceData 数组，字段全部夹在合法区间。
@@ -188,37 +188,32 @@ void ParticleTrail::emit_particles(const TrailUpdateContext& context, float dt)
 {
     // 累积“本帧应发射的数量”：速率 × dt 的余量保留在累积器中，低帧率时下一帧补发，
     // 这样长期平均发放率才等于 emit_rate（REQ-EM-001）。
-    // 使用 double 累积，避免极端但有限的 float dt / emit_rate 相乘后溢出 int。
-    m_emit_accumulator += static_cast<double>(m_config.emit_rate) * static_cast<double>(dt);
-    if (!std::isfinite(m_emit_accumulator))
-    {
-        m_emit_accumulator = 0.0;
-        return;
-    }
+    m_emit_accumulator += m_config.emit_rate * dt;
 
-    // 只保留小于 1 的分数余量；本帧未能生成的整数量直接丢弃，避免后续帧补发形成粒子洪峰。
-    const double whole_requested = std::floor(m_emit_accumulator);
-    if (whole_requested < 1.0)
+    // 取整数部分作为本帧“想要发射”的数量；不足 1 个的余量继续留在累积器中。
+    int want = static_cast<int>(std::floor(m_emit_accumulator));
+    if (want <= 0)
     {
         return;
     }
 
-    const std::size_t room = m_config.max_particles > m_pool.size()
-        ? m_config.max_particles - m_pool.size()
-        : 0;
-    const std::size_t frame_limit = static_cast<std::size_t>(m_config.max_spawn_per_frame);
-    const std::size_t spawn_limit = std::min(room, frame_limit);
-    const std::size_t spawn = whole_requested >= static_cast<double>(spawn_limit)
-        ? spawn_limit
-        : static_cast<std::size_t>(whole_requested);
+    // 双重上限：
+    //   - max_spawn_per_frame 防止“卡顿后一个大 dt 一帧生成上千个”（REQ-NFR-004）；
+    //   - room 防止“总量超过 max_particles 上限”（REQ-NFR-001）。
+    int room = static_cast<int>(m_config.max_particles) - static_cast<int>(m_pool.size());
+    int spawn = std::min({want, m_config.max_spawn_per_frame, std::max(room, 0)});
 
-    // 无论是否触及总量上限或单帧上限，都消费本帧全部整数需求，只留下 fractional remainder。
-    m_emit_accumulator -= whole_requested;
-    if (spawn == 0)
+    // 满额或无法发射时丢弃余量：否则会长期积压，一旦有空槽就瞬间补爆，形成视觉洪峰。
+    if (spawn <= 0)
     {
+        m_emit_accumulator = 0.0f;
         return;
     }
-    for (std::size_t i = 0; i < spawn; ++i)
+
+    // 只扣减真正发出的数量（被上限截断的部分已按上一条丢弃）。
+    m_emit_accumulator -= static_cast<float>(spawn);
+
+    for (int i = 0; i < spawn; ++i)
     {
         Particle particle;
 
@@ -260,10 +255,10 @@ Eigen::Vector3f ParticleTrail::random_spread()
 // 曲线映射与输出重建
 // -----------------------------------------------------------------------------
 
-float ParticleTrail::evaluate_alpha(float t, float start_alpha)
+float ParticleTrail::evaluate_alpha(float t, const ParticleConfig& config)
 {
-    // 使用粒子出生时锁定的 alpha 起点，避免运行中修改配置影响已有粒子（REQ-LC-004/007）。
-    return std::clamp(start_alpha * (1.0f - t), 0.0f, 1.0f);
+    // 线性淡出、单调不增。clamp 是最后一道保险，防止面板把 start_alpha 调成越界值（REQ-LC-004/007）。
+    return std::clamp(config.start_alpha * (1.0f - t), 0.0f, 1.0f);
 }
 
 float ParticleTrail::evaluate_size(float t, const ParticleConfig& config)
@@ -292,9 +287,9 @@ void ParticleTrail::rebuild_instance_buffer()
         ParticleInstanceData data;
         data.position = particle.position;
         data.size = evaluate_size(t, m_config);
-        // RGB 与 Alpha 起点均取出生时锁定的颜色；仅 A 通道随年龄淡出（REQ-LC-006）。
+        // RGB 恒为出生时的基础颜色（默认白色 1,1,1），仅 A 通道随年龄淡出（REQ-LC-006）。
         data.color = Eigen::Vector4f(particle.base_color.x(), particle.base_color.y(),
-                                     particle.base_color.z(), evaluate_alpha(t, particle.base_color.w()));
+                                     particle.base_color.z(), evaluate_alpha(t, m_config));
         data.normalized_age = t;
 
         // 最后一道有限性检查：极端参数可能产生 NaN/Inf，宁可少画一个也不污染下游渲染（REQ-IF-001）。
