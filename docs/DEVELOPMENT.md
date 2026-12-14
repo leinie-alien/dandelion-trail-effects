@@ -46,17 +46,16 @@ docs/
 - `feature/ribbon`：A 的开发分支。
 - `feature/particle`：B 的开发分支。
 - `feature/render`：C 的开发分支。
-- 各成员在自己分支上开发，涉及公共接口 / CMake 的修改先沟通，再合入 `main`。
+- 各成员在自己分支上开发；涉及公共接口的修改先沟通。CMake 修改由实际新增/调整源文件的成员同步完成，提交时说明影响的构建目标。
 
 ## 四、文件修改边界
 
-- `src/trail/common/` 与根 `CMakeLists.txt` 的公共修改：**只由 C 改**。
-- A 尽量只改 `src/trail/ribbon/`。
-- B 尽量只改 `src/trail/particle/` 与 `src/trail/motion/`。
-- C 改 `src/trail/effects/`、`src/trail/gui/`、`resources/trail/`、`docs/BUILDING.md`、`docs/INTERFACE.md`。
-- **A / B 新增 `.cpp` 文件后，需通知 C** 在根 `CMakeLists.txt` 源码列表中登记（见 `docs/BUILDING.md` §12）。
-- **A / B 不负责 OpenGL 渲染**：渲染统一由 C 的 `TrailRenderer`（`src/trail/effects/`）完成；
-  A / B 只需产出 CPU 数据（`RibbonMeshData` / 粒子数组）。
+- `src/trail/common/` 的公共数据结构由 C 维护；其他成员修改前先与三方沟通。
+- A 尽量主要修改 `src/trail/ribbon/`。
+- B 尽量主要修改 `src/trail/particle/` 与 `src/trail/motion/`。
+- C 主要修改 `src/trail/effects/`、`src/trail/gui/`、`resources/trail/`，并负责最终渲染集成。
+- **CMakeLists.txt 由全体成员共同维护**：谁新增或调整 `.cpp` / 测试源文件，谁就可以同步登记到根 `CMakeLists.txt` 或 `test/CMakeLists.txt`；提交时说明对应构建目标。
+- **A / B 不负责 OpenGL 渲染**：渲染统一由 C 的 `TrailRenderer`（`src/trail/effects/`）完成；A / B 只需产出 CPU 数据（`RibbonMeshData` / 粒子数组）。
 
 ## 五、公共接口修改规则
 
@@ -94,4 +93,4 @@ docs/
 - 预编译库（`deps/dandelion-*.lib`）被 Git 忽略，**不要提交**；获取方式见 `docs/BUILDING.md` §4。
 - 提交前检查 `git status`：只应包含你本模块的文件。
 - Commit message 用中文或英文，须说明改动内容（如 `feat: ...` / `fix: ...`）。
-- 涉及公共接口或 CMakeLists 的改动，先沟通再合入。
+- 涉及公共接口的改动先沟通；CMakeLists 改动不限定由 C 负责，但必须确保主程序 / 测试目标登记完整，并在提交说明中标明。
