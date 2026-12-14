@@ -241,20 +241,12 @@ cmake -S test -B build-test
 
 ## 12. 新增 .cpp 文件后的 CMake 修改
 
-`CMakeLists.txt` 用显式源码列表组织（主程序 `dandelion` 与测试 `test` 是两套）。**根 `CMakeLists.txt` 由 C 统一维护**。
+`CMakeLists.txt` 用显式源码列表组织（主程序 `dandelion` 与测试 `test` 是两套独立工程）。**CMake 配置由全体成员共同维护，不限定由某一个成员修改**。
 
-- **主程序（根 `CMakeLists.txt`）**：新增的 Trail `.cpp` **必须**加入主程序源码列表，
-  否则不会被编译。在对应的源码列表变量中追加新文件路径，例如 `src/trail/effects/` 下的新文件可加到：
-  ```cmake
-  set(DANDELION_TRAIL_SOURCES
-      src/trail/effects/trail_renderer.cpp
-      ...
-  )
-  ```
-  并确保该变量出现在 `set(SOURCES ...)` 中，然后重新 configure + build。
-- **测试程序（`test/CMakeLists.txt`）**：**只在需要编译相关模块或编写单元测试时**，
-  才把对应源文件加入 `set(TEST_SOURCES ...)` 或 `SOURCES`。平时不需要的模块源文件不必加入测试工程。
-- 头文件（`.hpp`）不需要登记到 CMakeLists，被 `#include` 即可。
+- **主程序（根 `CMakeLists.txt`）**：新增的 `.cpp` 必须加入对应源码列表，否则不会被主程序编译。Trail 模块源文件通常登记在 `DANDELION_TRAIL_SOURCES` 中，并确保该变量出现在 `set(SOURCES ...)` 中。
+- **测试程序（`test/CMakeLists.txt`）**：新增测试文件加入 `TEST_SOURCES`；测试所依赖的模块实现文件也要加入对应源码列表。
+- 哪位成员新增或调整了源文件，哪位成员可以直接同步修改相关 CMakeLists。提交时说明改动对应的目标（主程序 / 测试）即可；涉及公共编译选项、依赖版本或构建结构的调整，再提前与其他成员协调。
+- 头文件（`.hpp`）通常不需要登记到 CMakeLists，被 `#include` 即可。
 
 ## 13. 常见编译错误及解决方法
 
