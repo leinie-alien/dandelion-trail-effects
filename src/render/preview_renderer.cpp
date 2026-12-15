@@ -43,10 +43,16 @@ void PreviewRenderer::compile_shaders()
     if (!phong_shader->compile()) {
         logger->critical("Failed to compile Phong shader");
     }
+    trail_renderer = make_unique<TrailRenderer>();
+    trail_renderer->initialize();
 }
 
 void PreviewRenderer::delete_shaders()
 {
+    if (trail_renderer) {
+        trail_renderer->shutdown();
+        trail_renderer.reset();
+    }
     primitive_shader.reset();
     phong_shader.reset();
 }
@@ -148,6 +154,7 @@ void PreviewRenderer::render(Scene& scene, WorkingMode mode, const DebugOptions&
     if (highlight_selected_object) {
         render_selected_object(scene, mode);
     }
+    render_trail_effects(scene, mode, debug_options);
     // Disable depth test to render indicators.
     logger->trace("rendering overlay indicators");
     glDisable(GL_DEPTH_TEST);
@@ -204,6 +211,64 @@ void PreviewRenderer::render(Scene& scene, WorkingMode mode, const DebugOptions&
     );
     glEnable(GL_DEPTH_TEST);
     // Primitive shader off
+}
+
+void PreviewRenderer::render_trail_effects(Scene& scene, WorkingMode mode, const DebugOptions& debug_options)
+{
+    if (mode != WorkingMode::SIMULATE || !trail_renderer) return;
+    const Eigen::Matrix4f view = scene.main_camera.view();
+    const Eigen::Matrix4f view_projection = scene.main_camera.projection() * view;
+    const Eigen::Vector3f camera_right = view.block<1, 3>(0, 0).transpose();
+    const Eigen::Vector3f camera_up = view.block<1, 3>(1, 0).transpose();
+    trail_renderer->set_simulation_time(trail_clock_.simulation_time());
+    if (debug_options.trail_show_ribbon &&
+        (debug_options.trail_display == TrailDisplayMode::RibbonOnly || debug_options.trail_display == TrailDisplayMode::Combined)) {
+        trail_renderer->render_ribbon(trail_ribbon_.get_mesh_data(), view_projection, debug_options.trail_rendering);
+    }
+    if (debug_options.trail_show_particles &&
+        (debug_options.trail_display == TrailDisplayMode::ParticleOnly || debug_options.trail_display == TrailDisplayMode::Combined)) {
+        trail_renderer->render_particles(trail_particles_.get_particles(), view_projection, camera_right, camera_up, debug_options.trail_rendering);
+    }
+    primitive_shader->use(); // 恢复叠加指示器使用的着色器。
+}
+
+void PreviewRenderer::update_trail_effects(Scene& scene, WorkingMode mode,
+                                           const DebugOptions& options, double frame_dt)
+{
+    if (mode != WorkingMode::SIMULATE) return;
+    const MotionMode requested_mode = options.trail_projectile_motion
+                                          ? MotionMode::Projectile : MotionMode::UniformLinear;
+    if (trail_motion_.get_config().mode != requested_mode) {
+        MotionConfig config = trail_motion_.get_config();
+        config.mode = requested_mode;
+        trail_motion_.set_config(config);
+        trail_ribbon_.clear();
+        trail_particles_.clear();
+        trail_clock_.reset();
+    }
+    trail_motion_.set_emitting(options.trail_emitting);
+    const int substeps = trail_clock_.advance(frame_dt, scene.check_during_simulation(), [this, &scene](float step) {
+        const TrailUpdateContext context = trail_motion_.build_context(step, scene.main_camera.position);
+        trail_particles_.update(context);
+        trail_ribbon_.update(context);
+    });
+    if (substeps == 0) {
+        // 暂停或不足一个固定步长时只刷新 camera-facing 网格，不推进任何模拟状态。
+        TrailUpdateContext camera_context;
+        camera_context.dt = 0.0f;
+        camera_context.emitter_position = trail_motion_.current_position();
+        camera_context.camera_position = scene.main_camera.position;
+        camera_context.emitting = false;
+        trail_ribbon_.update(camera_context);
+    }
+}
+
+void PreviewRenderer::reset_trail_simulation()
+{
+    trail_motion_.reset();
+    trail_particles_.clear();
+    trail_ribbon_.clear();
+    trail_clock_.reset();
 }
 
 void PreviewRenderer::fill_drawable_mesh(const Mesh& mesh, GL::DrawableMesh& drawable_mesh)

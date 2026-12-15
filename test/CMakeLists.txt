@@ -74,6 +74,8 @@ set(TEST_SOURCES
     benchmark_tests.cpp
     trail_tests.cpp
     ribbon_tests.cpp
+    trail_integration_tests.cpp
+    trail_fixed_step_clock_tests.cpp
 )
 
 set(SOURCES

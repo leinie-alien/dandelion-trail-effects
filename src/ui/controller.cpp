@@ -43,9 +43,10 @@ Controller::Controller()
     scene                          = make_unique<Scene>();
     menubar                        = make_unique<UI::Menubar>(debug_options);
     menubar->reset_ui              = [this]() -> void { this->return_to_safe_state(); };
-    toolbar                        = make_unique<UI::Toolbar>(mode, scene->selected_element);
+    toolbar                        = make_unique<UI::Toolbar>(mode, scene->selected_element, debug_options);
     toolbar->on_element_selected   = [this](SelectableType element) { select(element); };
     toolbar->on_selection_canceled = [this]() { unselect(); };
+    toolbar->on_reset_trail         = [this]() { trail_reset_requested_ = true; };
     trackball_radius               = 300.0f;
     // Device-independent configurations (i.e. styles) here.
     ImGui::StyleColorsDark();
@@ -247,6 +248,11 @@ void Controller::render(PreviewRenderer& renderer)
 
     if (mode == WorkingMode::SIMULATE && scene->check_during_simulation())
         scene->simulation_update();
+    if (trail_reset_requested_) {
+        renderer.reset_trail_simulation();
+        trail_reset_requested_ = false;
+    }
+    renderer.update_trail_effects(*scene, mode, debug_options, ImGui::GetIO().DeltaTime);
     renderer.render(*scene, mode, debug_options);
 }
 

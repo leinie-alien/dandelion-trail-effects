@@ -49,8 +49,10 @@ constexpr float ANGLE_UNIT                 = 0.2f;
 constexpr float SCALING_UNIT               = 0.1f;
 constexpr float PHYSICS_UNIT               = 0.01f;
 
-Toolbar::Toolbar(WorkingMode& mode, const SelectableType& selected_element) :
-    mode(mode), selected_element(selected_element)
+Toolbar::Toolbar(
+    WorkingMode& mode, const SelectableType& selected_element, DebugOptions& debug_options
+) :
+    mode(mode), selected_element(selected_element), debug_options(debug_options)
 {
     mode = WorkingMode::LAYOUT;
     glGenTextures(1, &gl_rendered_texture);
@@ -635,6 +637,34 @@ void Toolbar::simulate_mode(Scene& scene)
         ImGui::SameLine();
         if (ImGui::Button("Reset")) {
             scene.reset_simulation();
+            if (on_reset_trail) {
+                on_reset_trail();
+            }
+        }
+
+        ImGui::SeparatorText("Trail Display");
+        static const char* trail_display_names[] = {"Ribbon Only", "Particle Only", "Combined"};
+        int trail_display_index = static_cast<int>(debug_options.trail_display);
+        if (ImGui::Combo("Display Mode", &trail_display_index, trail_display_names, 3)) {
+            debug_options.trail_display = static_cast<TrailDisplayMode>(trail_display_index);
+        }
+        ImGui::Checkbox("Show Ribbon", &debug_options.trail_show_ribbon);
+        ImGui::Checkbox("Show Particles", &debug_options.trail_show_particles);
+        ImGui::Checkbox("Emit New Trail", &debug_options.trail_emitting);
+        int motion_mode_index = debug_options.trail_projectile_motion ? 1 : 0;
+        const char* motion_modes[] = {"Uniform Linear", "Projectile"};
+        if (ImGui::Combo("Trail Motion", &motion_mode_index, motion_modes, 2)) {
+            debug_options.trail_projectile_motion = motion_mode_index == 1;
+        }
+
+        ImGui::SeparatorText("Trail Rendering Parameters");
+        auto& trail = debug_options.trail_rendering;
+        ImGui::SliderFloat("Ribbon Opacity", &trail.ribbon_opacity, 0.0f, 1.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+        ImGui::SliderFloat("Ribbon Flow Speed", &trail.ribbon_flow_speed, 0.0f, 1.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+        ImGui::SliderFloat("Particle Size Scale", &trail.particle_size_scale, 0.1f, 3.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+        ImGui::SliderFloat("Particle Opacity", &trail.particle_opacity, 0.0f, 1.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+        if (ImGui::Button("Reset Parameters")) {
+            trail = TrailRenderingParameters{};
         }
 
         scene_hierarchies(scene);

@@ -43,7 +43,7 @@ public:
      * - `on_element_selected` 回调对应 `Controller::select`
      * - `on_selection_canceled` 回调对应 `Controller::unselect`
      */
-    Toolbar(WorkingMode& mode, const SelectableType& selected_element);
+    Toolbar(WorkingMode& mode, const SelectableType& selected_element, DebugOptions& debug_options);
     ~Toolbar();
     /*! \~chinese 显示工具栏。 */
     void render(Scene& scene);
@@ -52,6 +52,8 @@ public:
     std::function<void(SelectableType)> on_element_selected;
     /*! \~chinese 取消选中时的回调函数。 */
     std::function<void()> on_selection_canceled;
+    /*! \~chinese 点击 Reset 时通知控制器同步重置拖尾模拟时间。 */
+    std::function<void()> on_reset_trail;
 
 private:
 
@@ -76,6 +78,8 @@ private:
     WorkingMode& mode;
     /*! \~chinese 工具栏需要了解当前被选中的元素才能显示相应的操作。 */
     const SelectableType& selected_element;
+    /*! \~chinese 工具栏需要读写拖尾显示等调试选项。 */
+    DebugOptions& debug_options;
     /*! \~chinese 用于在渲染模式下展示渲染结果的 OpenGL 纹理描述符。 */
     unsigned int gl_rendered_texture;
 };

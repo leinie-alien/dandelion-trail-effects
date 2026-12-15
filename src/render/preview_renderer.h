@@ -10,6 +10,11 @@
 #include "../scene/scene.h"
 #include "../platform/gl.hpp"
 #include "../platform/shader.hpp"
+#include "../trail/effects/trail_renderer.hpp"
+#include "../trail/effects/trail_fixed_step_clock.hpp"
+#include "../trail/motion/motion_emitter.hpp"
+#include "../trail/particle/particle_trail.hpp"
+#include "../trail/ribbon/ribbon_trail.hpp"
 
 /*!
  * \file render/preview_renderer.h
@@ -51,6 +56,9 @@ public:
      * \param debug_options 当前的调试选项，这决定了用于调试的特殊图元是否被渲染。
      */
     void render(Scene& scene, WorkingMode mode, const DebugOptions& debug_options);
+    /*! \~chinese 将拖尾的模拟时间归零，对应模拟 Reset。 */
+    void reset_trail_simulation();
+    void update_trail_effects(Scene& scene, WorkingMode mode, const DebugOptions& options, double frame_dt);
 
 private:
 
@@ -79,6 +87,13 @@ private:
      * 有物体被选中时，渲染这个物体的线框作为标记。
      */
     void render_selected_object(const Scene& scene, WorkingMode mode);
+    void render_trail_effects(Scene& scene, WorkingMode mode, const DebugOptions& debug_options);
+
+    std::unique_ptr<TrailRenderer> trail_renderer;
+    MotionEmitter trail_motion_;
+    ParticleTrail trail_particles_;
+    RibbonTrail trail_ribbon_;
+    TrailFixedStepClock trail_clock_;
 
     std::unique_ptr<Shader>                                                  primitive_shader;
     std::unique_ptr<Shader>                                                  phong_shader;

@@ -97,6 +97,10 @@ set(DANDELION_SIMULATION_SOURCES
 set(DANDELION_TRAIL_SOURCES
     src/trail/particle/particle_trail.cpp
     src/trail/motion/motion_emitter.cpp
+    src/trail/ribbon/ribbon_trail.cpp
+    src/trail/effects/trail_renderer.cpp
+    src/trail/effects/trail_demo.cpp
+    src/trail/effects/trail_texture.cpp
 )
 
 set(SOURCES

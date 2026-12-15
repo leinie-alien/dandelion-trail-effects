@@ -92,6 +92,26 @@ inline bool check_picking_enabled(WorkingMode mode)
 
 /*!
  * \~chinese
+ * \brief 拖尾渲染的显示模式，用于单独观察条带或粒子效果。
+ */
+enum class TrailDisplayMode
+{
+    RibbonOnly,
+    ParticleOnly,
+    Combined
+};
+
+/*! \~chinese C 侧拖尾渲染参数；默认值与原有渲染效果一致。 */
+struct TrailRenderingParameters
+{
+    float ribbon_opacity = 1.0f;
+    float ribbon_flow_speed = 0.15f;
+    float particle_size_scale = 1.0f;
+    float particle_opacity = 1.0f;
+};
+
+/*!
+ * \~chinese
  * \brief 辅助调试的 GUI 选项。
  */
 struct DebugOptions
@@ -100,4 +120,12 @@ struct DebugOptions
     bool show_picking_ray = false;
     /*! \~chinese 显示所有物体的 BVH 结构。 */
     bool show_BVH = false;
+    /*! \~chinese 拖尾渲染的显示模式，默认同时显示。 */
+    TrailDisplayMode trail_display = TrailDisplayMode::Combined;
+    bool trail_show_ribbon = true;
+    bool trail_show_particles = true;
+    bool trail_emitting = true;
+    bool trail_projectile_motion = true;
+    /*! \~chinese 拖尾渲染参数，由 Simulate 页实时编辑。 */
+    TrailRenderingParameters trail_rendering;
 };
