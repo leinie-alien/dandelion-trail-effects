@@ -93,6 +93,45 @@ TEST_CASE("RibbonTrail empty and clear idempotent", "[ribbon]")
     CHECK(trail.get_mesh_data().indices.empty());
 }
 
+TEST_CASE("RibbonTrail refreshes camera facing mesh while paused", "[ribbon]")
+{
+    RibbonConfig config;
+    config.camera_facing = true;
+    config.width_start = 0.2f;
+    config.width_end = 0.2f;
+    config.lifetime = 1.0f;
+    config.fade_time = 1.0f;
+    RibbonTrail trail(config);
+    trail.update(make_context(0.1f, Vector3f(0.0f, 0.0f, 0.0f), true));
+    trail.update(make_context(0.1f, Vector3f(1.0f, 0.0f, 0.0f), true));
+    REQUIRE_FALSE(trail.get_mesh_data().positions.empty());
+    const auto before = trail.get_mesh_data().positions;
+    const auto before_colors = trail.get_mesh_data().colors;
+    const auto before_indices = trail.get_mesh_data().indices;
+    auto paused = make_context(0.0f, Vector3f(5.0f, 0.0f, 0.0f), true);
+    paused.camera_position = Vector3f(0.0f, 6.0f, 0.0f);
+    trail.update(paused);
+    CHECK(trail.get_mesh_data().positions.size() == before.size());
+    CHECK(trail.get_mesh_data().indices == before_indices);
+    for (std::size_t i = 0; i < before.size(); i += 2) {
+        const Vector3f old_center = (before[i] + before[i + 1]) * 0.5f;
+        const Vector3f new_center = (trail.get_mesh_data().positions[i] +
+                                     trail.get_mesh_data().positions[i + 1]) * 0.5f;
+        CHECK((new_center - old_center).norm() < 1e-5f);
+        CHECK(trail.get_mesh_data().colors[i].w() == Catch::Approx(before_colors[i].w()));
+    }
+    CHECK((trail.get_mesh_data().positions.front() - before.front()).norm() > 0.01f);
+    check_mesh_invariants(trail.get_mesh_data());
+
+    // 正时间仍能正常采样、推进年龄并淘汰过期样本。
+    trail.update(make_context(0.1f, Vector3f(2.0f, 0.0f, 0.0f), true));
+    REQUIRE(trail.get_mesh_data().positions.size() > before.size());
+    CHECK(trail.get_mesh_data().colors.front().w() < before_colors.front().w());
+    trail.update(make_context(1.1f, Vector3f(3.0f, 0.0f, 0.0f), false));
+    CHECK(trail.get_mesh_data().positions.empty());
+    CHECK(trail.get_mesh_data().indices.empty());
+}
+
 // 验证：clear() 清掉已有网格之后，仍然可以继续正常生成条带（不是一次性失效）。
 TEST_CASE("RibbonTrail clear resets mesh but keeps working", "[ribbon]")
 {

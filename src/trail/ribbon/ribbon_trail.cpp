@@ -191,10 +191,13 @@ void RibbonTrail::clear()
 
 void RibbonTrail::update(const TrailUpdateContext& context)
 {
-    // ① dt 守卫：dt<=0 或非有限时什么都不做（不推进年龄、不采样、不重建）。
-    //    与 B 的 ParticleTrail 行为保持一致，也避免负时间导致年龄倒退。
-    if (!is_finite(context.dt) || context.dt <= 0.0f)
+    // 非有限或负时间无效；零时间只重建面向相机的网格，不推进寿命或采样。
+    if (!is_finite(context.dt) || context.dt < 0.0f)
         return;
+    if (context.dt == 0.0f) {
+        if (config_.camera_facing) rebuild_mesh(context.camera_position);
+        return;
+    }
 
     // ② 所有已有样本的年龄同步推进。
     for (Sample& sample: samples_)
