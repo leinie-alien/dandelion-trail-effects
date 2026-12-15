@@ -255,18 +255,18 @@ Eigen::Vector3f ParticleTrail::random_spread()
 // 曲线映射与输出重建
 // -----------------------------------------------------------------------------
 
-float ParticleTrail::evaluate_alpha(float t, const ParticleConfig& config)
+float ParticleTrail::evaluate_alpha(float t, float start_alpha)
 {
     // 线性淡出、单调不增。clamp 是最后一道保险，防止面板把 start_alpha 调成越界值（REQ-LC-004/007）。
-    return std::clamp(config.start_alpha * (1.0f - t), 0.0f, 1.0f);
+    return std::clamp(start_alpha * (1.0f - t), 0.0f, 1.0f);
 }
 
-float ParticleTrail::evaluate_size(float t, const ParticleConfig& config)
+float ParticleTrail::evaluate_size(float t, float size0, float end_scale)
 {
     // 尺寸从 size0 连续过渡到 size0*end_scale：end_scale=1 保持原尺寸，>1 呈“先扩散后淡出”。
-    float scale = 1.0f + (config.end_scale - 1.0f) * t;
+    float scale = 1.0f + (end_scale - 1.0f) * t;
     // max(...,0) 防止意外负尺寸（REQ-LC-005/007）。
-    return std::max(config.size0 * scale, 0.0f);
+    return std::max(size0 * scale, 0.0f);
 }
 
 void ParticleTrail::rebuild_instance_buffer()
@@ -286,10 +286,10 @@ void ParticleTrail::rebuild_instance_buffer()
 
         ParticleInstanceData data;
         data.position = particle.position;
-        data.size = evaluate_size(t, m_config);
+        data.size = evaluate_size(t, particle.size0, m_config.end_scale);
         // RGB 恒为出生时的基础颜色（默认白色 1,1,1），仅 A 通道随年龄淡出（REQ-LC-006）。
         data.color = Eigen::Vector4f(particle.base_color.x(), particle.base_color.y(),
-                                     particle.base_color.z(), evaluate_alpha(t, m_config));
+                                     particle.base_color.z(), evaluate_alpha(t, particle.base_color.w()));
         data.normalized_age = t;
 
         // 最后一道有限性检查：极端参数可能产生 NaN/Inf，宁可少画一个也不污染下游渲染（REQ-IF-001）。

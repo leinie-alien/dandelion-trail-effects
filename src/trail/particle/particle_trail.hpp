@@ -159,10 +159,10 @@ private:
     Eigen::Vector3f random_spread();
 
     /*! \~chinese 透明度随归一化年龄 t 的变化曲线（线性淡出）。 */
-    static float evaluate_alpha(float t, const ParticleConfig& config);
+    static float evaluate_alpha(float t, float start_alpha);
 
     /*! \~chinese 尺寸随归一化年龄 t 的变化曲线（线性插值 size0→size0*end_scale）。 */
-    static float evaluate_size(float t, const ParticleConfig& config);
+    static float evaluate_size(float t, float size0, float end_scale);
 
     ParticleConfig                    m_config;              // 当前配置
     std::vector<Particle>             m_pool;                // 内部真实粒子状态（存活粒子）

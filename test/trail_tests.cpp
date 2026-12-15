@@ -38,6 +38,30 @@ TEST_CASE("ParticleTrail empty and clear idempotent", "[trail]")
     CHECK(trail.get_particles().empty());
 }
 
+TEST_CASE("ParticleTrail keeps birth size and alpha after config changes", "[trail]")
+{
+    ParticleConfig config;
+    config.emit_rate = 1000.0f;
+    config.lifetime = 1.0f;
+    config.size0 = 0.05f;
+    config.start_alpha = 1.0f;
+    config.gravity = Vector3f::Zero();
+    ParticleTrail trail(config);
+    trail.update(make_context(0.001f, Vector3f::Zero(), true));
+    REQUIRE(trail.get_particles().size() == 1u);
+
+    config.size0 = 0.3f;
+    config.start_alpha = 0.1f;
+    config.base_color = Vector3f(1.0f, 0.0f, 0.0f);
+    trail.set_config(config);
+    trail.update(make_context(0.5f, Vector3f::Zero(), false));
+    REQUIRE(trail.get_particles().size() == 1u);
+    const auto& particle = trail.get_particles().front();
+    CHECK(particle.size == Catch::Approx(0.05f));
+    CHECK(particle.color.w() == Catch::Approx(0.5f));
+    CHECK(particle.color.y() == Catch::Approx(1.0f));
+}
+
 // 验证 REQ-NFR-006：dt<=0 时既不推进年龄也不改变集合（引用内容保持一致）。
 TEST_CASE("ParticleTrail dt guard", "[trail]")
 {
