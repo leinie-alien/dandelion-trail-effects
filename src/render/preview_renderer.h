@@ -12,6 +12,7 @@
 #include "../platform/shader.hpp"
 #include "../trail/effects/trail_renderer.hpp"
 #include "../trail/effects/trail_fixed_step_clock.hpp"
+#include "trail_lab_settings.hpp"
 #include "../trail/motion/motion_emitter.hpp"
 #include "../trail/particle/particle_trail.hpp"
 #include "../trail/ribbon/ribbon_trail.hpp"
@@ -58,7 +59,9 @@ public:
     void render(Scene& scene, WorkingMode mode, const DebugOptions& debug_options);
     /*! \~chinese 将拖尾的模拟时间归零，对应模拟 Reset。 */
     void reset_trail_simulation();
-    void update_trail_effects(Scene& scene, WorkingMode mode, const DebugOptions& options, double frame_dt);
+    void update_trail_effects(Scene& scene, WorkingMode mode, const DebugOptions& options,
+                              const TrailLabSettings& lab, double frame_dt);
+    void apply_trail_lab_settings(const TrailLabSettings& lab);
 
 private:
 
@@ -94,6 +97,7 @@ private:
     ParticleTrail trail_particles_;
     RibbonTrail trail_ribbon_;
     TrailFixedStepClock trail_clock_;
+    double trail_cycle_elapsed_ = 0.0;
 
     std::unique_ptr<Shader>                                                  primitive_shader;
     std::unique_ptr<Shader>                                                  phong_shader;

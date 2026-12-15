@@ -43,7 +43,7 @@ Controller::Controller()
     scene                          = make_unique<Scene>();
     menubar                        = make_unique<UI::Menubar>(debug_options);
     menubar->reset_ui              = [this]() -> void { this->return_to_safe_state(); };
-    toolbar                        = make_unique<UI::Toolbar>(mode, scene->selected_element, debug_options);
+    toolbar                        = make_unique<UI::Toolbar>(mode, scene->selected_element, debug_options, trail_lab_settings);
     toolbar->on_element_selected   = [this](SelectableType element) { select(element); };
     toolbar->on_selection_canceled = [this]() { unselect(); };
     toolbar->on_reset_trail         = [this]() { trail_reset_requested_ = true; };
@@ -252,7 +252,15 @@ void Controller::render(PreviewRenderer& renderer)
         renderer.reset_trail_simulation();
         trail_reset_requested_ = false;
     }
-    renderer.update_trail_effects(*scene, mode, debug_options, ImGui::GetIO().DeltaTime);
+    if (trail_lab_settings.apply_requested) {
+        renderer.apply_trail_lab_settings(trail_lab_settings);
+        trail_lab_settings.apply_requested = false;
+        trail_lab_settings.restart_requested = false;
+    } else if (trail_lab_settings.restart_requested) {
+        renderer.reset_trail_simulation();
+        trail_lab_settings.restart_requested = false;
+    }
+    renderer.update_trail_effects(*scene, mode, debug_options, trail_lab_settings, ImGui::GetIO().DeltaTime);
     renderer.render(*scene, mode, debug_options);
 }
 

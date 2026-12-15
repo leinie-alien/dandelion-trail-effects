@@ -8,6 +8,7 @@
 #include "../scene/material.hpp"
 #include "../scene/scene.h"
 #include "../utils/rendering.hpp"
+#include "../render/trail_lab_settings.hpp"
 
 /*!
  * \file ui/toolbar.h
@@ -43,7 +44,8 @@ public:
      * - `on_element_selected` 回调对应 `Controller::select`
      * - `on_selection_canceled` 回调对应 `Controller::unselect`
      */
-    Toolbar(WorkingMode& mode, const SelectableType& selected_element, DebugOptions& debug_options);
+    Toolbar(WorkingMode& mode, const SelectableType& selected_element, DebugOptions& debug_options,
+            TrailLabSettings& trail_lab);
     ~Toolbar();
     /*! \~chinese 显示工具栏。 */
     void render(Scene& scene);
@@ -73,6 +75,7 @@ private:
     void render_mode(Scene& scene);
     /*! \~chinese 物理模拟模式对应的标签页。 */
     void simulate_mode(Scene& scene);
+    void render_trail_lab();
 
     /*! \~chinese 与 Dandelion 的工作模式一一对应，`render` 方法据此调整渲染行为。 */
     WorkingMode& mode;
@@ -80,6 +83,7 @@ private:
     const SelectableType& selected_element;
     /*! \~chinese 工具栏需要读写拖尾显示等调试选项。 */
     DebugOptions& debug_options;
+    TrailLabSettings& trail_lab;
     /*! \~chinese 用于在渲染模式下展示渲染结果的 OpenGL 纹理描述符。 */
     unsigned int gl_rendered_texture;
 };

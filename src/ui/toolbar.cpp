@@ -1,6 +1,7 @@
 #include "toolbar.h"
 
 #include <cmath>
+#include <algorithm>
 #include <cstdio>
 #include <limits>
 #include <string>
@@ -50,9 +51,10 @@ constexpr float SCALING_UNIT               = 0.1f;
 constexpr float PHYSICS_UNIT               = 0.01f;
 
 Toolbar::Toolbar(
-    WorkingMode& mode, const SelectableType& selected_element, DebugOptions& debug_options
+    WorkingMode& mode, const SelectableType& selected_element, DebugOptions& debug_options,
+    TrailLabSettings& trail_lab
 ) :
-    mode(mode), selected_element(selected_element), debug_options(debug_options)
+    mode(mode), selected_element(selected_element), debug_options(debug_options), trail_lab(trail_lab)
 {
     mode = WorkingMode::LAYOUT;
     glGenTextures(1, &gl_rendered_texture);
@@ -473,6 +475,27 @@ void Toolbar::render_mode(Scene& scene)
             rendering_ready     = false;
         }
 
+        if (ImGui::CollapsingHeader("Trail Effects")) {
+            ImGui::SeparatorText("Trail Display");
+            static const char* trail_display_names[] = {"Ribbon Only", "Particle Only", "Combined"};
+            int trail_display_index = static_cast<int>(debug_options.trail_display);
+            if (ImGui::Combo("Display Mode", &trail_display_index, trail_display_names, 3)) {
+                debug_options.trail_display = static_cast<TrailDisplayMode>(trail_display_index);
+            }
+            ImGui::Checkbox("Show Ribbon", &debug_options.trail_show_ribbon);
+            ImGui::Checkbox("Show Particles", &debug_options.trail_show_particles);
+
+            ImGui::SeparatorText("Trail Rendering Parameters");
+            auto& trail = debug_options.trail_rendering;
+            ImGui::SliderFloat("Ribbon Opacity", &trail.ribbon_opacity, 0.0f, 1.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+            ImGui::SliderFloat("Ribbon Flow Speed", &trail.ribbon_flow_speed, 0.0f, 1.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+            ImGui::SliderFloat("Particle Size Scale", &trail.particle_size_scale, 0.1f, 3.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+            ImGui::SliderFloat("Particle Opacity", &trail.particle_opacity, 0.0f, 1.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+            if (ImGui::Button("Reset Parameters")) {
+                trail = TrailRenderingParameters{};
+            }
+        }
+
         ImGui::SeparatorText("Lights");
         Light* const* result         = get_if<Light*>(&selected_element);
         Light*        selected_light = result != nullptr ? *result : nullptr;
@@ -606,6 +629,106 @@ const char* solver_names[] = {
     "Forward Euler", "4-th Runge-Kutta", "Backward Euler", "Symplectic Euler"
 };
 
+void Toolbar::render_trail_lab()
+{
+    if (!ImGui::CollapsingHeader("Trail Lab")) return;
+    ImGui::PushItemWidth(-px(140.0f));
+
+    static const char* presets[] = {"Module Defaults", "Integrated Showcase", "Custom"};
+    int preset = static_cast<int>(trail_lab.preset);
+    if (ImGui::Combo("Preset", &preset, presets, 3))
+        trail_lab.select_preset(static_cast<TrailLabPreset>(preset));
+    ImGui::TextDisabled("Algorithm settings take effect with Apply & Restart.");
+    ImGui::Checkbox("Emit New Trail", &debug_options.trail_emitting);
+
+    bool edited = false;
+    if (ImGui::CollapsingHeader("Trajectory Settings")) {
+        ImGui::PushID("Trajectory");
+        int mode_index = static_cast<int>(trail_lab.motion.mode);
+        static const char* modes[] = {"Uniform Linear", "Projectile"};
+        if (ImGui::Combo("Motion Mode", &mode_index, modes, 2)) {
+            trail_lab.motion.mode = static_cast<MotionMode>(mode_index);
+            edited = true;
+        }
+        edited |= ImGui::DragFloat3("Start Position", trail_lab.motion.start_position.data(), 0.02f,
+                                    -20.0f, 20.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+        edited |= ImGui::DragFloat3("Initial Velocity", trail_lab.motion.initial_velocity.data(), 0.02f,
+                                    -20.0f, 20.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+        edited |= ImGui::DragFloat3("Gravity", trail_lab.motion.gravity.data(), 0.02f,
+                                    -30.0f, 30.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+        ImGui::TextDisabled("Gravity affects Projectile mode only.");
+        ImGui::Checkbox("Auto Replay", &trail_lab.auto_replay);
+        if (trail_lab.auto_replay)
+            ImGui::SliderFloat("Cycle Duration (s)", &trail_lab.cycle_duration, 0.1f, 30.0f,
+                               "%.2f", ImGuiSliderFlags_AlwaysClamp);
+        if (ImGui::Button("Restart Trajectory")) trail_lab.restart_requested = true;
+        ImGui::TextDisabled("Restart uses the last applied settings.");
+        ImGui::PopID();
+    }
+
+    if (ImGui::CollapsingHeader("Ribbon Settings")) {
+        ImGui::PushID("Ribbon");
+        auto& r = trail_lab.ribbon;
+        edited |= ImGui::SliderFloat("Width Start", &r.width_start, 0.0f, 1.0f);
+        edited |= ImGui::SliderFloat("Width End", &r.width_end, 0.0f, 1.0f);
+        edited |= ImGui::SliderFloat("Lifetime (s)", &r.lifetime, 0.1f, 10.0f);
+        edited |= ImGui::SliderFloat("Sample Distance", &r.sample_distance, 0.0001f, 0.5f, "%.4f");
+        edited |= ImGui::SliderFloat("Sample Angle (rad)", &r.sample_angle, 0.01f, 3.14f);
+        int max_samples = static_cast<int>(r.max_samples);
+        if (ImGui::SliderInt("Max Samples", &max_samples, 2, 1024)) {
+            r.max_samples = static_cast<std::size_t>(max_samples);
+            edited = true;
+        }
+        edited |= ImGui::SliderInt("Smoothing Subdivisions", &r.smoothing_subdivisions, 0, 8);
+        edited |= ImGui::Checkbox("Adaptive Sampling", &r.adaptive_sampling);
+        int curve = static_cast<int>(r.width_curve);
+        static const char* curves[] = {"Linear", "Sine", "Ease In", "Ease Out", "Triangle"};
+        if (ImGui::Combo("Width Curve", &curve, curves, 5)) {
+            r.width_curve = static_cast<RibbonWidthCurve>(curve);
+            edited = true;
+        }
+        edited |= ImGui::SliderFloat("Width Power", &r.width_power, 0.1f, 5.0f);
+        edited |= ImGui::Checkbox("Camera Facing", &r.camera_facing);
+        edited |= ImGui::Checkbox("Arc Length UV", &r.arc_length_uv);
+        edited |= ImGui::SliderFloat("UV Repeat Length", &r.uv_repeat_length, 0.05f, 5.0f);
+        r.fade_in_time = std::min(r.fade_in_time, r.lifetime);
+        r.fade_time = std::min(r.fade_time, r.lifetime);
+        edited |= ImGui::SliderFloat("Fade In Time (s)", &r.fade_in_time, 0.0f, r.lifetime);
+        edited |= ImGui::SliderFloat("Fade Time (s)", &r.fade_time, 0.0f, r.lifetime);
+        edited |= ImGui::ColorEdit3("Head Color", r.head_color.data());
+        edited |= ImGui::ColorEdit3("Tail Color", r.tail_color.data());
+        edited |= ImGui::SliderFloat("Algorithm Opacity", &r.opacity, 0.0f, 1.0f);
+        ImGui::PopID();
+    }
+
+    if (ImGui::CollapsingHeader("Particle Settings")) {
+        ImGui::PushID("Particle");
+        auto& p = trail_lab.particles;
+        edited |= ImGui::SliderFloat("Emit Rate (/s)", &p.emit_rate, 0.0f, 1000.0f);
+        edited |= ImGui::SliderFloat("Lifetime (s)", &p.lifetime, 0.1f, 10.0f);
+        edited |= ImGui::SliderFloat("Initial Size", &p.size0, 0.001f, 0.5f, "%.3f");
+        edited |= ImGui::SliderFloat("End Scale", &p.end_scale, 0.0f, 3.0f);
+        edited |= ImGui::SliderFloat("Start Alpha", &p.start_alpha, 0.0f, 1.0f);
+        edited |= ImGui::ColorEdit3("Base Color", p.base_color.data());
+        edited |= ImGui::SliderFloat("Initial Speed", &p.initial_speed, 0.0f, 20.0f);
+        edited |= ImGui::DragFloat3("Initial Direction", p.initial_direction.data(), 0.02f,
+                                    -1.0f, 1.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+        edited |= ImGui::DragFloat3("Gravity", p.gravity.data(), 0.02f,
+                                    -30.0f, 30.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+        edited |= ImGui::SliderFloat("Speed Spread", &p.speed_spread, 0.0f, 5.0f);
+        int max_particles = static_cast<int>(p.max_particles);
+        if (ImGui::SliderInt("Max Particles", &max_particles, 1, 10000)) {
+            p.max_particles = static_cast<std::size_t>(max_particles);
+            edited = true;
+        }
+        ImGui::PopID();
+    }
+
+    if (edited) trail_lab.preset = TrailLabPreset::Custom;
+    if (ImGui::Button("Apply & Restart")) trail_lab.apply_requested = true;
+    ImGui::PopItemWidth();
+}
+
 void Toolbar::simulate_mode(Scene& scene)
 {
     if (ImGui::BeginTabItem("Simulate")) {
@@ -627,6 +750,7 @@ void Toolbar::simulate_mode(Scene& scene)
         );
         time_step = 1.0f / fps;
         ImGui::Checkbox("Use BVH to accelerate collision", &Object::BVH_for_collision);
+        ImGui::SeparatorText("Simulation Control");
         if (ImGui::Button("Start")) {
             scene.start_simulation();
         }
@@ -642,30 +766,7 @@ void Toolbar::simulate_mode(Scene& scene)
             }
         }
 
-        ImGui::SeparatorText("Trail Display");
-        static const char* trail_display_names[] = {"Ribbon Only", "Particle Only", "Combined"};
-        int trail_display_index = static_cast<int>(debug_options.trail_display);
-        if (ImGui::Combo("Display Mode", &trail_display_index, trail_display_names, 3)) {
-            debug_options.trail_display = static_cast<TrailDisplayMode>(trail_display_index);
-        }
-        ImGui::Checkbox("Show Ribbon", &debug_options.trail_show_ribbon);
-        ImGui::Checkbox("Show Particles", &debug_options.trail_show_particles);
-        ImGui::Checkbox("Emit New Trail", &debug_options.trail_emitting);
-        int motion_mode_index = debug_options.trail_projectile_motion ? 1 : 0;
-        const char* motion_modes[] = {"Uniform Linear", "Projectile"};
-        if (ImGui::Combo("Trail Motion", &motion_mode_index, motion_modes, 2)) {
-            debug_options.trail_projectile_motion = motion_mode_index == 1;
-        }
-
-        ImGui::SeparatorText("Trail Rendering Parameters");
-        auto& trail = debug_options.trail_rendering;
-        ImGui::SliderFloat("Ribbon Opacity", &trail.ribbon_opacity, 0.0f, 1.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
-        ImGui::SliderFloat("Ribbon Flow Speed", &trail.ribbon_flow_speed, 0.0f, 1.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
-        ImGui::SliderFloat("Particle Size Scale", &trail.particle_size_scale, 0.1f, 3.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
-        ImGui::SliderFloat("Particle Opacity", &trail.particle_opacity, 0.0f, 1.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
-        if (ImGui::Button("Reset Parameters")) {
-            trail = TrailRenderingParameters{};
-        }
+        render_trail_lab();
 
         scene_hierarchies(scene);
         Object* selected_object = scene.selected_object;

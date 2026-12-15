@@ -27,6 +27,7 @@ using std::vector;
 PreviewRenderer::PreviewRenderer()
 {
     logger = get_logger("PreviewRenderer");
+    apply_trail_lab_settings(TrailLabSettings{});
 }
 
 void PreviewRenderer::compile_shaders()
@@ -233,24 +234,25 @@ void PreviewRenderer::render_trail_effects(Scene& scene, WorkingMode mode, const
 }
 
 void PreviewRenderer::update_trail_effects(Scene& scene, WorkingMode mode,
-                                           const DebugOptions& options, double frame_dt)
+                                           const DebugOptions& options,
+                                           const TrailLabSettings& lab, double frame_dt)
 {
     if (mode != WorkingMode::SIMULATE) return;
-    const MotionMode requested_mode = options.trail_projectile_motion
-                                          ? MotionMode::Projectile : MotionMode::UniformLinear;
-    if (trail_motion_.get_config().mode != requested_mode) {
-        MotionConfig config = trail_motion_.get_config();
-        config.mode = requested_mode;
-        trail_motion_.set_config(config);
-        trail_ribbon_.clear();
-        trail_particles_.clear();
-        trail_clock_.reset();
-    }
+    if (!lab.auto_replay) trail_cycle_elapsed_ = 0.0;
     trail_motion_.set_emitting(options.trail_emitting);
-    const int substeps = trail_clock_.advance(frame_dt, scene.check_during_simulation(), [this, &scene](float step) {
+    const int substeps = trail_clock_.advance(frame_dt, scene.check_during_simulation(), [this, &scene, &lab](float step) {
         const TrailUpdateContext context = trail_motion_.build_context(step, scene.main_camera.position);
         trail_particles_.update(context);
         trail_ribbon_.update(context);
+        if (lab.auto_replay) {
+            trail_cycle_elapsed_ += step;
+            if (trail_cycle_elapsed_ + 1e-9 >= lab.cycle_duration) {
+                trail_motion_.reset();
+                trail_particles_.clear();
+                trail_ribbon_.clear();
+                trail_cycle_elapsed_ = 0.0;
+            }
+        }
     });
     if (substeps == 0) {
         // 暂停或不足一个固定步长时只刷新 camera-facing 网格，不推进任何模拟状态。
@@ -269,6 +271,15 @@ void PreviewRenderer::reset_trail_simulation()
     trail_particles_.clear();
     trail_ribbon_.clear();
     trail_clock_.reset();
+    trail_cycle_elapsed_ = 0.0;
+}
+
+void PreviewRenderer::apply_trail_lab_settings(const TrailLabSettings& lab)
+{
+    trail_motion_.set_config(lab.motion);
+    trail_ribbon_.set_config(lab.ribbon);
+    trail_particles_.set_config(lab.particles);
+    reset_trail_simulation();
 }
 
 void PreviewRenderer::fill_drawable_mesh(const Mesh& mesh, GL::DrawableMesh& drawable_mesh)

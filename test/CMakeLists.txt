@@ -76,6 +76,7 @@ set(TEST_SOURCES
     ribbon_tests.cpp
     trail_integration_tests.cpp
     trail_fixed_step_clock_tests.cpp
+    trail_lab_settings_tests.cpp
 )
 
 set(SOURCES

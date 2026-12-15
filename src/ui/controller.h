@@ -211,6 +211,7 @@ private:
     WorkingMode mode;
     /*! \~chinese 一些帮助调试的选项，详见 `UI::DebugOptions` 类型说明。 */
     DebugOptions debug_options;
+    TrailLabSettings trail_lab_settings;
     /*! \~chinese 工具栏 Reset 后待处理的一次性拖尾重置请求。 */
     bool trail_reset_requested_ = false;
     /*! \~chinese 菜单栏。 */
