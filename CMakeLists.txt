@@ -66,9 +66,9 @@ set(DANDELION_SCENE_SOURCES
 )
 set(DANDELION_UTILS_SOURCES
     src/utils/stb_image_wrapper.cpp
-    # src/utils/ray.cpp
-    # src/utils/aabb.cpp
-    # src/utils/bvh.cpp
+    src/utils/ray.cpp
+    src/utils/aabb.cpp
+    src/utils/bvh.cpp
     src/utils/kinetic_state.cpp
     src/utils/logger.cpp
     src/utils/json_serialize.cpp
@@ -96,6 +96,8 @@ set(DANDELION_SIMULATION_SOURCES
 )
 set(DANDELION_TRAIL_SOURCES
     src/trail/particle/particle_trail.cpp
+    src/trail/particle/star_circle_trail.cpp
+    src/trail/particle/cube_particle_trail.cpp
     src/trail/motion/motion_emitter.cpp
 )
 
@@ -122,10 +124,6 @@ target_link_directories(${PROJECT_NAME} PRIVATE deps)
 target_link_libraries(${PROJECT_NAME}
     glfw
     assimp
-    debug dandelion-ray-debug
-    optimized dandelion-ray
-    debug dandelion-bvh-debug
-    optimized dandelion-bvh
     nlohmann_json::nlohmann_json
 )
 target_compile_definitions(${PROJECT_NAME}
@@ -137,3 +135,18 @@ set(current_target ${PROJECT_NAME})
 include(${CMAKE_CURRENT_SOURCE_DIR}/CompilerFlags.cmake)
 
 file(COPY ${PROJECT_SOURCE_DIR}/resources DESTINATION ${PROJECT_BINARY_DIR})
+
+# 【demo_B TEST ONLY】粒子拖尾隔离演示程序（成员 B 自测/演示用，整段可删除）
+# 独立 target，不影响正式 dandelion 目标；删除本段与 demo/trail_demo_B 目录即可清理。
+# 本地独立测试用，默认关闭（不参与构建）；需要预览时取消下面一行的注释即可。
+# add_subdirectory(demo/trail_demo_B)
+
+# 【demo_B TEST ONLY】第 2 种例子：混合发光拖尾（星星+圆点）隔离演示程序（整段可删除）
+# 独立 target，不影响正式 dandelion 目标；删除本段与 demo/trail_demo_B2 目录即可清理。
+# 本地独立测试用，默认关闭（不参与构建）；需要预览时取消下面一行的注释即可。
+# add_subdirectory(demo/trail_demo_B2)
+
+# 【demo_B TEST ONLY】第 3 种例子：三维立方体粒子拖尾 隔离演示程序（整段可删除）
+# 独立 target，不影响正式 dandelion 目标；删除本段与 demo/trail_demo_B3 目录即可清理。
+# 本地独立测试用，默认关闭（不参与构建）；需要预览时取消下面一行的注释即可。
+# add_subdirectory(demo/trail_demo_B3)
