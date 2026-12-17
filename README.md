@@ -1,153 +1,51 @@
-# Trail Effects
+# Dandelion Trail Effects
 
-基于 [XJTU-Graphics Dandelion](https://github.com/XJTU-Graphics/dandelion) 的**实时拖尾特效系统**，计算机图形学课程三人小组大作业。
+基于 [XJTU-Graphics Dandelion](https://github.com/XJTU-Graphics/dandelion) 的计算机图形学课程项目。`feature/trail-final` 将条带拖尾、三种粒子拖尾、实时渲染和演示控制整合进同一个 Dandelion 主程序。
 
-在 Dandelion 框架中实现多种实时拖尾效果：条带拖尾（Ribbon Trail）、粒子拖尾（Particle Trail），以及配套的生命周期管理、交互/物理运动、自定义 Shader、拖尾纹理与 GUI 参数控制。
+## 快速开始（Windows）
 
----
+需要 Visual Studio 2022 C++ 工具链、CMake 3.24+ 和支持 OpenGL 3.3 的显卡。项目依赖源码位于 `deps/`，`ray.cpp`、`aabb.cpp`、`bvh.cpp` 均由源码编译；**无需下载 dandelion-ray/bvh 预编译库**。请使用全英文路径保存源码。
 
-## 1. 项目简介
-
-拖尾（Trail）是游戏中常见且重要的视觉反馈手段：技能轨迹、高速运动残影、特效发射物等，都能通过拖尾增强动作的清晰度与观赏性。本项目的目标是在课程提供的 Dandelion 框架内，实现一套可复用的实时拖尾特效系统。
-
-- **解决什么问题**：Dandelion 原生提供场景布局、离线渲染、网格编辑与基础模拟能力，但**没有实时拖尾能力**。本项目为它补齐这一块。条带、粒子两种方案**分别维护独立的数据结构和生成算法**，共享每帧的 `TrailUpdateContext`，并通过统一的 `TrailRenderer` 接入 Dandelion 的实时预览渲染。
-- **为什么选择 Dandelion**：课程指定的教学框架，OpenGL 渲染管线、ImGui 界面、相机与场景管理都已就绪，可以聚焦于拖尾本身的算法与渲染，而非从零搭建引擎。
-- **总体目标**：
-  - 条带拖尾（Ribbon Trail）与粒子拖尾（Particle Trail）两种方案。
-  - 拖尾生命周期管理（生成、衰减、消亡）。
-  - 鼠标交互或物理运动驱动拖尾发射点。
-  - 自定义 Shader 与拖尾纹理。
-  - GUI 参数控制与最终效果演示。
-
-## 2. 效果展示
-
-> 截图 / GIF 尚未生成，待效果完成后补充。
-
-| 效果 | 展示 |
-|---|---|
-| Ribbon Trail 条带拖尾 | TODO |
-| Particle Trail 粒子拖尾 | TODO |
-| 生命周期变化（生成 → 衰减 → 消亡） | TODO |
-| 鼠标交互 / 物理运动驱动 | TODO |
-| 动态 Shader 与纹理效果 | TODO |
-
-## 3. 项目功能
-
-### 已完成
-- Dandelion 基础工程整理，Windows + MSVC + CMake 构建流程（见 [`docs/BUILDING.md`](docs/BUILDING.md)）。
-- `Object::model()` —— 物体模型变换矩阵（`T · R · S`）。
-- `Camera::projection()` —— 透视投影。
-- 单元测试 `Transformation`、`Perspective Projection` 通过。
-- Trail Effects 公共数据接口（`TrailUpdateContext`、`RibbonMeshData`、`ParticleInstanceData`）。
-- Particle Trail CPU 基础实现、MotionEmitter 运动控制与对应单元测试（见 `src/trail/particle/`、`src/trail/motion/`）。
-
-### 开发中
-- Ribbon Trail 条带几何算法。
-- TrailRenderer、Shader、纹理与 Preview 渲染接入。
-- GUI 参数控制与效果演示。
-
-### 后续集成
-- 将 Ribbon / Particle 两类 CPU 输出接入统一渲染器。
-- 完成生命周期、交互与物理运动的端到端演示。
-- 整理效果截图 / GIF 与最终录屏。
-
-## 4. 工程目录
-
-```
-src/trail/
-├── common/    公共数据结构（TrailUpdateContext / RibbonMeshData / ParticleInstanceData）
-├── ribbon/    条带拖尾算法
-├── particle/  粒子拖尾算法
-├── motion/    运动控制与发射点来源
-├── effects/   GPU 渲染整合（TrailRenderer、Shader、纹理）
-└── gui/       拖尾控制面板
-resources/trail/
-├── shaders/   拖尾 Shader
-└── textures/  拖尾纹理
-docs/
-├── BUILDING.md     构建与运行说明
-├── DEVELOPMENT.md  团队分工与协作规则
-└── INTERFACE.md    公共接口说明
+```powershell
+git clone --branch feature/trail-final https://github.com/leinie-alien/dandelion-trail-effects.git dandelion
+cd dandelion
+cmake -S . -B build -DCMAKE_CXX_FLAGS="/DWIN32 /D_WINDOWS /EHsc" -DCMAKE_BUILD_TYPE=Release
+cmake --build build --config Release --target dandelion --parallel 4
+.\run_dandelion.bat
 ```
 
-各目录职责详见对应 [`README`](src/trail/)：
+启动脚本将工作目录设为 `build`；CMake 配置时复制 `resources/` 到 `build/resources/`。新增或更新资源后重新执行 Configure。完整命令、测试与常见问题见 [构建指南](docs/BUILDING.md)。
 
-| 目录 | 职责 | 维护人 |
-|---|---|---|
-| [`common`](src/trail/common/README.md) | 公共数据结构，接口由 C 统一维护 | C |
-| [`ribbon`](src/trail/ribbon/README.md) | 条带拖尾几何算法 | A |
-| [`particle`](src/trail/particle/README.md) | 粒子拖尾算法 | B |
-| [`motion`](src/trail/motion/README.md) | 运动控制、发射点来源 | B |
-| [`effects`](src/trail/effects/README.md) | GPU 渲染整合 | C |
-| [`gui`](src/trail/gui/README.md) | 拖尾控制面板 | C |
+## 演示
 
-## 5. 小组分工
+进入 **Simulate → Trail Lab → Showcase Presets**，选择预设后点击 **Play Selected Preset**。演示预设会同时设置运动、算法、显示模式、视觉风格和渲染参数，并恢复演示相机。
 
-| 成员 | 职责 |
-|---|---|
-| **A** | 条带拖尾（Ribbon Trail）、计算几何、动态网格生成、生命周期管理、几何算法优化 |
-| **B** | 粒子拖尾（Particle Trail）、粒子生命周期、物理运动、运动控制 |
-| **C** | 公共工程与接口、GPU 渲染整合（TrailRenderer）、Shader 与纹理、GUI、最终演示与录屏 |
+| 预设 | 主要展示 | 截图 |
+| --- | --- | --- |
+| Energy Trail | 蓝青能量条带、流动纹理与 Billboard 粒子 | [查看](docs/images/trail_showcase/energy.png) |
+| Fire Trail | 火焰条带、动态扰动与暖色火星 | [查看](docs/images/trail_showcase/fire.png) |
+| Star & Glow | 星星/圆点双纹理、形状相关近远光晕 | [查看](docs/images/trail_showcase/star_glow.png) |
+| 3D Cube | 随机尺寸和朝向、面法线与方向光 | [查看](docs/images/trail_showcase/cube.png) |
+| Hybrid Trail | 连续 Ribbon 与扩散粒子联合展示 | [查看](docs/images/trail_showcase/hybrid.png) |
 
-协作规则见 [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md)，公共接口定义见 [`docs/INTERFACE.md`](docs/INTERFACE.md)。
+[完整控制界面](docs/images/trail_showcase/gui_overview.png) · [演示操作和录屏顺序](docs/TRAIL_SHOWCASE_GUIDE.md)
 
-## 6. 环境要求
+**Display & Style** 可切换 Ribbon Only、Particle Only、Combined。Particle Type 有 Billboard、Star & Glow、3D Cube。Energy / Fire 作用于 Ribbon 和 Billboard，星光及立方体各自使用独立材质。**Motion / Ribbon / Particle Settings** 的算法参数修改后点击 **Apply & Restart**；显示和渲染参数可实时观察。**Stop / Start / Reset / Restart Trajectory / Auto Replay** 位于播放控制区。关闭 **Emit New Trail** 可观察旧拖尾自然消散；暂停时可旋转相机查看三维立方体。
 
-当前工程**实测支持**的环境：
+## 实现和分工
 
-- **操作系统**：Windows 10 / 11（x64）。
-- **编译器 / 工具链**：MSVC（Visual Studio 2022）。
-- **构建工具**：CMake（≥ 3.24，项目 `CMakeLists.txt` 的最低要求；本机实测 4.2.0-rc3）+ MSBuild。
-- **GPU / OpenGL**：≥ OpenGL 3.3 Core Profile（实测 4.6）。
-- **第三方依赖**：Dandelion 原有依赖位于 `deps/`（GLFW、Assimp、Eigen、ImGui、Catch2、nlohmann/json 等），以及官方预编译静态库 `dandelion-ray` / `dandelion-bvh`（需从官方 Release 获取，见 [`docs/BUILDING.md`](docs/BUILDING.md) §4）。
+| 成员 | 实际模块 |
+| --- | --- |
+| A | `src/trail/ribbon/`：轨迹采样、条带网格、生命周期、相机朝向 |
+| B | `src/trail/particle/`、`src/trail/motion/`：普通粒子、星圆混合粒子、立方体粒子和运动发射源；`demo/trail_demo_B*` 为独立验证程序，默认不构建 |
+| C | 公共接口、`src/trail/effects/` GPU 渲染、`src/render/preview_renderer.*` 主程序接入、`src/ui/toolbar.*` GUI、Shader/资源管理、预设、集成测试和交付 |
 
-> 未经验证的平台与编译器（如 Linux、macOS、MinGW/GCC/Clang）**不宣称支持**。源码目录需为全英文路径。
+`MotionEmitter` 产生统一发射位置；`TrailFixedStepClock` 在固定子步更新 Ribbon 和当前粒子数据层。`TrailRenderer` 使用动态缓冲与批量绘制渲染条带/Billboard、双纹理星光；立方体使用静态面法线网格和实例化绘制。渲染器保存并恢复修改过的 OpenGL 状态。目录详见 [接口文档](docs/INTERFACE.md) 和各模块 README。
 
-## 7. 编译与运行
+## 验证与限制
 
-新成员请**先阅读** [`docs/BUILDING.md`](docs/BUILDING.md)，其中包含：
+在 Windows + VS 2022 上完成干净源码 Release 构建、Trail 专项 31 例 / 2466 条断言通过及五套预设的 GUI 验收。全量 36 例中 33 例通过；原 Dandelion 的三个通用几何/渲染测试依赖仓库未提供的 `input/`、`ans/` 样本，保留测试并在 [构建指南](docs/BUILDING.md#验证结果与已知限制) 中说明。仅验证 Windows/MSVC；默认演示使用现有直线和抛物线运动。
 
-- 首次 Clone 后的准备工作（含预编译库获取）。
-- 首次 CMake Configure 与编译命令。
-- 日常增量编译、运行、单元测试命令。
-- 重新配置工程的注意事项（`/EHsc` 参数、`TEMP/TMP` 环境变量）。
-- 常见编译错误与解决方法。
+## 许可与素材
 
-构建以 CMake 命令行统一驱动，不依赖任何特定 IDE。
-
-## 8. 开发协作
-
-- Git 分支约定：
-  - `main` —— 稳定版本。
-  - `feature/ribbon` —— A 的开发分支。
-  - `feature/particle` —— B 的开发分支。
-  - `feature/render` —— C 的开发分支。
-- **公共接口由 C 维护**。`src/trail/common/` 的改动属于公共接口变更，必须先与三方沟通；具体规则见 [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) 与 [`docs/INTERFACE.md`](docs/INTERFACE.md)。
-- CMakeLists.txt 由全体成员共同维护：新增模块或测试源文件的成员可以直接登记对应构建目标。
-- 各成员尽量主要修改自己负责的模块目录。
-
-## 9. 项目进度
-
-- [x] Dandelion 基础工程整理（编译、运行、测试环境）
-- [x] `Object::model()` 模型变换矩阵
-- [x] `Camera::projection()` 透视投影
-- [x] 基础单元测试通过（`Transformation`、`Perspective Projection`）
-- [x] Trail 公共目录与初步数据接口
-- [x] 团队开发文档（BUILDING / DEVELOPMENT / INTERFACE）
-- [ ] Ribbon Trail 条带拖尾
-- [x] Particle Trail CPU 基础实现与单元测试
-- [x] MotionEmitter 基础运动控制
-- [ ] 物理运动 / 鼠标交互驱动发射点（实际鼠标事件尚待集成）
-- [ ] TrailRenderer 渲染整合与自定义 Shader
-- [ ] 拖尾纹理
-- [ ] GUI 控制面板
-- [ ] 效果截图 / GIF 与最终演示
-
-## 10. 致谢与开源声明
-
-本项目为计算机图形学课程大作业，基于课程提供的 **XJTU-Graphics Dandelion** 框架开发。
-
-- 原始框架仓库：<https://github.com/XJTU-Graphics/dandelion>（另有 Gitee 镜像：<https://gitee.com/xjtu-graphics/dandelion>）
-- 本仓库保留原始工程许可证文件 [`LICENSE`](LICENSE)（**Mozilla Public License 2.0**），本项目遵循该许可证。
-- Dandelion 的原始贡献者信息见原始仓库 `README.md` 的 Contributors 部分。
-- 项目中额外使用的开源代码 / 资源将按实际情况在相应位置注明来源。
+保留原始 Dandelion 的 [MPL-2.0 许可](LICENSE)、原始源码与第三方 `deps/` 中的许可证；原框架及贡献者信息见 [上游仓库](https://github.com/XJTU-Graphics/dandelion)。星星和圆点 PNG 位于 `resources/trail/textures/`，由组内集成提交提供；其更早的原始素材作者/授权信息尚未取得，若公开再分发需由提供者补充来源。其他新增 Shader 和渲染代码为本组课程实现。

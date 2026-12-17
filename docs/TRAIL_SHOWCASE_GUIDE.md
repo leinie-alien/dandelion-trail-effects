@@ -1,6 +1,6 @@
 # Trail Effects 最终演示
 
-适用分支：`feature/trail-final`。从**当前源码根目录**运行已构建的 Release 程序；资源路径相对于运行目录解析。不要从另一个 Dandelion 检出目录启动，否则新增纹理和 Shader 会报缺失。
+适用分支：`feature/trail-final`。在源码根目录运行 `run_dandelion.bat`，脚本会从 `build/Release` 启动程序，并将工作目录设为 `build`。CMake 配置时会把 `resources/` 复制到 `build/resources/`；新增资源后请重新配置。
 
 ## 最短操作
 

@@ -3,7 +3,7 @@
 项目：XJTU-Graphics 计算机图形学课程大作业 · Dandelion 框架
 
 > **构建与运行说明**：本工程统一用 CMake 命令行构建，与 IDE 无关。
-> 所有 configure / 编译 / 运行 / 测试命令，以及预编译库获取、常见错误解决，
+> 所有 configure / 编译 / 运行 / 测试命令及常见错误解决，
 > 请以 **`docs/BUILDING.md`** 为准（首次构建先读它）。
 
 ## 一、三人分工
@@ -31,7 +31,7 @@ src/trail/
   gui/       拖尾控制面板（C）
 resources/trail/
   shaders/   拖尾 Shader（C）
-  textures/  拖尾纹理（C）
+  textures/  拖尾纹理（B 提供粒子贴图，C 负责正式渲染接入）
 docs/
   BUILDING.md     构建与运行说明（团队统一执行）
   INTERFACE.md    公共接口权威说明
@@ -46,6 +46,7 @@ docs/
 - `feature/ribbon`：A 的开发分支。
 - `feature/particle`：B 的开发分支。
 - `feature/render`：C 的开发分支。
+- `feature/trail-final`：最终集成与交付分支；主程序、资源和演示指南均以此分支为准。
 - 各成员在自己分支上开发；涉及公共接口的修改先沟通。CMake 修改由实际新增/调整源文件的成员同步完成，提交时说明影响的构建目标。
 
 ## 四、文件修改边界
@@ -90,7 +91,7 @@ docs/
 
 - **不要提交**：`build/`、`build-test/`、`*.exe`、`*.obj`、日志文件、临时文件。
 - `.gitignore` 已覆盖：`build/`、`build-test/`、`*.exe`、`deps/dandelion-*.lib`、`*.log`。
-- 预编译库（`deps/dandelion-*.lib`）被 Git 忽略，**不要提交**；获取方式见 `docs/BUILDING.md` §4。
+- 当前主程序与测试直接编译 `ray/aabb/bvh` 源码，无需 `deps/dandelion-*.lib`。旧库仍被 Git 忽略，不要提交。
 - 提交前检查 `git status`：只应包含你本模块的文件。
 - Commit message 用中文或英文，须说明改动内容（如 `feat: ...` / `fix: ...`）。
 - 涉及公共接口的改动先沟通；CMakeLists 改动不限定由 C 负责，但必须确保主程序 / 测试目标登记完整，并在提交说明中标明。
