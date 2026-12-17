@@ -254,6 +254,7 @@ void Controller::render(PreviewRenderer& renderer)
     }
     if (trail_lab_settings.apply_requested) {
         renderer.apply_trail_lab_settings(trail_lab_settings);
+        trail_lab_settings.applied_particle_type = trail_lab_settings.particle_type;
         trail_lab_settings.apply_requested = false;
         trail_lab_settings.restart_requested = false;
     } else if (trail_lab_settings.restart_requested) {

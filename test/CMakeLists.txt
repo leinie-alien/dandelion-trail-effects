@@ -35,9 +35,10 @@ set(DANDELION_SCENE_SOURCES
 )
 set(DANDELION_UTILS_SOURCES
     ../src/utils/stb_image_wrapper.cpp
-    # ../src/utils/ray.cpp
-    # ../src/utils/aabb.cpp
-    # ../src/utils/bvh.cpp
+    # 原教学工程通过预编译 ray/bvh 库链接，隔离集成改为直接编译源码。
+    ../src/utils/ray.cpp
+    ../src/utils/aabb.cpp
+    ../src/utils/bvh.cpp
     ../src/utils/kinetic_state.cpp
     ../src/utils/logger.cpp
     ../src/utils/json_serialize.cpp
@@ -64,6 +65,8 @@ set(DANDELION_SIMULATION_SOURCES
 )
 set(DANDELION_TRAIL_SOURCES
     ../src/trail/particle/particle_trail.cpp
+    ../src/trail/particle/star_circle_trail.cpp
+    ../src/trail/particle/cube_particle_trail.cpp
     ../src/trail/motion/motion_emitter.cpp
     ../src/trail/ribbon/ribbon_trail.cpp
 )
@@ -77,6 +80,7 @@ set(TEST_SOURCES
     trail_integration_tests.cpp
     trail_fixed_step_clock_tests.cpp
     trail_lab_settings_tests.cpp
+    trail_particle_modes_tests.cpp
 )
 
 set(SOURCES
@@ -100,10 +104,10 @@ target_link_directories(${PROJECT_NAME} PRIVATE ../deps)
 target_link_libraries(${PROJECT_NAME}
     assimp
     nlohmann_json::nlohmann_json
-    debug dandelion-ray-debug
-    optimized dandelion-ray
-    debug dandelion-bvh-debug
-    optimized dandelion-bvh
+    # debug dandelion-ray-debug
+    # optimized dandelion-ray
+    # debug dandelion-bvh-debug
+    # optimized dandelion-bvh
 )
 target_compile_definitions(${PROJECT_NAME}
     PRIVATE $<$<CONFIG:Debug>:DEBUG>

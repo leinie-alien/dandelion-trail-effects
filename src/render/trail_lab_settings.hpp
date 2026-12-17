@@ -2,9 +2,29 @@
 
 #include "../trail/motion/motion_emitter.hpp"
 #include "../trail/particle/particle_trail.hpp"
+#include "../trail/particle/star_circle_trail.hpp"
+#include "../trail/particle/cube_particle_trail.hpp"
 #include "../trail/ribbon/ribbon_trail.hpp"
 
 enum class TrailLabPreset { ModuleDefaults, IntegratedShowcase, Custom };
+enum class TrailParticleType { Billboard, StarGlow, Cube };
+
+inline void update_selected_particle(TrailParticleType type, const TrailUpdateContext& context,
+                                     ParticleTrail& billboard, StarCircleTrail& star, CubeParticleTrail& cube)
+{
+    switch (type) {
+    case TrailParticleType::Billboard: billboard.update(context); break;
+    case TrailParticleType::StarGlow: star.update(context); break;
+    case TrailParticleType::Cube: cube.update(context); break;
+    }
+}
+
+inline void clear_particle_modes(ParticleTrail& billboard, StarCircleTrail& star, CubeParticleTrail& cube)
+{
+    billboard.clear();
+    star.clear();
+    cube.clear();
+}
 
 // GUI draft: algorithm configuration changes only when Apply & Restart is requested.
 struct TrailLabSettings
@@ -12,6 +32,10 @@ struct TrailLabSettings
     MotionConfig motion;
     RibbonConfig ribbon;
     ParticleConfig particles;
+    StarCircleConfig star_circle;
+    CubeTrailConfig cube;
+    TrailParticleType particle_type = TrailParticleType::Billboard;
+    TrailParticleType applied_particle_type = TrailParticleType::Billboard;
     TrailLabPreset preset = TrailLabPreset::IntegratedShowcase;
     bool auto_replay = false;
     float cycle_duration = 3.0f;
@@ -25,6 +49,9 @@ struct TrailLabSettings
         motion = MotionConfig{};
         ribbon = RibbonConfig{};
         particles = ParticleConfig{};
+        star_circle = StarCircleConfig{};
+        cube = CubeTrailConfig{};
+        particle_type = TrailParticleType::Billboard;
         if (choice == TrailLabPreset::ModuleDefaults) return;
 
         motion.mode = MotionMode::Projectile;

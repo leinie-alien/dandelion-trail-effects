@@ -18,6 +18,20 @@ float bounded_parameter(float value, float minimum, float maximum, float fallbac
     return std::isfinite(value) ? std::clamp(value, minimum, maximum) : fallback;
 }
 
+Eigen::Vector3f fire_ribbon_color(float head_fraction)
+{
+    const float t = std::clamp(head_fraction, 0.0f, 1.0f);
+    return Eigen::Vector3f(0.55f, 0.08f, 0.02f) * (1.0f - t) +
+           Eigen::Vector3f(1.0f, 0.82f, 0.18f) * t;
+}
+
+Eigen::Vector3f fire_particle_color(float age)
+{
+    const float t = std::clamp(age, 0.0f, 1.0f);
+    return Eigen::Vector3f(1.0f, 0.88f, 0.22f) * (1.0f - t) +
+           Eigen::Vector3f(0.70f, 0.08f, 0.02f) * t;
+}
+
 // Upload an RGBA8 buffer as a 2D texture with the given wrap modes and linear filtering.
 // Returns 0 on failure. Caller owns the returned GL texture name.
 unsigned int upload_texture(const unsigned char* rgba, int width, int height, GLint wrap_s, GLint wrap_t)
@@ -50,6 +64,7 @@ private:
     void restore() const;
 
     GLboolean blend_enabled_ = GL_FALSE;
+    GLboolean depth_test_enabled_ = GL_FALSE;
     GLint blend_src_rgb_ = GL_ONE;
     GLint blend_dst_rgb_ = GL_ZERO;
     GLint blend_src_alpha_ = GL_ONE;
@@ -65,6 +80,7 @@ private:
 void GlStateGuard::save()
 {
     blend_enabled_ = glIsEnabled(GL_BLEND);
+    depth_test_enabled_ = glIsEnabled(GL_DEPTH_TEST);
     glGetIntegerv(GL_BLEND_SRC_RGB, &blend_src_rgb_);
     glGetIntegerv(GL_BLEND_DST_RGB, &blend_dst_rgb_);
     glGetIntegerv(GL_BLEND_SRC_ALPHA, &blend_src_alpha_);
@@ -92,6 +108,8 @@ void GlStateGuard::restore() const
     } else {
         glDisable(GL_BLEND);
     }
+    if (depth_test_enabled_ != GL_FALSE) glEnable(GL_DEPTH_TEST);
+    else glDisable(GL_DEPTH_TEST);
     glBlendFuncSeparate(
         static_cast<GLenum>(blend_src_rgb_), static_cast<GLenum>(blend_dst_rgb_),
         static_cast<GLenum>(blend_src_alpha_), static_cast<GLenum>(blend_dst_alpha_));
@@ -119,9 +137,20 @@ void TrailRenderer::set_simulation_time(double time)
     simulation_time_ = time;
 }
 
+void TrailRenderer::set_visual_style(TrailVisualStyle style)
+{
+    visual_style_ = style;
+}
+
+void TrailRenderer::set_particle_representation(ParticleRepresentation representation)
+{
+    particle_representation_ = representation;
+}
+
 void TrailRenderer::initialize()
 {
     if (initialized_) return;
+    GlStateGuard state_guard;
 
     shader_ = std::make_unique<Shader>(logger_);
     shader_->id = 0;
@@ -144,6 +173,11 @@ void TrailRenderer::initialize()
     loc_scroll_ = glGetUniformLocation(shader_->id, "u_scroll");
     loc_opacity_ = glGetUniformLocation(shader_->id, "u_opacity");
     loc_texture_ = glGetUniformLocation(shader_->id, "u_texture");
+    loc_time_ = glGetUniformLocation(shader_->id, "u_time");
+    loc_flow_speed_ = glGetUniformLocation(shader_->id, "u_flow_speed");
+    loc_style_ = glGetUniformLocation(shader_->id, "u_style");
+    loc_particle_representation_ = glGetUniformLocation(shader_->id, "u_particle_representation");
+    if (loc_style_ == -1) logger_->error("Trail shader is missing u_style; visual style cannot reach trail fragments");
     shader_->use();
     if (loc_texture_ != -1) glUniform1i(loc_texture_, 0);
 
@@ -163,6 +197,14 @@ void TrailRenderer::initialize()
             logger_->error("Failed to load resources/trail/textures/white circle.png");
         }
         stbi_image_free(pixels);
+    }
+
+    if (ribbon_texture_ == 0 || particle_texture_ == 0) {
+        logger_->error("Trail renderer initialization aborted: required texture is unavailable");
+        if (ribbon_texture_ != 0) { glDeleteTextures(1, &ribbon_texture_); ribbon_texture_ = 0; }
+        if (particle_texture_ != 0) { glDeleteTextures(1, &particle_texture_); particle_texture_ = 0; }
+        shader_.reset();
+        return;
     }
 
     // Ribbon buffers.
@@ -199,6 +241,7 @@ void TrailRenderer::initialize()
     particle_vao_->release();
 
     initialized_ = true;
+    initialize_modes();
 }
 
 void TrailRenderer::render_ribbon(const RibbonMeshData& data, const Eigen::Matrix4f& view_projection,
@@ -228,6 +271,19 @@ void TrailRenderer::render_ribbon(const RibbonMeshData& data, const Eigen::Matri
     }
     ribbon_colors_->data.resize(n * 4);
     std::memcpy(ribbon_colors_->data.data(), data.colors.data(), n * sizeof(Eigen::Vector4f));
+    if (visual_style_ == TrailVisualStyle::Fire) {
+        // Recolor only the upload buffer: A's blue mesh and its lifetime alpha stay untouched.
+        const std::size_t sample_count = n / 2;
+        for (std::size_t i = 0; i < n; ++i) {
+            const float head = sample_count > 1
+                ? static_cast<float>(i / 2) / static_cast<float>(sample_count - 1) : 1.0f;
+            const Eigen::Vector3f warm = fire_ribbon_color(head);
+            ribbon_colors_->data[i * 4] = warm.x();
+            ribbon_colors_->data[i * 4 + 1] = warm.y();
+            ribbon_colors_->data[i * 4 + 2] = warm.z();
+            ribbon_colors_->data[i * 4 + 3] *= 0.35f + 0.65f * head;
+        }
+    }
     ribbon_indices_->data = data.indices;
 
     // 只调整渲染输入，保留原始条带颜色和模拟时间。
@@ -242,6 +298,10 @@ void TrailRenderer::render_ribbon(const RibbonMeshData& data, const Eigen::Matri
     glUniform1f(loc_disc_, 0.0f);
     glUniform1f(loc_scroll_, scroll);
     glUniform1f(loc_opacity_, opacity);
+    glUniform1f(loc_time_, static_cast<float>(simulation_time_));
+    glUniform1f(loc_flow_speed_, flow_speed);
+    glUniform1i(loc_style_, visual_style_ == TrailVisualStyle::Fire ? 1 : 0);
+    glUniform1i(loc_particle_representation_, 0);
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, ribbon_texture_);
 
@@ -283,7 +343,9 @@ void TrailRenderer::render_particles(const std::vector<ParticleInstanceData>& pa
         const auto& p = particles[i];
         if (p.normalized_age >= 1.0f) continue; // skip dead particles
         // 缩放 Billboard，不修改 B 提供的粒子尺寸。
-        const float half = p.size * (0.5f * size_scale);
+        // Glow 的额外面积只用于容纳光晕；不改变 B 输出的粒子尺寸。
+        const float representation_scale = particle_representation_ == ParticleRepresentation::GlowSprite ? 1.8f : 1.0f;
+        const float half = p.size * (0.5f * size_scale * representation_scale);
         const Eigen::Vector3f r = camera_right * half;
         const Eigen::Vector3f u = camera_up * half;
         const Eigen::Vector3f corners[] = {
@@ -294,7 +356,14 @@ void TrailRenderer::render_particles(const std::vector<ParticleInstanceData>& pa
         for (int j = 0; j < 4; ++j) {
             for (int k = 0; k < 3; ++k) particle_positions_->data.push_back(corners[j][k]);
             for (int k = 0; k < 2; ++k) particle_uvs_->data.push_back(uvs[j][k]);
-            for (int k = 0; k < 4; ++k) particle_colors_->data.push_back(p.color[k]);
+            if (visual_style_ == TrailVisualStyle::Fire) {
+                // Retain B's birth alpha and age; only the GPU color changes with style.
+                const Eigen::Vector3f warm = fire_particle_color(p.normalized_age);
+                particle_colors_->data.insert(particle_colors_->data.end(),
+                                              {warm.x(), warm.y(), warm.z(), p.color.w()});
+            } else {
+                for (int k = 0; k < 4; ++k) particle_colors_->data.push_back(p.color[k]);
+            }
             particle_lives_->data.push_back(p.normalized_age);
         }
         const unsigned int base = emitted * 4;
@@ -312,6 +381,10 @@ void TrailRenderer::render_particles(const std::vector<ParticleInstanceData>& pa
     glUniform1f(loc_disc_, 1.0f);
     glUniform1f(loc_scroll_, 0.0f);
     glUniform1f(loc_opacity_, opacity);
+    glUniform1f(loc_time_, static_cast<float>(simulation_time_));
+    glUniform1f(loc_flow_speed_, bounded_parameter(parameters.ribbon_flow_speed, 0.0f, 1.0f, 0.15f));
+    glUniform1i(loc_style_, visual_style_ == TrailVisualStyle::Fire ? 1 : 0);
+    glUniform1i(loc_particle_representation_, particle_representation_ == ParticleRepresentation::GlowSprite ? 1 : 0);
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, particle_texture_);
 
@@ -331,6 +404,7 @@ void TrailRenderer::render_particles(const std::vector<ParticleInstanceData>& pa
 
 void TrailRenderer::shutdown()
 {
+    shutdown_modes();
     if (!initialized_) return;
     if (ribbon_texture_) { glDeleteTextures(1, &ribbon_texture_); ribbon_texture_ = 0; }
     if (particle_texture_) { glDeleteTextures(1, &particle_texture_); particle_texture_ = 0; }

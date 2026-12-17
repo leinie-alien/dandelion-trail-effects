@@ -93,11 +93,16 @@ private:
     void render_trail_effects(Scene& scene, WorkingMode mode, const DebugOptions& debug_options);
 
     std::unique_ptr<TrailRenderer> trail_renderer;
+    std::unique_ptr<GL::DrawableMesh> trail_emitter_mesh_;
     MotionEmitter trail_motion_;
     ParticleTrail trail_particles_;
+    StarCircleTrail trail_star_circle_;
+    CubeParticleTrail trail_cube_;
+    TrailParticleType active_particle_type_ = TrailParticleType::Billboard;
     RibbonTrail trail_ribbon_;
     TrailFixedStepClock trail_clock_;
     double trail_cycle_elapsed_ = 0.0;
+    double trail_shader_epoch_ = 0.0;
 
     std::unique_ptr<Shader>                                                  primitive_shader;
     std::unique_ptr<Shader>                                                  phong_shader;

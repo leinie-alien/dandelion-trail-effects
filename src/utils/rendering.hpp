@@ -101,6 +101,18 @@ enum class TrailDisplayMode
     Combined
 };
 
+enum class TrailVisualStyle
+{
+    Energy,
+    Fire
+};
+
+enum class ParticleRepresentation
+{
+    Billboard,
+    GlowSprite
+};
+
 /*! \~chinese C 侧拖尾渲染参数；默认值与原有渲染效果一致。 */
 struct TrailRenderingParameters
 {
@@ -108,6 +120,9 @@ struct TrailRenderingParameters
     float ribbon_flow_speed = 0.15f;
     float particle_size_scale = 1.0f;
     float particle_opacity = 1.0f;
+    float glow_near_intensity = 0.12f;
+    float glow_far_intensity = 0.035f;
+    float cube_light_intensity = 0.8f;
 };
 
 /*!
@@ -122,8 +137,11 @@ struct DebugOptions
     bool show_BVH = false;
     /*! \~chinese 拖尾渲染的显示模式，默认同时显示。 */
     TrailDisplayMode trail_display = TrailDisplayMode::Combined;
+    TrailVisualStyle trail_visual_style = TrailVisualStyle::Energy;
+    ParticleRepresentation particle_representation = ParticleRepresentation::Billboard;
     bool trail_show_ribbon = true;
     bool trail_show_particles = true;
+    bool trail_show_emitter = true;
     bool trail_emitting = true;
     /*! \~chinese 拖尾渲染参数，由 Simulate 页实时编辑。 */
     TrailRenderingParameters trail_rendering;

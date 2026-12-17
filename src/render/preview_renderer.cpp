@@ -2,6 +2,7 @@
 
 #include <cstring>
 #include <array>
+#include <cmath>
 #include <memory>
 #include <vector>
 #include <unordered_set>
@@ -23,6 +24,45 @@ using std::unique_ptr;
 using std::unordered_map;
 using std::unordered_set;
 using std::vector;
+
+namespace {
+
+void create_trail_emitter_mesh(GL::DrawableMesh& mesh)
+{
+    constexpr int slices = 24;
+    constexpr int stacks = 12;
+    constexpr float radius = 0.075f;
+    constexpr float pi = 3.14159265358979323846f;
+
+    mesh.positions.data.reserve((stacks + 1) * (slices + 1) * 3);
+    mesh.normals.data.reserve((stacks + 1) * (slices + 1) * 3);
+    mesh.triangles.data.reserve(stacks * slices * 6);
+
+    for (int stack = 0; stack <= stacks; ++stack) {
+        const float theta = pi * static_cast<float>(stack) / stacks;
+        const float y = std::cos(theta);
+        const float ring = std::sin(theta);
+        for (int slice = 0; slice <= slices; ++slice) {
+            const float phi = 2.0f * pi * static_cast<float>(slice) / slices;
+            const float x = ring * std::cos(phi);
+            const float z = ring * std::sin(phi);
+            mesh.positions.data.insert(mesh.positions.data.end(), {radius * x, radius * y, radius * z});
+            mesh.normals.data.insert(mesh.normals.data.end(), {x, y, z});
+        }
+    }
+    for (int stack = 0; stack < stacks; ++stack) {
+        for (int slice = 0; slice < slices; ++slice) {
+            const unsigned int a = static_cast<unsigned int>(stack * (slices + 1) + slice);
+            const unsigned int b = a + 1;
+            const unsigned int c = a + slices + 1;
+            const unsigned int d = c + 1;
+            mesh.triangles.data.insert(mesh.triangles.data.end(), {a, b, c, b, d, c});
+        }
+    }
+    mesh.to_gpu();
+}
+
+} // namespace
 
 PreviewRenderer::PreviewRenderer()
 {
@@ -46,6 +86,8 @@ void PreviewRenderer::compile_shaders()
     }
     trail_renderer = make_unique<TrailRenderer>();
     trail_renderer->initialize();
+    trail_emitter_mesh_ = make_unique<GL::DrawableMesh>();
+    create_trail_emitter_mesh(*trail_emitter_mesh_);
 }
 
 void PreviewRenderer::delete_shaders()
@@ -60,6 +102,7 @@ void PreviewRenderer::delete_shaders()
 
 void PreviewRenderer::delete_drawable_resources()
 {
+    trail_emitter_mesh_.reset();
     general_meshes.clear();
     general_linesets.clear();
     overlay_meshes.clear();
@@ -219,16 +262,55 @@ void PreviewRenderer::render_trail_effects(Scene& scene, WorkingMode mode, const
     if (mode != WorkingMode::SIMULATE || !trail_renderer) return;
     const Eigen::Matrix4f view = scene.main_camera.view();
     const Eigen::Matrix4f view_projection = scene.main_camera.projection() * view;
+    if (debug_options.trail_show_emitter && trail_emitter_mesh_) {
+        // 发射物直接读取固定步进后的 MotionEmitter 世界位置，与两种拖尾共用运动源。
+        GLint previous_vao = 0;
+        glGetIntegerv(GL_VERTEX_ARRAY_BINDING, &previous_vao);
+        Eigen::Matrix4f model = Eigen::Matrix4f::Identity();
+        model.block<3, 1>(0, 3) = trail_motion_.current_position();
+        phong_shader->use();
+        phong_shader->set_uniform("model", model);
+        phong_shader->set_uniform("view_projection", view_projection);
+        phong_shader->set_uniform("normal_transform", model);
+        phong_shader->set_uniform("camera_position", scene.main_camera.position);
+        const bool fire = debug_options.trail_visual_style == TrailVisualStyle::Fire;
+        phong_shader->set_uniform("material.ambient", fire ? Eigen::Vector3f(1.0f, 0.45f, 0.08f) : Eigen::Vector3f(0.35f, 0.80f, 1.0f));
+        phong_shader->set_uniform("material.diffuse", fire ? Eigen::Vector3f(0.90f, 0.25f, 0.03f) : Eigen::Vector3f(0.25f, 0.60f, 0.75f));
+        phong_shader->set_uniform("material.specular", fire ? Eigen::Vector3f(1.0f, 0.82f, 0.30f) : Eigen::Vector3f(0.65f, 0.90f, 1.0f));
+        phong_shader->set_uniform("material.shininess", 20.0f);
+        trail_emitter_mesh_->VAO.bind();
+        trail_emitter_mesh_->triangles.bind();
+        glDrawElements(GL_TRIANGLES, static_cast<GLsizei>(trail_emitter_mesh_->triangles.data.size()),
+                       GL_UNSIGNED_INT, (void*)0);
+        trail_emitter_mesh_->triangles.release();
+        trail_emitter_mesh_->VAO.release();
+        glBindVertexArray(static_cast<GLuint>(previous_vao));
+        primitive_shader->use();
+    }
     const Eigen::Vector3f camera_right = view.block<1, 3>(0, 0).transpose();
     const Eigen::Vector3f camera_up = view.block<1, 3>(1, 0).transpose();
-    trail_renderer->set_simulation_time(trail_clock_.simulation_time());
+    // Shader 时间始终由固定步进时钟减去当前循环起点得到，切换 Auto Replay 不跳变。
+    trail_renderer->set_simulation_time(std::max(0.0, trail_clock_.simulation_time() - trail_shader_epoch_));
+    trail_renderer->set_visual_style(debug_options.trail_visual_style);
+    trail_renderer->set_particle_representation(debug_options.particle_representation);
     if (debug_options.trail_show_ribbon &&
         (debug_options.trail_display == TrailDisplayMode::RibbonOnly || debug_options.trail_display == TrailDisplayMode::Combined)) {
         trail_renderer->render_ribbon(trail_ribbon_.get_mesh_data(), view_projection, debug_options.trail_rendering);
     }
     if (debug_options.trail_show_particles &&
         (debug_options.trail_display == TrailDisplayMode::ParticleOnly || debug_options.trail_display == TrailDisplayMode::Combined)) {
-        trail_renderer->render_particles(trail_particles_.get_particles(), view_projection, camera_right, camera_up, debug_options.trail_rendering);
+        switch (active_particle_type_) {
+        case TrailParticleType::Billboard:
+            trail_renderer->render_particles(trail_particles_.get_particles(), view_projection, camera_right, camera_up, debug_options.trail_rendering);
+            break;
+        case TrailParticleType::StarGlow:
+            trail_renderer->render_star_circle(trail_star_circle_.get_particles(), view_projection, camera_right, camera_up, debug_options.trail_rendering);
+            break;
+        case TrailParticleType::Cube:
+            trail_renderer->render_cubes(trail_cube_.get_particles(), view_projection,
+                                          scene.main_camera.position, debug_options.trail_rendering);
+            break;
+        }
     }
     primitive_shader->use(); // 恢复叠加指示器使用的着色器。
 }
@@ -242,15 +324,18 @@ void PreviewRenderer::update_trail_effects(Scene& scene, WorkingMode mode,
     trail_motion_.set_emitting(options.trail_emitting);
     const int substeps = trail_clock_.advance(frame_dt, scene.check_during_simulation(), [this, &scene, &lab](float step) {
         const TrailUpdateContext context = trail_motion_.build_context(step, scene.main_camera.position);
-        trail_particles_.update(context);
+        // 同一运动源和固定步长，只推进当前粒子模式。
+        update_selected_particle(active_particle_type_, context, trail_particles_, trail_star_circle_, trail_cube_);
         trail_ribbon_.update(context);
         if (lab.auto_replay) {
             trail_cycle_elapsed_ += step;
             if (trail_cycle_elapsed_ + 1e-9 >= lab.cycle_duration) {
                 trail_motion_.reset();
-                trail_particles_.clear();
+                clear_particle_modes(trail_particles_, trail_star_circle_, trail_cube_);
                 trail_ribbon_.clear();
                 trail_cycle_elapsed_ = 0.0;
+                // advance() 在回调返回后才累加本次步长，所以下一时刻是新循环的起点。
+                trail_shader_epoch_ = trail_clock_.simulation_time() + TrailFixedStepClock::fixed_dt;
             }
         }
     });
@@ -268,10 +353,11 @@ void PreviewRenderer::update_trail_effects(Scene& scene, WorkingMode mode,
 void PreviewRenderer::reset_trail_simulation()
 {
     trail_motion_.reset();
-    trail_particles_.clear();
+    clear_particle_modes(trail_particles_, trail_star_circle_, trail_cube_);
     trail_ribbon_.clear();
     trail_clock_.reset();
     trail_cycle_elapsed_ = 0.0;
+    trail_shader_epoch_ = 0.0;
 }
 
 void PreviewRenderer::apply_trail_lab_settings(const TrailLabSettings& lab)
@@ -279,6 +365,9 @@ void PreviewRenderer::apply_trail_lab_settings(const TrailLabSettings& lab)
     trail_motion_.set_config(lab.motion);
     trail_ribbon_.set_config(lab.ribbon);
     trail_particles_.set_config(lab.particles);
+    trail_star_circle_.set_config(lab.star_circle);
+    trail_cube_.set_config(lab.cube);
+    active_particle_type_ = lab.particle_type;
     reset_trail_simulation();
 }
 

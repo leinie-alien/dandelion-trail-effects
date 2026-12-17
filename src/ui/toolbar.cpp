@@ -476,6 +476,21 @@ void Toolbar::render_mode(Scene& scene)
         }
 
         if (ImGui::CollapsingHeader("Trail Effects")) {
+            static const char* trail_style_names[] = {"Energy", "Fire"};
+            int trail_style_index = static_cast<int>(debug_options.trail_visual_style);
+            if (ImGui::Combo("Trail Visual Style", &trail_style_index, trail_style_names, 2)) {
+                debug_options.trail_visual_style = static_cast<TrailVisualStyle>(trail_style_index);
+            }
+            if (trail_lab.applied_particle_type == TrailParticleType::Billboard) {
+                static const char* particle_representation_names[] = {"Billboard", "Glow Sprite"};
+                int particle_representation_index = static_cast<int>(debug_options.particle_representation);
+                if (ImGui::Combo("Billboard Appearance", &particle_representation_index,
+                                 particle_representation_names, 2)) {
+                    debug_options.particle_representation = static_cast<ParticleRepresentation>(particle_representation_index);
+                }
+            } else {
+                ImGui::TextDisabled("Energy / Fire affects Ribbon; this particle type keeps its own material.");
+            }
             ImGui::SeparatorText("Trail Display");
             static const char* trail_display_names[] = {"Ribbon Only", "Particle Only", "Combined"};
             int trail_display_index = static_cast<int>(debug_options.trail_display);
@@ -484,6 +499,7 @@ void Toolbar::render_mode(Scene& scene)
             }
             ImGui::Checkbox("Show Ribbon", &debug_options.trail_show_ribbon);
             ImGui::Checkbox("Show Particles", &debug_options.trail_show_particles);
+            ImGui::Checkbox("Show Emitter", &debug_options.trail_show_emitter);
 
             ImGui::SeparatorText("Trail Rendering Parameters");
             auto& trail = debug_options.trail_rendering;
@@ -491,6 +507,12 @@ void Toolbar::render_mode(Scene& scene)
             ImGui::SliderFloat("Ribbon Flow Speed", &trail.ribbon_flow_speed, 0.0f, 1.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
             ImGui::SliderFloat("Particle Size Scale", &trail.particle_size_scale, 0.1f, 3.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
             ImGui::SliderFloat("Particle Opacity", &trail.particle_opacity, 0.0f, 1.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+            if (trail_lab.applied_particle_type == TrailParticleType::StarGlow) {
+                ImGui::SliderFloat("Near Glow Intensity", &trail.glow_near_intensity, 0.0f, 1.0f);
+                ImGui::SliderFloat("Far Glow Intensity", &trail.glow_far_intensity, 0.0f, 1.0f);
+            }
+            if (trail_lab.applied_particle_type == TrailParticleType::Cube)
+                ImGui::SliderFloat("Cube Light Intensity", &trail.cube_light_intensity, 0.0f, 2.0f);
             if (ImGui::Button("Reset Parameters")) {
                 trail = TrailRenderingParameters{};
             }
@@ -639,9 +661,25 @@ void Toolbar::render_trail_lab()
     if (ImGui::Combo("Preset", &preset, presets, 3))
         trail_lab.select_preset(static_cast<TrailLabPreset>(preset));
     ImGui::TextDisabled("Algorithm settings take effect with Apply & Restart.");
-    ImGui::Checkbox("Emit New Trail", &debug_options.trail_emitting);
-
+    static const char* particle_types[] = {"Billboard", "Star & Glow", "3D Cube"};
+    int particle_type = static_cast<int>(trail_lab.particle_type);
     bool edited = false;
+    if (ImGui::Combo("Particle Type", &particle_type, particle_types, 3)) {
+        trail_lab.particle_type = static_cast<TrailParticleType>(particle_type);
+        edited = true;
+    }
+    ImGui::Text("Active Particle Type: %s", particle_types[static_cast<int>(trail_lab.applied_particle_type)]);
+    static const char* display_names[] = {"Ribbon Only", "Particle Only", "Combined"};
+    int display = static_cast<int>(debug_options.trail_display);
+    if (ImGui::Combo("Display Mode", &display, display_names, 3))
+        debug_options.trail_display = static_cast<TrailDisplayMode>(display);
+    static const char* style_names[] = {"Energy", "Fire"};
+    int style = static_cast<int>(debug_options.trail_visual_style);
+    if (ImGui::Combo("Trail Visual Style", &style, style_names, 2))
+        debug_options.trail_visual_style = static_cast<TrailVisualStyle>(style);
+    ImGui::TextDisabled("Visual Style affects Ribbon and Billboard only.");
+    ImGui::Checkbox("Show Emitter", &debug_options.trail_show_emitter);
+    ImGui::Checkbox("Emit New Trail", &debug_options.trail_emitting);
     if (ImGui::CollapsingHeader("Trajectory Settings")) {
         ImGui::PushID("Trajectory");
         int mode_index = static_cast<int>(trail_lab.motion.mode);
@@ -703,6 +741,7 @@ void Toolbar::render_trail_lab()
 
     if (ImGui::CollapsingHeader("Particle Settings")) {
         ImGui::PushID("Particle");
+        if (trail_lab.particle_type == TrailParticleType::Billboard) {
         auto& p = trail_lab.particles;
         edited |= ImGui::SliderFloat("Emit Rate (/s)", &p.emit_rate, 0.0f, 1000.0f);
         edited |= ImGui::SliderFloat("Lifetime (s)", &p.lifetime, 0.1f, 10.0f);
@@ -720,6 +759,43 @@ void Toolbar::render_trail_lab()
         if (ImGui::SliderInt("Max Particles", &max_particles, 1, 10000)) {
             p.max_particles = static_cast<std::size_t>(max_particles);
             edited = true;
+        }
+        } else if (trail_lab.particle_type == TrailParticleType::StarGlow) {
+            auto& p = trail_lab.star_circle;
+            edited |= ImGui::SliderFloat("Star Rate (/s)", &p.star_emit_rate, 0.0f, 200.0f);
+            edited |= ImGui::SliderFloat("Circle Rate (/s)", &p.circle_emit_rate, 0.0f, 200.0f);
+            edited |= ImGui::SliderFloat("Star Lifetime (s)", &p.star_lifetime, 0.1f, 10.0f);
+            edited |= ImGui::SliderFloat("Circle Lifetime (s)", &p.circle_lifetime, 0.1f, 10.0f);
+            edited |= ImGui::SliderFloat2("Star Size Min/Max", &p.star_size_min, 0.02f, 1.5f);
+            edited |= ImGui::SliderFloat2("Circle Size Min/Max", &p.circle_size_min, 0.005f, 0.4f);
+            edited |= ImGui::ColorEdit3("Star Color", p.star_color.data());
+            edited |= ImGui::ColorEdit3("Circle Color", p.circle_color.data());
+            edited |= ImGui::SliderFloat("Star Alpha", &p.star_alpha, 0.0f, 1.0f);
+            edited |= ImGui::SliderFloat2("Circle Alpha Min/Max", &p.circle_alpha_min, 0.0f, 1.0f);
+            edited |= ImGui::SliderFloat("Initial Speed", &p.initial_speed, 0.0f, 10.0f);
+            edited |= ImGui::SliderFloat("Speed Spread", &p.speed_spread, 0.0f, 10.0f);
+            edited |= ImGui::DragFloat3("Particle Gravity", p.gravity.data(), 0.02f, -30.0f, 30.0f);
+            int max_particles = static_cast<int>(p.max_particles);
+            if (ImGui::SliderInt("Max Particles", &max_particles, 1, 5000)) {
+                p.max_particles = static_cast<std::size_t>(max_particles);
+                edited = true;
+            }
+        } else {
+            auto& p = trail_lab.cube;
+            edited |= ImGui::SliderFloat("Emit Rate (/s)", &p.emit_rate, 0.0f, 300.0f);
+            edited |= ImGui::SliderFloat("Lifetime (s)", &p.lifetime, 0.1f, 10.0f);
+            edited |= ImGui::SliderFloat2("Size Min/Max", &p.size_min, 0.01f, 1.0f);
+            edited |= ImGui::ColorEdit3("Cube Color", p.color.data());
+            edited |= ImGui::SliderFloat("Start Alpha", &p.start_alpha, 0.0f, 1.0f);
+            edited |= ImGui::SliderFloat("Fade Start", &p.fade_start, 0.0f, 1.0f);
+            edited |= ImGui::SliderFloat("Initial Speed", &p.initial_speed, 0.0f, 10.0f);
+            edited |= ImGui::SliderFloat("Speed Spread", &p.speed_spread, 0.0f, 10.0f);
+            edited |= ImGui::DragFloat3("Particle Gravity", p.gravity.data(), 0.02f, -30.0f, 30.0f);
+            int max_particles = static_cast<int>(p.max_particles);
+            if (ImGui::SliderInt("Max Particles", &max_particles, 1, 5000)) {
+                p.max_particles = static_cast<std::size_t>(max_particles);
+                edited = true;
+            }
         }
         ImGui::PopID();
     }
