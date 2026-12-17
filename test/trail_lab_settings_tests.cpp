@@ -6,7 +6,7 @@ TEST_CASE("Trail Lab presets restore module defaults after custom edits", "[trai
 {
     TrailLabSettings lab;
     REQUIRE(lab.preset == TrailLabPreset::IntegratedShowcase);
-    CHECK(lab.motion.initial_velocity.x() == Catch::Approx(2.0f));
+    CHECK(lab.motion.initial_velocity.x() == Catch::Approx(1.55f));
     CHECK(lab.ribbon.smoothing_subdivisions == 3);
     CHECK(lab.particles.gravity.y() == Catch::Approx(-0.35f));
 
@@ -26,7 +26,42 @@ TEST_CASE("Trail Lab presets restore module defaults after custom edits", "[trai
     CHECK(lab.particles.gravity.isApprox(particle_default.gravity));
 
     lab.select_preset(TrailLabPreset::IntegratedShowcase);
-    CHECK(lab.motion.initial_velocity.x() == Catch::Approx(2.0f));
+    CHECK(lab.motion.initial_velocity.x() == Catch::Approx(1.55f));
     CHECK(lab.ribbon.smoothing_subdivisions == 3);
     CHECK(lab.particles.gravity.y() == Catch::Approx(-0.35f));
+}
+
+TEST_CASE("Showcase presets configure algorithm and visual state together", "[trail-lab]")
+{
+    TrailLabSettings lab;
+    DebugOptions visual;
+    lab.select_preset(TrailLabPreset::FireTrail, visual);
+    CHECK(lab.particle_type == TrailParticleType::Billboard);
+    CHECK(visual.trail_visual_style == TrailVisualStyle::Fire);
+    CHECK(visual.trail_display == TrailDisplayMode::Combined);
+    CHECK(lab.particles.base_color.x() == Catch::Approx(1.0f));
+    CHECK(lab.auto_replay);
+    CHECK(visual.trail_hide_helpers);
+
+    lab.select_preset(TrailLabPreset::StarGlow, visual);
+    CHECK(lab.particle_type == TrailParticleType::StarGlow);
+    CHECK(visual.trail_display == TrailDisplayMode::ParticleOnly);
+    CHECK(lab.star_circle.star_emit_rate > 0.0f);
+    CHECK(visual.trail_rendering.glow_near_intensity > visual.trail_rendering.glow_far_intensity);
+
+    lab.select_preset(TrailLabPreset::Cube, visual);
+    CHECK(lab.particle_type == TrailParticleType::Cube);
+    CHECK(visual.trail_display == TrailDisplayMode::ParticleOnly);
+    CHECK(lab.cube.size_max > lab.cube.size_min);
+    CHECK(visual.trail_rendering.cube_light_intensity == Catch::Approx(1.0f));
+
+    lab.select_preset(TrailLabPreset::HybridTrail, visual);
+    CHECK(lab.particle_type == TrailParticleType::Billboard);
+    CHECK(visual.trail_display == TrailDisplayMode::Combined);
+    CHECK(lab.ribbon.width_start > lab.particles.size0);
+    CHECK(lab.cycle_duration > lab.ribbon.lifetime);
+
+    lab.select_preset(TrailLabPreset::ModuleDefaults, visual);
+    CHECK_FALSE(lab.auto_replay);
+    CHECK_FALSE(visual.trail_hide_helpers);
 }

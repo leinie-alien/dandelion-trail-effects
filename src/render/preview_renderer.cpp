@@ -158,6 +158,12 @@ void PreviewRenderer::render(Scene& scene, WorkingMode mode, const DebugOptions&
     primitive_shader->set_uniform("view_projection", view_projection);
     primitive_shader->set_uniform("color", highlight_wireframe_color);
     unordered_set<const LineSet*> filtered_linesets = {&scene.camera_wireframe};
+    if (mode == WorkingMode::SIMULATE && debug_options.trail_hide_helpers) {
+        filtered_linesets.insert(&scene.x_axis);
+        filtered_linesets.insert(&scene.y_axis);
+        filtered_linesets.insert(&scene.z_axis);
+        filtered_linesets.insert(&scene.ground_grid);
+    }
     logger->trace("rendering indicators requiring depth test");
     scene.for_each_object([this, &debug_options, &filtered_linesets](const Object& object) -> void {
         const LineSet* boxes = &object.BVH_boxes;

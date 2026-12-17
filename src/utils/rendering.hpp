@@ -142,6 +142,7 @@ struct DebugOptions
     bool trail_show_ribbon = true;
     bool trail_show_particles = true;
     bool trail_show_emitter = true;
+    bool trail_hide_helpers = false;
     bool trail_emitting = true;
     /*! \~chinese 拖尾渲染参数，由 Simulate 页实时编辑。 */
     TrailRenderingParameters trail_rendering;
