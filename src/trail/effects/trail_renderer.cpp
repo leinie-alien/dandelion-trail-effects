@@ -178,6 +178,7 @@ void TrailRenderer::initialize()
     loc_style_ = glGetUniformLocation(shader_->id, "u_style");
     loc_particle_representation_ = glGetUniformLocation(shader_->id, "u_particle_representation");
     loc_smoke_detail_ = glGetUniformLocation(shader_->id, "u_smoke_detail");
+    loc_stardust_blend_ = glGetUniformLocation(shader_->id, "u_stardust_blend");
     if (loc_style_ == -1) logger_->error("Trail shader is missing u_style; visual style cannot reach trail fragments");
     shader_->use();
     if (loc_texture_ != -1) glUniform1i(loc_texture_, 0);
@@ -303,6 +304,7 @@ void TrailRenderer::render_ribbon(const RibbonMeshData& data, const Eigen::Matri
     glUniform1f(loc_flow_speed_, flow_speed);
     glUniform1i(loc_style_, static_cast<int>(visual_style_));
     glUniform1i(loc_particle_representation_, 0);
+    glUniform1f(loc_stardust_blend_, bounded_parameter(parameters.stardust_blend, 0.0f, 1.0f, 0.0f));
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, ribbon_texture_);
 
@@ -401,6 +403,7 @@ void TrailRenderer::render_particles(const std::vector<ParticleInstanceData>& pa
     glUniform1i(loc_style_, static_cast<int>(visual_style_));
     glUniform1i(loc_particle_representation_, particle_representation_ == ParticleRepresentation::GlowSprite ? 1 : 0);
     glUniform1f(loc_smoke_detail_, bounded_parameter(parameters.smoke_detail, 0.0f, 1.0f, 0.0f));
+    glUniform1f(loc_stardust_blend_, 0.0f);
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, particle_texture_);
 

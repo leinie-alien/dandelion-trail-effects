@@ -1,7 +1,9 @@
 #version 330 core
 in vec2 v_uv;
 in vec4 v_color;
+in float v_life;
 uniform sampler2D u_texture;
+uniform float u_stardust_blend;
 out vec4 fragment_color;
 void main()
 {
@@ -24,5 +26,15 @@ void main()
     float edge = 1.0 - smoothstep(0.72, 1.15, distance_from_center);
     float alpha = mix(shape, core, 0.35) * edge * v_color.a;
     if (alpha <= 0.001) discard;
-    fragment_color = vec4(v_color.rgb, alpha);
+    float blend = clamp(u_stardust_blend, 0.0, 1.0);
+    vec3 color = v_color.rgb;
+    if (blend > 0.001) {
+        float age = clamp(v_life, 0.0, 1.0);
+        float near_core = 1.0 - smoothstep(0.02, 0.58, age);
+        vec3 champagne = vec3(1.10, 0.72, 0.28);
+        vec3 ice = vec3(0.66, 0.95, 1.00);
+        vec3 styled = mix(champagne, ice, 0.72 * near_core);
+        color = mix(color, styled, blend);
+    }
+    fragment_color = vec4(color, alpha);
 }

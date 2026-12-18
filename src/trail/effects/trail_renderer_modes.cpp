@@ -247,6 +247,8 @@ void TrailRenderer::render_star_circle(const std::vector<GlowParticleInstance>& 
         glUniformMatrix4fv(glGetUniformLocation(program->id, "view_projection"), 1, GL_FALSE,
                            view_projection.data());
         glUniform1i(glGetUniformLocation(program->id, "u_texture"), 0);
+        glUniform1f(glGetUniformLocation(program->id, "u_stardust_blend"),
+                    bounded(parameters.stardust_blend, 0.0f, 1.0f, 0.0f));
         glBindTexture(GL_TEXTURE_2D, group % 2 == 0 ? star_texture_ : particle_texture_);
         glBlendFunc(GL_SRC_ALPHA, group < 2 ? GL_ONE_MINUS_SRC_ALPHA : GL_ONE);
         glDrawElements(GL_TRIANGLES, count, GL_UNSIGNED_INT,

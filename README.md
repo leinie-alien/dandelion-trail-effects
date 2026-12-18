@@ -26,12 +26,12 @@ cmake --build build --config Release --target dandelion --parallel 4
 | Fire Trail | 噪声扰动的火焰条带、暖色火星与上升弧线 | [查看](docs/images/trail_showcase_final/final_fire.png) |
 | Smoke Trail | 复用 ParticleTrail 的扩张与自然淡出；多尺度噪声形成灰白烟雾纹理 | [查看](docs/images/trail_material_final/smoke_enhanced_same_view.png) |
 | Star & Glow | 星星/圆点双纹理、形状相关光晕与金色发射球 | [查看](docs/images/trail_showcase_final/final_star.png) |
-| 3D Cube | 随机尺寸和朝向、硬边法线、方向光、银蓝高光与银灰发射球 | [查看](docs/images/trail_material_final/cube_enhanced_same_view.png) |
-| Hybrid Trail | 蓝青 Energy Ribbon 与金色 Star & Glow 粒子的直线轨迹 | [查看](docs/images/trail_showcase_final/final_hybrid_long.png) |
+| Digital Dissolve (3D Cube) | 随机尺寸和朝向、实例化立方体；深蓝/银蓝/青蓝数字碎片拖尾，Blinn–Phong 高光、Fresnel 与青蓝发射球 | [查看](docs/images/trail_stardust_digital/cube_after_same_camera.png) |
+| Hybrid Trail | 青蓝外缘/浅青白核心的 Energy Ribbon 与围绕条带分布的浅金–冰青星尘（Stardust Trail） | [查看](docs/images/trail_stardust_digital/hybrid_combined.png) |
 
-[完整控制界面](docs/images/trail_showcase/gui_overview.png) · [演示操作和录屏顺序](docs/TRAIL_SHOWCASE_GUIDE.md)
+[完整控制界面](docs/images/trail_showcase/gui_overview.png) · [演示操作和录屏顺序](docs/TRAIL_SHOWCASE_GUIDE.md) · [Hybrid / Cube 优化前后对照与正式截图](docs/TRAIL_SHOWCASE_GUIDE.md#星尘能量拖尾与数字碎片拖尾)
 
-[Smoke / Cube 同一时刻的 Basic 与 Enhanced 对照、暂停和旋转验收](docs/TRAIL_MATERIAL_FINISH.md)。在 **Rendering Settings** 中调节 **Smoke Detail** 或 **Cube Material**，`0` 是此前的基础外观，`1` 是最终增强材质；预设默认使用 `1`。
+[Smoke / Cube 同一时刻的 Basic 与 Enhanced 对照、暂停和旋转验收](docs/TRAIL_MATERIAL_FINISH.md)。在 **Rendering Settings** 中调节 **Smoke Detail**、**Cube Material** 或 **Hybrid Trail 的 Stardust Blend**，`0` 是此前的基础外观，`1` 是最终增强材质；三套预设默认使用 `1`。Cube 的 Particle Type 仍为 `3D Cube`，Basic 保持原始 Lambert 银灰外观。
 
 **Display & Style** 可切换 Ribbon Only、Particle Only、Combined。Particle Type 有 Billboard、Star & Glow、3D Cube；Smoke 是 Billboard 的 Natural 视觉预设，没有新增数据层。Energy / Fire 作用于 Ribbon 和 Billboard，星光及立方体各自使用独立材质。**Motion / Ribbon / Particle Settings** 的算法参数修改后点击 **Apply & Restart**；显示和渲染参数可实时观察。**Stop / Start / Reset / Restart Trajectory / Auto Replay** 位于播放控制区。关闭 **Emit New Trail** 可观察旧拖尾自然消散；暂停时可旋转相机查看三维立方体。
 
@@ -47,7 +47,7 @@ cmake --build build --config Release --target dandelion --parallel 4
 
 ## 验证与限制
 
-在 Windows + VS 2022 上完成干净源码 Release 构建；本次视觉优化后重新构建并实际验收六套预设，Trail 专项 **31 例 / 2478 条断言通过**。此前全量 36 例中 33 例通过；原 Dandelion 的三个通用几何/渲染测试依赖仓库未提供的 `input/`、`ans/` 样本，保留测试并在 [构建指南](docs/BUILDING.md#验证结果与已知限制) 中说明。仅验证 Windows/MSVC；默认演示使用现有直线和抛物线运动。
+在 Windows + VS 2022 上完成干净源码 Release 构建；本次 Stardust Trail 与 Digital Dissolve 视觉优化后重新构建 Release 主程序并实际启动 GUI 验收六套预设、三种显示模式、暂停旋转与自然消散，Trail 专项 **31 例 / 2484 条断言通过**。此前全量 36 例中 33 例通过；原 Dandelion 的三个通用几何/渲染测试依赖仓库未提供的 `input/`、`ans/` 样本，保留测试并在 [构建指南](docs/BUILDING.md#验证结果与已知限制) 中说明。仅验证 Windows/MSVC；默认演示使用现有直线和抛物线运动。
 
 ## 许可与素材
 

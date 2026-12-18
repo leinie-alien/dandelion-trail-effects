@@ -12,6 +12,7 @@ uniform float u_flow_speed;
 uniform int u_style; // 0 = Energy, 1 = Fire, 2 = Natural.
 uniform int u_particle_representation; // 0 = Billboard, 1 = Glow Sprite.
 uniform float u_smoke_detail; // 0 = original soft disc, 1 = layered smoke.
+uniform float u_stardust_blend; // Hybrid-only pale energy center.
 uniform sampler2D u_texture;
 
 out vec4 fragment_color;
@@ -48,6 +49,15 @@ void main()
             float pulse = 0.5 + 0.5 * sin(u_time * 3.0 - v_uv.x * 1.2);
             rgb *= 0.94 + 0.48 * pow(center, 2.0) + 0.06 * pulse;
             rgb += vec3(0.10, 0.18, 0.22) * pow(center, 5.0);
+            float stardust = clamp(u_stardust_blend, 0.0, 1.0);
+            if (stardust > 0.001) {
+                // Stardust Hybrid: cyan-blue rim fading into a pale cyan-white energy core.
+                float core = smoothstep(0.08, 0.96, center);
+                float lum = max(max(rgb.r, rgb.g), rgb.b);
+                vec3 rim_blue = mix(rgb, vec3(0.06, 0.36, 0.90) * (0.78 + 0.30 * lum), 0.62);
+                vec3 hot_core = mix(rgb, vec3(0.90, 1.03, 1.04) * (0.80 + 0.26 * lum), 0.90);
+                rgb = mix(rgb, mix(rim_blue, hot_core, pow(core, 1.6)), stardust);
+            }
             alpha *= 0.70 + 0.30 * center;
         } else {
             float center = 1.0 - smoothstep(0.0, 1.0, length(v_uv * 2.0 - 1.0));

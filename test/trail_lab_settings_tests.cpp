@@ -63,17 +63,26 @@ TEST_CASE("Showcase presets configure algorithm and visual state together", "[tr
     CHECK(lab.particle_type == TrailParticleType::Cube);
     CHECK(visual.trail_display == TrailDisplayMode::ParticleOnly);
     CHECK(lab.cube.size_max > lab.cube.size_min);
-    CHECK(lab.cube.fade_start == Catch::Approx(0.6f));
+    CHECK(lab.cube.fade_start == Catch::Approx(0.55f));
     CHECK(visual.trail_rendering.cube_light_intensity == Catch::Approx(1.0f));
+    CHECK(visual.trail_rendering.cube_material == Catch::Approx(1.0f));
     CHECK(lab.showcase_camera_position().x() > 0.0f);
 
     lab.select_preset(TrailLabPreset::HybridTrail, visual);
     CHECK(lab.particle_type == TrailParticleType::StarGlow);
     CHECK(lab.motion.mode == MotionMode::UniformLinear);
     CHECK(visual.trail_display == TrailDisplayMode::Combined);
-    CHECK(lab.ribbon.width_start < lab.star_circle.star_size_min);
+    CHECK(lab.ribbon.width_start > lab.star_circle.star_size_max);
+    CHECK(lab.star_circle.star_size_max <= 0.16f);
+    CHECK(lab.star_circle.circle_size_max <= lab.star_circle.star_size_min * 0.25f);
+    CHECK(visual.trail_rendering.stardust_blend == Catch::Approx(1.0f));
     CHECK(visual.trail_rendering.glow_near_intensity > visual.trail_rendering.glow_far_intensity);
     CHECK(lab.cycle_duration > lab.ribbon.lifetime);
+
+    lab.select_preset(TrailLabPreset::EnergyTrail, visual);
+    CHECK(visual.trail_rendering.stardust_blend == Catch::Approx(0.0f));
+    lab.select_preset(TrailLabPreset::StarGlow, visual);
+    CHECK(visual.trail_rendering.stardust_blend == Catch::Approx(0.0f));
 
     lab.select_preset(TrailLabPreset::ModuleDefaults, visual);
     CHECK_FALSE(lab.auto_replay);

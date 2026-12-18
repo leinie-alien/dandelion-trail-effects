@@ -656,6 +656,8 @@ void Toolbar::render_trail_rendering_settings()
     if (trail_lab.particle_type == TrailParticleType::StarGlow) {
         ImGui::SliderFloat("Near Glow Intensity", &trail.glow_near_intensity, 0.0f, 1.0f);
         ImGui::SliderFloat("Far Glow Intensity", &trail.glow_far_intensity, 0.0f, 1.0f);
+        if (debug_options.trail_visual_style == TrailVisualStyle::Energy)
+            ImGui::SliderFloat("Stardust Blend", &trail.stardust_blend, 0.0f, 1.0f);
     }
     if (trail_lab.particle_type == TrailParticleType::Cube)
         ImGui::SliderFloat("Cube Light Intensity", &trail.cube_light_intensity, 0.0f, 2.0f);
@@ -677,7 +679,7 @@ void Toolbar::render_trail_lab(Scene& scene)
     ImGui::SetNextItemOpen(true, ImGuiCond_Once);
     if (ImGui::CollapsingHeader("Showcase Presets")) {
         static const char* presets[] = {"Module Defaults", "Integrated Showcase", "Energy Trail",
-                                        "Fire Trail", "Smoke Trail", "Star & Glow", "3D Cube", "Hybrid Trail", "Custom"};
+                                        "Fire Trail", "Smoke Trail", "Star & Glow", "Digital Dissolve (3D Cube)", "Hybrid Trail", "Custom"};
         int preset = static_cast<int>(trail_lab.preset);
         if (ImGui::Combo("Preset", &preset, presets, 9))
             trail_lab.select_preset(static_cast<TrailLabPreset>(preset));

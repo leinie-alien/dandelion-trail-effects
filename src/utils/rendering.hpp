@@ -126,6 +126,7 @@ struct TrailRenderingParameters
     float cube_light_intensity = 0.8f;
     float smoke_detail = 0.0f; // 0 = original soft disc, 1 = layered smoke.
     float cube_material = 0.0f; // 0 = original Lambert, 1 = silver-blue highlights.
+    float stardust_blend = 0.0f; // Hybrid only: pale energy core and young star tint.
 };
 
 /*!

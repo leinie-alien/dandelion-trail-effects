@@ -284,13 +284,25 @@ void PreviewRenderer::render_trail_effects(Scene& scene, WorkingMode mode, const
         Eigen::Vector3f diffuse(0.25f, 0.60f, 0.75f);
         Eigen::Vector3f specular(0.65f, 0.90f, 1.0f);
         if (active_particle_type_ == TrailParticleType::StarGlow) {
-            ambient = Eigen::Vector3f(1.0f, 0.75f, 0.24f);
-            diffuse = Eigen::Vector3f(0.91f, 0.53f, 0.10f);
-            specular = Eigen::Vector3f(1.0f, 0.91f, 0.60f);
+            if (debug_options.trail_rendering.stardust_blend > 0.01f) {
+                ambient = Eigen::Vector3f(0.74f, 0.92f, 0.93f);
+                diffuse = Eigen::Vector3f(0.55f, 0.78f, 0.82f);
+                specular = Eigen::Vector3f(1.0f, 0.98f, 0.90f);
+            } else {
+                ambient = Eigen::Vector3f(1.0f, 0.75f, 0.24f);
+                diffuse = Eigen::Vector3f(0.91f, 0.53f, 0.10f);
+                specular = Eigen::Vector3f(1.0f, 0.91f, 0.60f);
+            }
         } else if (active_particle_type_ == TrailParticleType::Cube) {
-            ambient = Eigen::Vector3f(0.59f, 0.62f, 0.67f);
-            diffuse = Eigen::Vector3f(0.54f, 0.57f, 0.62f);
-            specular = Eigen::Vector3f(0.90f, 0.92f, 0.96f);
+            if (debug_options.trail_rendering.cube_material > 0.01f) {
+                ambient = Eigen::Vector3f(0.22f, 0.58f, 0.72f);
+                diffuse = Eigen::Vector3f(0.12f, 0.36f, 0.58f);
+                specular = Eigen::Vector3f(0.62f, 0.94f, 1.0f);
+            } else {
+                ambient = Eigen::Vector3f(0.59f, 0.62f, 0.67f);
+                diffuse = Eigen::Vector3f(0.54f, 0.57f, 0.62f);
+                specular = Eigen::Vector3f(0.90f, 0.92f, 0.96f);
+            }
         } else if (debug_options.trail_visual_style == TrailVisualStyle::Natural) {
             ambient = Eigen::Vector3f(0.72f, 0.75f, 0.79f);
             diffuse = Eigen::Vector3f(0.65f, 0.68f, 0.72f);

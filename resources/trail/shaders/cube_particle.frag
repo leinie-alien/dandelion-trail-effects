@@ -19,10 +19,15 @@ void main()
     float specular = pow(max(dot(normal, half_vector), 0.0), 30.0) *
                      step(0.001, diffuse);
     float fresnel = pow(1.0 - max(dot(normal, view_direction), 0.0), 3.0);
-    vec3 silver_blue = v_color.rgb * vec3(0.77, 0.85, 0.94);
-    vec3 enhanced = silver_blue * (0.38 + 0.62 * diffuse * u_light_intensity);
-    enhanced += vec3(0.54, 0.67, 0.78) * (0.34 * specular + 0.12 * fresnel);
-    enhanced *= mix(1.0, 0.79, clamp(v_age, 0.0, 1.0));
+    float age = clamp(v_age, 0.0, 1.0);
+    // Young fragments are silver-cyan; older ones settle into deep digital blue.
+    vec3 palette = mix(vec3(0.68, 0.90, 0.98), vec3(0.18, 0.40, 0.64),
+                       smoothstep(0.05, 0.95, age));
+    vec3 enhanced = v_color.rgb * palette *
+                    (0.26 + 0.74 * diffuse * u_light_intensity);
+    enhanced += vec3(0.30, 0.86, 0.96) *
+                (0.28 * specular + 0.10 * fresnel) * mix(1.0, 0.65, age);
+    enhanced *= mix(1.0, 0.86, age);
     lit = mix(lit, enhanced, strength);
     fragment_color = vec4(lit, v_color.a);
 }
