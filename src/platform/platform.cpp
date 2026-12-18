@@ -105,7 +105,11 @@ void Platform::eventloop()
         static_cast<float>(window_width), static_cast<float>(window_height)
     );
     while (!glfwWindowShouldClose(window)) {
-        glClearColor(RGB_COLOR(54, 54, 54), 1.0f);
+        // 仅演示预设隐藏辅助线时使用 B Demo 的深蓝灰背景；其他页面保持原色。
+        if (controller.use_trail_showcase_background())
+            glClearColor(0.06f, 0.07f, 0.09f, 1.0f);
+        else
+            glClearColor(RGB_COLOR(54, 54, 54), 1.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
         ImGui_ImplOpenGL3_NewFrame();
         ImGui_ImplGlfw_NewFrame();

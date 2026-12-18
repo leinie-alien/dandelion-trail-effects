@@ -300,7 +300,7 @@ void TrailRenderer::render_ribbon(const RibbonMeshData& data, const Eigen::Matri
     glUniform1f(loc_opacity_, opacity);
     glUniform1f(loc_time_, static_cast<float>(simulation_time_));
     glUniform1f(loc_flow_speed_, flow_speed);
-    glUniform1i(loc_style_, visual_style_ == TrailVisualStyle::Fire ? 1 : 0);
+    glUniform1i(loc_style_, static_cast<int>(visual_style_));
     glUniform1i(loc_particle_representation_, 0);
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, ribbon_texture_);
@@ -383,7 +383,7 @@ void TrailRenderer::render_particles(const std::vector<ParticleInstanceData>& pa
     glUniform1f(loc_opacity_, opacity);
     glUniform1f(loc_time_, static_cast<float>(simulation_time_));
     glUniform1f(loc_flow_speed_, bounded_parameter(parameters.ribbon_flow_speed, 0.0f, 1.0f, 0.15f));
-    glUniform1i(loc_style_, visual_style_ == TrailVisualStyle::Fire ? 1 : 0);
+    glUniform1i(loc_style_, static_cast<int>(visual_style_));
     glUniform1i(loc_particle_representation_, particle_representation_ == ParticleRepresentation::GlowSprite ? 1 : 0);
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, particle_texture_);

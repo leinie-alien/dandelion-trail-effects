@@ -44,16 +44,26 @@ TEST_CASE("Showcase presets configure algorithm and visual state together", "[tr
     CHECK(visual.trail_hide_helpers);
     CHECK(lab.motion.initial_velocity.y() > lab.motion.initial_velocity.x());
 
+    lab.select_preset(TrailLabPreset::SmokeTrail, visual);
+    CHECK(lab.particle_type == TrailParticleType::Billboard);
+    CHECK(visual.trail_display == TrailDisplayMode::ParticleOnly);
+    CHECK(visual.trail_visual_style == TrailVisualStyle::Natural);
+    CHECK(lab.particles.end_scale > 1.0f);
+    CHECK(lab.particles.emit_rate >= 200.0f);
+    CHECK(lab.particles.base_color.minCoeff() > 0.9f);
+
     lab.select_preset(TrailLabPreset::StarGlow, visual);
     CHECK(lab.particle_type == TrailParticleType::StarGlow);
     CHECK(visual.trail_display == TrailDisplayMode::ParticleOnly);
     CHECK(lab.star_circle.star_emit_rate > 0.0f);
     CHECK(visual.trail_rendering.glow_near_intensity > visual.trail_rendering.glow_far_intensity);
+    CHECK(visual.trail_rendering.glow_near_intensity == Catch::Approx(0.22f));
 
     lab.select_preset(TrailLabPreset::Cube, visual);
     CHECK(lab.particle_type == TrailParticleType::Cube);
     CHECK(visual.trail_display == TrailDisplayMode::ParticleOnly);
     CHECK(lab.cube.size_max > lab.cube.size_min);
+    CHECK(lab.cube.fade_start == Catch::Approx(0.6f));
     CHECK(visual.trail_rendering.cube_light_intensity == Catch::Approx(1.0f));
     CHECK(lab.showcase_camera_position().x() > 0.0f);
 

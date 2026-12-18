@@ -8,7 +8,7 @@
 #include "../utils/rendering.hpp"
 
 enum class TrailLabPreset {
-    ModuleDefaults, IntegratedShowcase, EnergyTrail, FireTrail, StarGlow, Cube, HybridTrail, Custom
+    ModuleDefaults, IntegratedShowcase, EnergyTrail, FireTrail, SmokeTrail, StarGlow, Cube, HybridTrail, Custom
 };
 enum class TrailParticleType { Billboard, StarGlow, Cube };
 
@@ -94,7 +94,23 @@ struct TrailLabSettings
         ribbon.tail_color = Eigen::Vector3f(0.15f, 0.25f, 0.95f);
         ribbon.opacity = 0.9f;
 
-        if (choice == TrailLabPreset::StarGlow) {
+        if (choice == TrailLabPreset::SmokeTrail) {
+            // 复用 B 的 ParticleTrail：近景尺寸和重力按 Dandelion 相机尺度调整。
+            motion.start_position = Eigen::Vector3f(-0.55f, -0.18f, 0.0f);
+            motion.initial_velocity = Eigen::Vector3f(1.22f, 1.30f, 0.0f);
+            motion.gravity = Eigen::Vector3f(0.0f, -1.45f, 0.0f);
+            cycle_duration = 3.3f;
+            particles.emit_rate = 400.0f;
+            particles.lifetime = 2.0f;
+            particles.size0 = 0.17f;
+            particles.end_scale = 1.55f;
+            particles.start_alpha = 0.70f;
+            particles.base_color = Eigen::Vector3f(0.94f, 0.95f, 0.97f);
+            particles.initial_speed = 0.0f;
+            particles.gravity = Eigen::Vector3f(0.0f, -0.95f, 0.0f);
+            particles.speed_spread = 0.26f;
+            particles.max_particles = 4000;
+        } else if (choice == TrailLabPreset::StarGlow) {
             particle_type = TrailParticleType::StarGlow;
             motion.start_position = Eigen::Vector3f(-0.75f, -0.30f, 0.0f);
             motion.initial_velocity = Eigen::Vector3f(1.0f, 1.45f, 0.15f);
@@ -121,13 +137,14 @@ struct TrailLabSettings
             motion.initial_velocity = Eigen::Vector3f(1.1f, 1.2f, -0.6f);
             motion.gravity = Eigen::Vector3f(0.0f, -1.3f, 0.0f);
             cycle_duration = 2.8f;
-            cube.emit_rate = 64.0f;
-            cube.lifetime = 2.0f;
-            cube.size_min = 0.10f;
-            cube.size_max = 0.27f;
-            cube.initial_speed = 0.25f;
-            cube.speed_spread = 0.55f;
-            cube.gravity = Eigen::Vector3f(0.0f, -0.65f, 0.0f);
+            cube.emit_rate = 55.0f;
+            cube.lifetime = 1.7f;
+            cube.size_min = 0.12f;
+            cube.size_max = 0.32f;
+            cube.initial_speed = 0.35f;
+            cube.speed_spread = 0.48f;
+            cube.gravity = Eigen::Vector3f(0.0f, -1.45f, 0.0f);
+            cube.fade_start = 0.6f;
             ribbon.width_start = 0.07f;
             ribbon.opacity = 0.58f;
         } else if (choice == TrailLabPreset::FireTrail) {
@@ -183,10 +200,14 @@ struct TrailLabSettings
         options.trail_hide_helpers = choice != TrailLabPreset::ModuleDefaults;
         options.trail_rendering = TrailRenderingParameters{};
         auto& render = options.trail_rendering;
-        if (choice == TrailLabPreset::StarGlow) {
+        if (choice == TrailLabPreset::SmokeTrail) {
             options.trail_display = TrailDisplayMode::ParticleOnly;
-            render.glow_near_intensity = 0.10f;
-            render.glow_far_intensity = 0.025f;
+            options.trail_visual_style = TrailVisualStyle::Natural;
+            render.particle_opacity = 0.66f;
+        } else if (choice == TrailLabPreset::StarGlow) {
+            options.trail_display = TrailDisplayMode::ParticleOnly;
+            render.glow_near_intensity = 0.22f;
+            render.glow_far_intensity = 0.055f;
         } else if (choice == TrailLabPreset::Cube) {
             options.trail_display = TrailDisplayMode::ParticleOnly;
             render.cube_light_intensity = 1.0f;
@@ -206,6 +227,7 @@ struct TrailLabSettings
 
     Eigen::Vector3f showcase_camera_position() const
     {
+        if (preset == TrailLabPreset::SmokeTrail) return Eigen::Vector3f(0.0f, 1.45f, 7.8f);
         if (preset == TrailLabPreset::Cube) return Eigen::Vector3f(1.25f, 1.75f, 7.6f);
         if (preset == TrailLabPreset::HybridTrail) return Eigen::Vector3f(0.7f, 1.55f, 7.8f);
         return Eigen::Vector3f(0.0f, 1.35f, 7.8f);
@@ -213,6 +235,7 @@ struct TrailLabSettings
 
     Eigen::Vector3f showcase_camera_target() const
     {
+        if (preset == TrailLabPreset::SmokeTrail) return Eigen::Vector3f(0.0f, 0.15f, 0.0f);
         if (preset == TrailLabPreset::Cube) return Eigen::Vector3f(-0.15f, 0.25f, 0.0f);
         if (preset == TrailLabPreset::HybridTrail) return Eigen::Vector3f(0.2f, 0.2f, 0.0f);
         return Eigen::Vector3f(0.0f, 0.5f, 0.0f);

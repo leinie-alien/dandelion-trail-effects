@@ -291,6 +291,10 @@ void PreviewRenderer::render_trail_effects(Scene& scene, WorkingMode mode, const
             ambient = Eigen::Vector3f(0.59f, 0.62f, 0.67f);
             diffuse = Eigen::Vector3f(0.54f, 0.57f, 0.62f);
             specular = Eigen::Vector3f(0.90f, 0.92f, 0.96f);
+        } else if (debug_options.trail_visual_style == TrailVisualStyle::Natural) {
+            ambient = Eigen::Vector3f(0.72f, 0.75f, 0.79f);
+            diffuse = Eigen::Vector3f(0.65f, 0.68f, 0.72f);
+            specular = Eigen::Vector3f(0.91f, 0.93f, 0.96f);
         } else if (debug_options.trail_visual_style == TrailVisualStyle::Fire) {
             ambient = Eigen::Vector3f(1.0f, 0.45f, 0.08f);
             diffuse = Eigen::Vector3f(0.90f, 0.25f, 0.03f);

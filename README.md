@@ -22,15 +22,16 @@ cmake --build build --config Release --target dandelion --parallel 4
 
 | 预设 | 主要展示 | 截图 |
 | --- | --- | --- |
-| Energy Trail | 连续蓝青能量条带、柔和脉动与 Billboard 粒子 | [查看](docs/images/trail_visual_final/after_energy_combined.png) |
-| Fire Trail | 噪声扰动的火焰条带、暖色火星与上升弧线 | [查看](docs/images/trail_visual_final/after_fire_combined.png) |
-| Star & Glow | 星星/圆点双纹理、形状相关光晕与金色发射球 | [查看](docs/images/trail_visual_final/after_star.png) |
-| 3D Cube | 随机尺寸和朝向、面法线、方向光与银灰发射球 | [查看](docs/images/trail_visual_final/after_cube_final.png) |
-| Hybrid Trail | 蓝青 Energy Ribbon 与金色 Star & Glow 粒子的直线轨迹 | [查看](docs/images/trail_visual_final/after_hybrid.png) |
+| Energy Trail | 连续蓝青能量条带、柔和脉动与 Billboard 粒子 | [查看](docs/images/trail_showcase_final/final_energy.png) |
+| Fire Trail | 噪声扰动的火焰条带、暖色火星与上升弧线 | [查看](docs/images/trail_showcase_final/final_fire.png) |
+| Smoke Trail | 复用 ParticleTrail 的白色柔边圆粒、扩张与自然淡出 | [查看](docs/images/trail_showcase_final/smoke_v2.png) |
+| Star & Glow | 星星/圆点双纹理、形状相关光晕与金色发射球 | [查看](docs/images/trail_showcase_final/final_star.png) |
+| 3D Cube | 随机尺寸和朝向、面法线、方向光与银灰发射球 | [查看](docs/images/trail_showcase_final/final_cube.png) |
+| Hybrid Trail | 蓝青 Energy Ribbon 与金色 Star & Glow 粒子的直线轨迹 | [查看](docs/images/trail_showcase_final/final_hybrid_long.png) |
 
 [完整控制界面](docs/images/trail_showcase/gui_overview.png) · [演示操作和录屏顺序](docs/TRAIL_SHOWCASE_GUIDE.md)
 
-**Display & Style** 可切换 Ribbon Only、Particle Only、Combined。Particle Type 有 Billboard、Star & Glow、3D Cube。Energy / Fire 作用于 Ribbon 和 Billboard，星光及立方体各自使用独立材质。**Motion / Ribbon / Particle Settings** 的算法参数修改后点击 **Apply & Restart**；显示和渲染参数可实时观察。**Stop / Start / Reset / Restart Trajectory / Auto Replay** 位于播放控制区。关闭 **Emit New Trail** 可观察旧拖尾自然消散；暂停时可旋转相机查看三维立方体。
+**Display & Style** 可切换 Ribbon Only、Particle Only、Combined。Particle Type 有 Billboard、Star & Glow、3D Cube；Smoke 是 Billboard 的 Natural 视觉预设，没有新增数据层。Energy / Fire 作用于 Ribbon 和 Billboard，星光及立方体各自使用独立材质。**Motion / Ribbon / Particle Settings** 的算法参数修改后点击 **Apply & Restart**；显示和渲染参数可实时观察。**Stop / Start / Reset / Restart Trajectory / Auto Replay** 位于播放控制区。关闭 **Emit New Trail** 可观察旧拖尾自然消散；暂停时可旋转相机查看三维立方体。
 
 ## 实现和分工
 
@@ -44,7 +45,7 @@ cmake --build build --config Release --target dandelion --parallel 4
 
 ## 验证与限制
 
-在 Windows + VS 2022 上完成干净源码 Release 构建与五套预设的 GUI 验收；本次视觉优化后重新构建，Trail 专项 **31 例 / 2470 条断言通过**。此前全量 36 例中 33 例通过；原 Dandelion 的三个通用几何/渲染测试依赖仓库未提供的 `input/`、`ans/` 样本，保留测试并在 [构建指南](docs/BUILDING.md#验证结果与已知限制) 中说明。仅验证 Windows/MSVC；默认演示使用现有直线和抛物线运动。
+在 Windows + VS 2022 上完成干净源码 Release 构建；本次视觉优化后重新构建并实际验收六套预设，Trail 专项 **31 例 / 2478 条断言通过**。此前全量 36 例中 33 例通过；原 Dandelion 的三个通用几何/渲染测试依赖仓库未提供的 `input/`、`ans/` 样本，保留测试并在 [构建指南](docs/BUILDING.md#验证结果与已知限制) 中说明。仅验证 Windows/MSVC；默认演示使用现有直线和抛物线运动。
 
 ## 许可与素材
 

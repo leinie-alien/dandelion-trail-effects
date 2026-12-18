@@ -200,15 +200,15 @@ void TrailRenderer::render_star_circle(const std::vector<GlowParticleInstance>& 
             if (p.kind != kind || p.normalized_age >= 1.0f || !p.position.allFinite() ||
                 !std::isfinite(p.size) || p.size <= 0.0f) continue;
             const float multiplier = layer == 0 ? 1.0f : (layer == 1 ? 1.8f : 2.6f);
-            // Dandelion 的默认相机较近，缩小显示尺寸以免星形核心堆叠成白块。
-            const float half = p.size * size_scale * multiplier * 0.5f * 0.72f;
+            // 保留 B2 的近远层尺寸倍率；略缩放以适配 Dandelion 的近景相机。
+            const float half = p.size * size_scale * multiplier * 0.5f * 0.82f;
             const Eigen::Vector3f right = camera_right * half, up = camera_up * half;
             const Eigen::Vector3f corners[4] = {
                 p.position - right - up, p.position + right - up,
                 p.position + right + up, p.position - right + up
             };
             const float uv[4][2] = {{0,0}, {1,0}, {1,1}, {0,1}};
-            const float strength = layer == 0 ? 0.82f : (layer == 1 ? near_strength : far_strength);
+            const float strength = layer == 0 ? 0.95f : (layer == 1 ? near_strength : far_strength);
             const float alpha = std::clamp(p.color.w() * opacity * strength, 0.0f, 1.0f);
             const Eigen::Vector3f color = layer == 0 ? p.color.head<3>() : Eigen::Vector3f(1.0f, 0.95f, 0.62f);
             const unsigned int base = static_cast<unsigned int>(particle_positions_->data.size() / 3);

@@ -628,9 +628,9 @@ void Toolbar::render_trail_display_settings()
     int display = static_cast<int>(debug_options.trail_display);
     if (ImGui::Combo("Display Mode", &display, display_names, 3))
         debug_options.trail_display = static_cast<TrailDisplayMode>(display);
-    static const char* style_names[] = {"Energy", "Fire"};
+    static const char* style_names[] = {"Energy", "Fire", "Natural (Smoke)"};
     int style = static_cast<int>(debug_options.trail_visual_style);
-    if (ImGui::Combo("Trail Visual Style", &style, style_names, 2))
+    if (ImGui::Combo("Trail Visual Style", &style, style_names, 3))
         debug_options.trail_visual_style = static_cast<TrailVisualStyle>(style);
     ImGui::TextDisabled("Visual Style affects Ribbon and Billboard only.");
     if (trail_lab.particle_type == TrailParticleType::Billboard) {
@@ -672,9 +672,9 @@ void Toolbar::render_trail_lab(Scene& scene)
     ImGui::SetNextItemOpen(true, ImGuiCond_Once);
     if (ImGui::CollapsingHeader("Showcase Presets")) {
         static const char* presets[] = {"Module Defaults", "Integrated Showcase", "Energy Trail",
-                                        "Fire Trail", "Star & Glow", "3D Cube", "Hybrid Trail", "Custom"};
+                                        "Fire Trail", "Smoke Trail", "Star & Glow", "3D Cube", "Hybrid Trail", "Custom"};
         int preset = static_cast<int>(trail_lab.preset);
-        if (ImGui::Combo("Preset", &preset, presets, 8))
+        if (ImGui::Combo("Preset", &preset, presets, 9))
             trail_lab.select_preset(static_cast<TrailLabPreset>(preset));
         ImGui::TextDisabled("Select a preset, then play the complete setup.");
         if (ImGui::Button("Play Selected Preset")) {

@@ -104,7 +104,8 @@ enum class TrailDisplayMode
 enum class TrailVisualStyle
 {
     Energy,
-    Fire
+    Fire,
+    Natural // 白色柔边 Billboard 使用原始粒子颜色，不经过 Energy / Fire 映射。
 };
 
 enum class ParticleRepresentation

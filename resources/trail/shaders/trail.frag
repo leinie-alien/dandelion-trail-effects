@@ -9,7 +9,7 @@ uniform float u_scroll; // UV offset along strip (ribbon flow)
 uniform float u_opacity; // Whole-effect opacity, applied without changing input colors.
 uniform float u_time; // Fixed-step Trail simulation time (seconds).
 uniform float u_flow_speed;
-uniform int u_style; // 0 = Energy, 1 = Fire.
+uniform int u_style; // 0 = Energy, 1 = Fire, 2 = Natural.
 uniform int u_particle_representation; // 0 = Billboard, 1 = Glow Sprite.
 uniform sampler2D u_texture;
 
@@ -53,7 +53,7 @@ void main()
             rgb = (rgb * 1.15 + vec3(0.03, 0.10, 0.15) * center) * (0.9 + 0.2 * center);
             alpha *= 0.8 + 0.2 * center;
         }
-    } else {
+    } else if (u_style == 1) {
         // Noise moves only with fixed-step simulation time; zero Flow Speed freezes the pattern.
         float phase = u_time * u_flow_speed;
         // Fire uses source brightness and texture detail, never their RGB tint.
@@ -84,6 +84,12 @@ void main()
             rgb *= texture_intensity * source_intensity * (1.20 - 0.45 * age) * (0.85 + 0.30 * spark);
             alpha *= edge * (0.80 + 0.20 * spark);
         }
+    }
+
+    if (u_style == 2 && u_disc > 0.5) {
+        // B1 白色圆形粒子的软边 Alpha：只缩小边缘贡献，保留数据层的年龄淡出。
+        float radius = length(v_uv * 2.0 - 1.0);
+        alpha *= 1.0 - smoothstep(0.12, 0.95, radius);
     }
 
     if (u_disc > 0.5 && u_particle_representation == 1) {

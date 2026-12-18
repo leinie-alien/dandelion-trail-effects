@@ -110,6 +110,10 @@ public:
      * \param renderer 预览渲染器实例。
      */
     void render(PreviewRenderer& renderer);
+    bool use_trail_showcase_background() const noexcept
+    {
+        return mode == WorkingMode::SIMULATE && debug_options.trail_hide_helpers;
+    }
     /*!
      * \~chinese
      * 在加载场景前重置 UI 的状态，避免加载场景时控制器仍有不当的数据引用。
