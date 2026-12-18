@@ -88,3 +88,24 @@ TEST_CASE("Showcase presets configure algorithm and visual state together", "[tr
     CHECK_FALSE(lab.auto_replay);
     CHECK_FALSE(visual.trail_hide_helpers);
 }
+
+TEST_CASE("Trail source defaults to MotionEmitter and is independent of visual presets", "[trail-lab]")
+{
+    TrailLabSettings lab;
+    DebugOptions     visual;
+    CHECK(lab.source_type == TrailSourceType::MotionEmitter);
+    CHECK(lab.object_source.target_object_id == kInvalidObjectId);
+    CHECK(lab.object_source.local_offset.isApprox(Eigen::Vector3f::Zero()));
+    CHECK(lab.object_source.enabled);
+
+    lab.source_type                  = TrailSourceType::SceneObject;
+    lab.object_source.target_object_id = 42;
+    lab.object_source.local_offset   = Eigen::Vector3f(0.0f, 0.0f, -2.0f);
+    lab.object_source.enabled        = false;
+
+    lab.select_preset(TrailLabPreset::EnergyTrail, visual);
+    CHECK(lab.source_type == TrailSourceType::SceneObject);
+    CHECK(lab.object_source.target_object_id == 42);
+    CHECK(lab.object_source.local_offset.isApprox(Eigen::Vector3f(0.0f, 0.0f, -2.0f)));
+    CHECK_FALSE(lab.object_source.enabled);
+}

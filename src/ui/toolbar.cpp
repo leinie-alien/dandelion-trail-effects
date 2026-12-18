@@ -5,6 +5,8 @@
 #include <cstdio>
 #include <limits>
 #include <string>
+#include <utility>
+#include <vector>
 #include <variant>
 #include <optional>
 #include <filesystem>
@@ -645,6 +647,71 @@ void Toolbar::render_trail_display_settings()
     ImGui::Checkbox("Hide Grid & Axes", &debug_options.trail_hide_helpers);
 }
 
+void Toolbar::render_trail_source_settings(Scene& scene)
+{
+    static const char* source_names[] = {"Motion Emitter", "Scene Object"};
+    const int          source_index   = static_cast<int>(trail_lab.source_type);
+    if (ImGui::BeginCombo("Source Type", source_names[source_index])) {
+        for (int i = 0; i < 2; ++i) {
+            const bool selected = i == source_index;
+            if (ImGui::Selectable(source_names[i], selected)) {
+                trail_lab.source_type = static_cast<TrailSourceType>(i);
+            }
+            if (selected) ImGui::SetItemDefaultFocus();
+        }
+        ImGui::EndCombo();
+    }
+
+    if (trail_lab.source_type != TrailSourceType::SceneObject) {
+        ImGui::TextDisabled("Trail follows the Motion Settings trajectory below.");
+        return;
+    }
+
+    std::vector<std::pair<std::size_t, std::string>> objects;
+    scene.for_each_object([&objects](const Object& object) -> void {
+        objects.emplace_back(object.id, std::format("{} (ID: {})", object.name, object.id));
+    });
+    const std::size_t target_id = trail_lab.object_source.target_object_id;
+    int selected_index = -1;
+    for (int i = 0; i < static_cast<int>(objects.size()); ++i) {
+        if (objects[i].first == target_id) {
+            selected_index = i;
+            break;
+        }
+    }
+    std::string preview;
+    if (selected_index >= 0) {
+        preview = objects[selected_index].second;
+    } else if (target_id != kInvalidObjectId) {
+        preview = std::format("Missing object (ID: {})", target_id);
+    } else if (objects.empty()) {
+        preview = "No objects in scene";
+    } else {
+        preview = "Select target object";
+    }
+    if (ImGui::BeginCombo("Target Object", preview.c_str())) {
+        for (int i = 0; i < static_cast<int>(objects.size()); ++i) {
+            const bool selected = i == selected_index;
+            if (ImGui::Selectable(objects[i].second.c_str(), selected)) {
+                trail_lab.object_source.target_object_id = objects[i].first;
+            }
+            if (selected) ImGui::SetItemDefaultFocus();
+        }
+        if (objects.empty()) {
+            ImGui::TextDisabled("Import a model from File first.");
+        }
+        ImGui::EndCombo();
+    }
+    if (target_id != kInvalidObjectId && selected_index < 0) {
+        ImGui::TextDisabled("Target object is missing; select another object.");
+    }
+    ImGui::DragFloat3("Attach Offset (Local)", trail_lab.object_source.local_offset.data(), 0.02f,
+                      -20.0f, 20.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+    ImGui::Checkbox("Enable Trail", &trail_lab.object_source.enabled);
+    ImGui::TextDisabled("Local X / Y / Z is transformed by object.model().");
+    ImGui::TextDisabled("Stops emitting when the object is stationary.");
+}
+
 void Toolbar::render_trail_rendering_settings()
 {
     auto& trail = debug_options.trail_rendering;
@@ -697,6 +764,8 @@ void Toolbar::render_trail_lab(Scene& scene)
             scene.main_camera.target = trail_lab.showcase_camera_target();
         }
     }
+    ImGui::SetNextItemOpen(true, ImGuiCond_Once);
+    if (ImGui::CollapsingHeader("Trail Source")) render_trail_source_settings(scene);
     ImGui::SetNextItemOpen(true, ImGuiCond_Once);
     if (ImGui::CollapsingHeader("Display & Style")) render_trail_display_settings();
     if (ImGui::CollapsingHeader("Motion Settings")) {

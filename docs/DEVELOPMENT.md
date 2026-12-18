@@ -27,6 +27,7 @@ src/trail/
   ribbon/    条带算法（A）
   particle/  粒子算法（B）
   motion/    运动控制 / 发射点来源（B）
+  source/    场景物体数据源 ObjectTrailSource（C 扩展）
   effects/   GPU 渲染整合（C）
   gui/       拖尾控制面板（C）
 resources/trail/

@@ -12,6 +12,8 @@
 
 Render 页的 Trail Effects 与 Simulate 页使用同一份显示和渲染状态。演示时留在 Simulate 页即可。
 
+**Trail Source** 位于 Showcase Presets 下方：默认 `Motion Emitter`（上表六套预设与 Motion Settings 保持不变）；切换为 `Scene Object` 后可从当前场景选择任意导入物体作为发射源，并调整局部 Attach Offset 与 Enable Trail。步骤与验收见 [Trail Source 指南](TRAIL_SOURCE_GUIDE.md)。
+
 ## 六套预设
 
 六套预设共用 MotionEmitter 和固定步进时钟；默认隐藏网格与坐标轴，并只在此时使用深蓝灰演示背景。Energy 保留原抛物线，Fire 改为较陡的上升弧线，Smoke、Star 与 Digital Dissolve 使用不同方向的抛物线，Hybrid 使用匀速直线。播放预设时自动恢复对应相机。所有预设仍可自由组合粒子类型、显示模式和视觉风格。

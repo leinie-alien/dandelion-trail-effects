@@ -5,6 +5,7 @@
 #include "../trail/particle/star_circle_trail.hpp"
 #include "../trail/particle/cube_particle_trail.hpp"
 #include "../trail/ribbon/ribbon_trail.hpp"
+#include "../trail/source/object_trail_source.hpp"
 #include "../utils/rendering.hpp"
 
 enum class TrailLabPreset {
@@ -39,6 +40,9 @@ struct TrailLabSettings
     CubeTrailConfig cube;
     TrailParticleType particle_type = TrailParticleType::Billboard;
     TrailParticleType applied_particle_type = TrailParticleType::Billboard;
+    /*! \~chinese 拖尾数据源：默认沿用原有 MotionEmitter，可切换为任意场景物体。 */
+    TrailSourceType source_type = TrailSourceType::MotionEmitter;
+    ObjectTrailSourceConfig object_source;
     TrailLabPreset preset = TrailLabPreset::IntegratedShowcase;
     bool auto_replay = false;
     float cycle_duration = 3.0f;

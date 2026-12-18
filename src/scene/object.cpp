@@ -1,6 +1,7 @@
 #include "object.h"
 
 #include <array>
+#include <cmath>
 #include <optional>
 #include <format>
 
@@ -88,33 +89,22 @@ Matrix4f Object::model() const
 
 void Object::update(vector<Object*>& all_objects)
 {
-    // 首先调用 step 函数计下一步该物体的运动学状态。
-    KineticState current_state{center, velocity, force / mass};
-    KineticState next_state = step(prev_state, current_state);
-    (void)next_state;
-    // 将物体的位置移动到下一步状态处，但暂时不要修改物体的速度。
-    // 遍历 all_objects，检查该物体在下一步状态的位置处是否会与其他物体发生碰撞。
-    for (auto object: all_objects) {
-        (void)object;
-
-        // 检测该物体与另一物体是否碰撞的方法是：
-        // 遍历该物体的每一条边，构造与边重合的射线去和另一物体求交，如果求交结果非空、
-        // 相交处也在这条边的两个端点之间，那么该物体与另一物体发生碰撞。
-        // 请时刻注意：物体 mesh 顶点的坐标都在模型坐标系下，你需要先将其变换到世界坐标系。
-        for (size_t i = 0; i < mesh.edges.size(); ++i) {
-            array<unsigned int, 2> v_indices = mesh.edges[i];
-            (void)v_indices;
-            // v_indices 中是这条边两个端点的索引，用这两个索引访问 Mesh::positions
-            // 属性可以获得它们的坐标，进而用于构造射线。
-            if (BVH_for_collision) {
-            } else {
-            }
-            // 根据求交结果，判断该物体与另一物体是否发生了碰撞。
-            // 如果发生碰撞，按动量定理计算两个物体碰撞后的速度，并将下一步状态的位置设为
-            // current_state.position ，以避免重复碰撞。
-        }
+    // 最小运动学推进：根据当前位姿/速度/外力调用求解器（默认前向欧拉）得到下一状态。
+    // 碰撞检测与响应不在本阶段范围内，保留 all_objects 参数以兼容既有调用约定。
+    (void)all_objects;
+    if (!center.allFinite() || !velocity.allFinite() || !force.allFinite()) {
+        return;
     }
-    // 将上一步状态赋值为当前状态，并将物体更新到下一步状态。
+    const float inverse_mass =
+        (std::isfinite(mass) && std::abs(mass) > 1e-8f) ? 1.0f / mass : 0.0f;
+    const KineticState current_state{center, velocity, force * inverse_mass};
+    const KineticState next_state = step(prev_state, current_state);
+    if (!next_state.position.allFinite() || !next_state.velocity.allFinite()) {
+        return;
+    }
+    prev_state = current_state;
+    center     = next_state.position;
+    velocity   = next_state.velocity;
 }
 
 void Object::rebuild_BVH()

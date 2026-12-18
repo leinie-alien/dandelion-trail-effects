@@ -35,19 +35,21 @@ cmake --build build --config Release --target dandelion --parallel 4
 
 **Display & Style** 可切换 Ribbon Only、Particle Only、Combined。Particle Type 有 Billboard、Star & Glow、3D Cube；Smoke 是 Billboard 的 Natural 视觉预设，没有新增数据层。Energy / Fire 作用于 Ribbon 和 Billboard，星光及立方体各自使用独立材质。**Motion / Ribbon / Particle Settings** 的算法参数修改后点击 **Apply & Restart**；显示和渲染参数可实时观察。**Stop / Start / Reset / Restart Trajectory / Auto Replay** 位于播放控制区。关闭 **Emit New Trail** 可观察旧拖尾自然消散；暂停时可旋转相机查看三维立方体。
 
+**Trail Source（场景物体拖尾）**：在 **Simulate → Trail Lab → Trail Source** 将 Source Type 从 `Motion Emitter` 切换为 `Scene Object`，选择场景中任意导入物体作为 **Target Object**，设置局部 **Attach Offset (Local)** 与 **Enable Trail**，即可让拖尾自动跟随该物体的世界变换（平移、旋转、缩放）；原有 Motion Emitter 预设保持不变。操作步骤、数据流和验收截图见 [Trail Source 指南](docs/TRAIL_SOURCE_GUIDE.md)。
+
 ## 实现和分工
 
 | 成员 | 实际模块 |
 | --- | --- |
 | A | `src/trail/ribbon/`：轨迹采样、条带网格、生命周期、相机朝向 |
 | B | `src/trail/particle/`、`src/trail/motion/`：普通粒子、星圆混合粒子、立方体粒子和运动发射源；`demo/trail_demo_B*` 为独立验证程序，默认不构建 |
-| C | 公共接口、`src/trail/effects/` GPU 渲染、`src/render/preview_renderer.*` 主程序接入、`src/ui/toolbar.*` GUI、Shader/资源管理、预设、集成测试和交付 |
+| C | 公共接口、`src/trail/effects/` GPU 渲染、`src/trail/source/object_trail_source.*` 物体数据源、`src/render/preview_renderer.*` 主程序接入、`src/ui/toolbar.*` GUI、Shader/资源管理、预设、集成测试和交付 |
 
-`MotionEmitter` 产生统一发射位置；`TrailFixedStepClock` 在固定子步更新 Ribbon 和当前粒子数据层。`TrailRenderer` 使用动态缓冲与批量绘制渲染条带/Billboard、双纹理星光；立方体使用静态面法线网格和实例化绘制。渲染器保存并恢复修改过的 OpenGL 状态。目录详见 [接口文档](docs/INTERFACE.md) 和各模块 README。
+`MotionEmitter` 或 `ObjectTrailSource` 产生统一发射位置；`TrailFixedStepClock` 在固定子步更新 Ribbon 和当前粒子数据层。`TrailRenderer` 使用动态缓冲与批量绘制渲染条带/Billboard、双纹理星光；立方体使用静态面法线网格和实例化绘制。渲染器保存并恢复修改过的 OpenGL 状态。目录详见 [接口文档](docs/INTERFACE.md) 和各模块 README。
 
 ## 验证与限制
 
-在 Windows + VS 2022 上完成干净源码 Release 构建；本次 Stardust Trail 与 Digital Dissolve 视觉优化后重新构建 Release 主程序并实际启动 GUI 验收六套预设、三种显示模式、暂停旋转与自然消散，Trail 专项 **31 例 / 2484 条断言通过**。此前全量 36 例中 33 例通过；原 Dandelion 的三个通用几何/渲染测试依赖仓库未提供的 `input/`、`ans/` 样本，保留测试并在 [构建指南](docs/BUILDING.md#验证结果与已知限制) 中说明。仅验证 Windows/MSVC；默认演示使用现有直线和抛物线运动。
+在 Windows + VS 2022 上完成干净源码 Release 构建；Stardust Trail 与 Digital Dissolve 视觉优化后 Trail 专项为 31 例 / 2484 条断言通过。Trail Source 扩展后重新构建 Release 主程序与测试目标并实际启动 GUI 完成 Cube/Cow 绑定、旋转 Attach Offset、切换目标、停止运动淡出、Enable Trail 关闭及 MotionEmitter/三种显示模式回归，Trail 专项 **38 例 / 2874 条断言通过**（含新增 `[trail-source]` 6 例 / 382 条断言）。此前全量 36 例中 33 例通过；原 Dandelion 的三个通用几何/渲染测试依赖仓库未提供的 `input/`、`ans/` 样本，保留测试并在 [构建指南](docs/BUILDING.md#验证结果与已知限制) 中说明。仅验证 Windows/MSVC；默认演示使用现有直线和抛物线运动。
 
 ## 许可与素材
 

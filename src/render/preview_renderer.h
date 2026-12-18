@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstddef>
 #include <unordered_map>
 #include <memory>
 
@@ -16,6 +17,7 @@
 #include "../trail/motion/motion_emitter.hpp"
 #include "../trail/particle/particle_trail.hpp"
 #include "../trail/ribbon/ribbon_trail.hpp"
+#include "../trail/source/object_trail_source.hpp"
 
 /*!
  * \file render/preview_renderer.h
@@ -95,6 +97,9 @@ private:
     std::unique_ptr<TrailRenderer> trail_renderer;
     std::unique_ptr<GL::DrawableMesh> trail_emitter_mesh_;
     MotionEmitter trail_motion_;
+    ObjectTrailSource object_source_;
+    TrailSourceType active_source_type_ = TrailSourceType::MotionEmitter;
+    std::size_t active_source_object_id_ = kInvalidObjectId;
     ParticleTrail trail_particles_;
     StarCircleTrail trail_star_circle_;
     CubeParticleTrail trail_cube_;

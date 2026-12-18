@@ -268,12 +268,20 @@ void PreviewRenderer::render_trail_effects(Scene& scene, WorkingMode mode, const
     if (mode != WorkingMode::SIMULATE || !trail_renderer) return;
     const Eigen::Matrix4f view = scene.main_camera.view();
     const Eigen::Matrix4f view_projection = scene.main_camera.projection() * view;
-    if (debug_options.trail_show_emitter && trail_emitter_mesh_) {
-        // 发射物直接读取固定步进后的 MotionEmitter 世界位置，与两种拖尾共用运动源。
+    Eigen::Vector3f emitter_position = trail_motion_.current_position();
+    bool emitter_visible = debug_options.trail_show_emitter && trail_emitter_mesh_;
+    if (emitter_visible && active_source_type_ == TrailSourceType::SceneObject) {
+        // 物体数据源：发射球显示在局部偏移经模型变换后的世界位置；目标失效时隐藏。
+        Eigen::Vector3f queried_position;
+        emitter_visible = object_source_.query_emitter_position(scene, queried_position);
+        if (emitter_visible) emitter_position = queried_position;
+    }
+    if (emitter_visible) {
+        // 发射物位置来自当前生效的数据源（MotionEmitter 或 Scene Object）。
         GLint previous_vao = 0;
         glGetIntegerv(GL_VERTEX_ARRAY_BINDING, &previous_vao);
         Eigen::Matrix4f model = Eigen::Matrix4f::Identity();
-        model.block<3, 1>(0, 3) = trail_motion_.current_position();
+        model.block<3, 1>(0, 3) = emitter_position;
         phong_shader->use();
         phong_shader->set_uniform("model", model);
         phong_shader->set_uniform("view_projection", view_projection);
@@ -358,14 +366,38 @@ void PreviewRenderer::update_trail_effects(Scene& scene, WorkingMode mode,
                                            const TrailLabSettings& lab, double frame_dt)
 {
     if (mode != WorkingMode::SIMULATE) return;
-    if (!lab.auto_replay) trail_cycle_elapsed_ = 0.0;
-    trail_motion_.set_emitting(options.trail_emitting);
-    const int substeps = trail_clock_.advance(frame_dt, scene.check_during_simulation(), [this, &scene, &lab](float step) {
-        const TrailUpdateContext context = trail_motion_.build_context(step, scene.main_camera.position);
-        // 同一运动源和固定步长，只推进当前粒子模式。
+
+    // 数据源类型或目标物体变化时清空旧轨迹与采样状态，避免旧物体/旧数据源残留。
+    const std::size_t desired_object_id =
+        lab.source_type == TrailSourceType::SceneObject
+            ? lab.object_source.target_object_id
+            : kInvalidObjectId;
+    if (lab.source_type != active_source_type_ ||
+        desired_object_id != active_source_object_id_) {
+        active_source_type_      = lab.source_type;
+        active_source_object_id_ = desired_object_id;
+        reset_trail_simulation();
+    }
+    object_source_.set_config(lab.object_source);
+
+    const bool using_motion_emitter = active_source_type_ == TrailSourceType::MotionEmitter;
+    if (using_motion_emitter) {
+        trail_motion_.set_emitting(options.trail_emitting);
+    }
+    if (!using_motion_emitter || !lab.auto_replay) trail_cycle_elapsed_ = 0.0;
+
+    const int substeps = trail_clock_.advance(frame_dt, scene.check_during_simulation(), [this, &scene, &lab, &options, using_motion_emitter](float step) {
+        TrailUpdateContext context;
+        if (using_motion_emitter) {
+            context = trail_motion_.build_context(step, scene.main_camera.position);
+        } else {
+            context = object_source_.build_context(step, scene, scene.main_camera.position);
+            if (!options.trail_emitting) context.emitting = false;
+        }
+        // 同一固定步长和当前生效的数据源，只推进当前粒子模式。
         update_selected_particle(active_particle_type_, context, trail_particles_, trail_star_circle_, trail_cube_);
         trail_ribbon_.update(context);
-        if (lab.auto_replay) {
+        if (using_motion_emitter && lab.auto_replay) {
             trail_cycle_elapsed_ += step;
             if (trail_cycle_elapsed_ + 1e-9 >= lab.cycle_duration) {
                 trail_motion_.reset();
@@ -381,7 +413,15 @@ void PreviewRenderer::update_trail_effects(Scene& scene, WorkingMode mode,
         // 暂停或不足一个固定步长时只刷新 camera-facing 网格，不推进任何模拟状态。
         TrailUpdateContext camera_context;
         camera_context.dt = 0.0f;
-        camera_context.emitter_position = trail_motion_.current_position();
+        if (using_motion_emitter) {
+            camera_context.emitter_position = trail_motion_.current_position();
+        } else {
+            Eigen::Vector3f queried_position;
+            camera_context.emitter_position =
+                object_source_.query_emitter_position(scene, queried_position)
+                    ? queried_position
+                    : object_source_.current_position();
+        }
         camera_context.camera_position = scene.main_camera.position;
         camera_context.emitting = false;
         trail_ribbon_.update(camera_context);
@@ -391,6 +431,7 @@ void PreviewRenderer::update_trail_effects(Scene& scene, WorkingMode mode,
 void PreviewRenderer::reset_trail_simulation()
 {
     trail_motion_.reset();
+    object_source_.clear_state();
     clear_particle_modes(trail_particles_, trail_star_circle_, trail_cube_);
     trail_ribbon_.clear();
     trail_clock_.reset();
@@ -401,6 +442,7 @@ void PreviewRenderer::reset_trail_simulation()
 void PreviewRenderer::apply_trail_lab_settings(const TrailLabSettings& lab)
 {
     trail_motion_.set_config(lab.motion);
+    object_source_.set_config(lab.object_source);
     trail_ribbon_.set_config(lab.ribbon);
     trail_particles_.set_config(lab.particles);
     trail_star_circle_.set_config(lab.star_circle);

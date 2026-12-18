@@ -290,6 +290,13 @@ trail_renderer.shutdown();
 
 ---
 
+## 五（续）、ObjectTrailSource（C 扩展，第一阶段）
+
+- 新增 `src/trail/source/object_trail_source.hpp/.cpp`：从 `Scene` 中按 `Object::id` 解析目标物体，用 `Object::model()` 把局部 `Attach Offset` 经齐次变换转换到世界坐标，并按相邻采样估计速度/方向、检测静止；输出仍为未改动的 `TrailUpdateContext`（`dt / emitter_position / camera_position / emitting`）。
+- `src/trail/common/trail_update_context.hpp` 未新增字段；A/B 模块、`TrailRenderer`、Shader 与纹理均未改动。
+- `TrailSourceType`（MotionEmitter / SceneObject）、`ObjectTrailSourceConfig`、`ObjectTrailSample` 与 `ObjectTrailSource` 属于 C 侧数据源适配层，由 `PreviewRenderer` 集成；GUI 位于 Trail Lab 的 **Trail Source** 区域。
+- 数据源切换或 Target Object 改变时由集成层清空旧拖尾并复位状态；目标被删除或场景重置后 ID 失效，安全停止发射。
+
 ## 六、接口变更规则
 
 1. `src/trail/common/` 的任何改动 = 公共接口变更，**必须先与三方沟通**。

@@ -1,6 +1,7 @@
 #include "scene.h"
 
 #include <string>
+#include <cmath>
 #include <filesystem>
 #include <fstream>
 #include <variant>
@@ -291,11 +292,42 @@ bool Scene::check_during_simulation()
 
 void Scene::simulation_update()
 {
-    // 这次模拟的总时长不是上一帧的时长，而是上一帧时长与之前帧剩余时长的总和，
-    // 即上次调用 simulation_update 到现在过了多久。
+    if (!during_animation) {
+        return;
+    }
+    // 固定步长推进物体运动学状态：把自上次更新以来的真实经过时间按 time_step 切分，
+    // 每一步调用 Object::update；单帧最多补 8 步，避免卡顿后出现无限追赶。
+    const time_point now            = steady_clock::now();
+    const float      elapsed_seconds = duration_cast<duration>(now - last_update).count();
+    if (!std::isfinite(elapsed_seconds) || elapsed_seconds < 0.0f) {
+        last_update = now;
+        return;
+    }
+    const float step =
+        (std::isfinite(time_step) && time_step > 0.0f) ? time_step : (1.0f / 30.0f);
+    constexpr int max_steps_per_frame = 8;
 
-    // 以固定的时间步长 (time_step) 循环模拟物体运动，每模拟一步，模拟总时长就减去一个
-    // time_step ，当总时长不够一个 time_step 时停止模拟。
+    all_objects.clear();
+    for_each_object([this](Object& object) -> void { all_objects.push_back(&object); });
 
-    // 根据刚才模拟时间步的数量，更新最后一次调用 simulation_update 的时间 (last_update)。
+    float remaining = elapsed_seconds;
+    int   steps     = 0;
+    while (remaining + 1e-6f >= step && steps < max_steps_per_frame) {
+        for (Object* object: all_objects) {
+            if (object != nullptr) {
+                object->update(all_objects);
+            }
+        }
+        remaining -= step;
+        ++steps;
+    }
+    if (steps > 0) {
+        if (steps >= max_steps_per_frame) {
+            last_update = now;
+        } else {
+            last_update += duration_cast<steady_clock::duration>(
+                duration(step * static_cast<float>(steps))
+            );
+        }
+    }
 }

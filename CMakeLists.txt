@@ -99,6 +99,7 @@ set(DANDELION_TRAIL_SOURCES
     src/trail/particle/star_circle_trail.cpp
     src/trail/particle/cube_particle_trail.cpp
     src/trail/motion/motion_emitter.cpp
+    src/trail/source/object_trail_source.cpp
     src/trail/ribbon/ribbon_trail.cpp
     src/trail/effects/trail_renderer.cpp
     src/trail/effects/trail_renderer_modes.cpp
