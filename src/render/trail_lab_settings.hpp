@@ -13,6 +13,8 @@ enum class TrailLabPreset {
     ModuleDefaults, IntegratedShowcase, EnergyTrail, FireTrail, SmokeTrail, StarGlow, Cube, HybridTrail, Custom
 };
 enum class TrailParticleType { Billboard, StarGlow, Cube };
+/*! \~chinese 六套展示预设各自的演示发射体样式（仅用于 Motion Emitter 演示模型）。 */
+enum class TrailEmitterStyle { Energy, Fire, Smoke, StarGlow, Cube, Stardust };
 
 inline void update_selected_particle(TrailParticleType type, const TrailUpdateContext& context,
                                      ParticleTrail& billboard, StarCircleTrail& star, CubeParticleTrail& cube)
@@ -46,6 +48,8 @@ struct TrailLabSettings
     ObjectTrailSourceConfig object_source;
     MouseCursorConfig mouse_cursor;
     TrailLabPreset preset = TrailLabPreset::IntegratedShowcase;
+    /*! \~chinese 当前发射体样式：预设切换时更新；自定义参数变为 Custom 时保留。 */
+    TrailEmitterStyle emitter_style = TrailEmitterStyle::Energy;
     bool auto_replay = false;
     float cycle_duration = 3.0f;
     bool apply_requested = false;
@@ -61,6 +65,15 @@ struct TrailLabSettings
         star_circle = StarCircleConfig{};
         cube = CubeTrailConfig{};
         particle_type = TrailParticleType::Billboard;
+        switch (choice) {
+        case TrailLabPreset::EnergyTrail: emitter_style = TrailEmitterStyle::Energy; break;
+        case TrailLabPreset::FireTrail: emitter_style = TrailEmitterStyle::Fire; break;
+        case TrailLabPreset::SmokeTrail: emitter_style = TrailEmitterStyle::Smoke; break;
+        case TrailLabPreset::StarGlow: emitter_style = TrailEmitterStyle::StarGlow; break;
+        case TrailLabPreset::Cube: emitter_style = TrailEmitterStyle::Cube; break;
+        case TrailLabPreset::HybridTrail: emitter_style = TrailEmitterStyle::Stardust; break;
+        default: emitter_style = TrailEmitterStyle::Energy; break;
+        }
         auto_replay = choice != TrailLabPreset::ModuleDefaults;
         cycle_duration = 3.2f;
         if (choice == TrailLabPreset::ModuleDefaults) return;
@@ -122,14 +135,14 @@ struct TrailLabSettings
             motion.initial_velocity = Eigen::Vector3f(1.0f, 1.45f, 0.15f);
             motion.gravity = Eigen::Vector3f(0.0f, -1.35f, 0.0f);
             cycle_duration = 3.1f;
-            star_circle.star_emit_rate = 12.0f;
-            star_circle.circle_emit_rate = 24.0f;
+            star_circle.star_emit_rate = 20.0f;
+            star_circle.circle_emit_rate = 36.0f;
             star_circle.star_lifetime = 2.0f;
             star_circle.circle_lifetime = 1.65f;
-            star_circle.star_size_min = 0.26f;
-            star_circle.star_size_max = 0.48f;
-            star_circle.circle_size_min = 0.09f;
-            star_circle.circle_size_max = 0.15f;
+            star_circle.star_size_min = 0.09f;
+            star_circle.star_size_max = 0.18f;
+            star_circle.circle_size_min = 0.025f;
+            star_circle.circle_size_max = 0.06f;
             star_circle.circle_alpha_min = 0.55f;
             star_circle.circle_alpha_max = 0.95f;
             star_circle.initial_speed = 0.42f;
@@ -143,14 +156,14 @@ struct TrailLabSettings
             motion.initial_velocity = Eigen::Vector3f(1.20f, 1.15f, -0.48f);
             motion.gravity = Eigen::Vector3f(0.0f, -1.15f, 0.0f);
             cycle_duration = 2.8f;
-            cube.emit_rate = 78.0f;
-            cube.lifetime = 1.7f;
-            cube.size_min = 0.10f;
-            cube.size_max = 0.25f;
-            cube.initial_speed = 0.16f;
-            cube.speed_spread = 0.28f;
-            cube.gravity = Eigen::Vector3f(0.0f, -0.95f, 0.0f);
-            cube.fade_start = 0.55f;
+            cube.emit_rate = 90.0f;
+            cube.lifetime = 1.4f;
+            cube.size_min = 0.035f;
+            cube.size_max = 0.10f;
+            cube.initial_speed = 0.10f;
+            cube.speed_spread = 0.22f;
+            cube.gravity = Eigen::Vector3f(0.0f, -0.20f, 0.0f);
+            cube.fade_start = 0.40f;
             ribbon.width_start = 0.07f;
             ribbon.opacity = 0.58f;
         } else if (choice == TrailLabPreset::FireTrail) {
@@ -165,7 +178,7 @@ struct TrailLabSettings
             particles.initial_speed = 0.18f;
             particles.gravity = Eigen::Vector3f(0.0f, 0.60f, 0.0f);
             particles.speed_spread = 0.38f;
-            ribbon.width_start = 0.35f;
+            ribbon.width_start = 0.24f;
             ribbon.head_color = Eigen::Vector3f(1.0f, 0.88f, 0.28f);
             ribbon.tail_color = Eigen::Vector3f(0.85f, 0.11f, 0.015f);
         } else if (choice == TrailLabPreset::HybridTrail) {
@@ -176,7 +189,7 @@ struct TrailLabSettings
             motion.gravity = Eigen::Vector3f::Zero();
             cycle_duration = 3.4f;
             ribbon.lifetime = 2.65f;
-            ribbon.width_start = 0.33f;
+            ribbon.width_start = 0.20f;
             ribbon.head_color = Eigen::Vector3f(0.30f, 0.82f, 1.0f);
             ribbon.tail_color = Eigen::Vector3f(0.08f, 0.42f, 0.92f);
             star_circle.star_emit_rate = 16.0f;
@@ -194,6 +207,9 @@ struct TrailLabSettings
             star_circle.initial_speed = 0.06f;
             star_circle.speed_spread = 0.20f;
             star_circle.gravity = Eigen::Vector3f(0.0f, 0.03f, 0.0f);
+        } else if (choice == TrailLabPreset::EnergyTrail) {
+            // 基础宽度 0.28 仍供 Smoke / Integrated Showcase 等路径沿用，仅 Energy 收细。
+            ribbon.width_start = 0.16f;
         }
     }
 
@@ -207,7 +223,7 @@ struct TrailLabSettings
         options.particle_representation = ParticleRepresentation::Billboard;
         options.trail_show_ribbon = true;
         options.trail_show_particles = true;
-        options.trail_show_emitter = true;
+        options.trail_show_emitter = choice != TrailLabPreset::SmokeTrail;
         options.trail_emitting = true;
         // 视口 Workspace / Showcase、网格与坐标轴开关独立于展示预设，预设切换不覆盖。
         options.trail_rendering = TrailRenderingParameters{};
@@ -219,8 +235,8 @@ struct TrailLabSettings
             render.smoke_detail = 1.0f;
         } else if (choice == TrailLabPreset::StarGlow) {
             options.trail_display = TrailDisplayMode::ParticleOnly;
-            render.glow_near_intensity = 0.22f;
-            render.glow_far_intensity = 0.055f;
+            render.glow_near_intensity = 0.12f;
+            render.glow_far_intensity = 0.025f;
         } else if (choice == TrailLabPreset::Cube) {
             options.trail_display = TrailDisplayMode::ParticleOnly;
             render.cube_light_intensity = 1.0f;

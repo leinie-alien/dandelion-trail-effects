@@ -18,7 +18,7 @@ cmake --build build --config Release --target dandelion --parallel 4
 
 ## 功能清单
 
-- **六套展示预设**：Energy、Fire、Smoke、Star & Glow、Digital Dissolve（3D Cube）、Stardust（Hybrid Trail），完整设置运动轨迹、拖尾参数、显示模式、视觉风格与渲染参数。
+- **六套展示预设**：Energy、Fire、Smoke、Star & Glow、Digital Dissolve（3D Cube）、Stardust（Hybrid Trail），完整设置运动轨迹、拖尾参数、显示模式、视觉风格与渲染参数；Motion Emitter 演示发射体随预设切换（Energy 青蓝能量球、Fire 橙黄发光核心、Smoke 默认隐藏、Star & Glow 金色发光星、Digital Dissolve 缓慢自转的银蓝 3D 立方体、Stardust 冰青发光球），自定义参数变为 Custom 时保留当前发射体样式。
 - **三种拖尾数据源**：`Motion Emitter`（原有预设轨迹）、`Scene Object`（任意场景物体）、`Mouse Cursor`（视口光标）。
 - **鼠标交互**：`Scene Object + Mouse Drag` 可在视口中左键直接拖动目标物体并生成拖尾；`Mouse Cursor` 可在视口中移动光标绘制拖尾，静止、悬停 GUI、离开视口时停发，重入不产生跨屏连线。
 - **条带与粒子**：Ribbon / Particle / Both 三种显示模式；Billboard、Star & Glow、3D Cube 三种粒子类型；Energy / Fire / Natural (Smoke) 三种视觉风格；Smoke Detail、Cube Material、Stardust Blend 等 Basic/Enhanced 材质参数。
@@ -61,7 +61,7 @@ cmake --build build --config Release --target dandelion --parallel 4
 - `Particle Type`：`Billboard` / `Star & Glow` / `3D Cube`；修改后需点击 `Apply & Restart` 应用。
 - `Visual Style`：`Energy` / `Fire` / `Natural (Smoke)`，作用于条带与 Billboard。
 - `Billboard Appearance`：仅 `Particle Type = Billboard` 时显示（`Billboard` / `Glow Sprite`）。
-- `Show Emitter`：显示或隐藏 Motion Emitter / Scene Object 的发射球（Mouse Cursor 模式不显示）。
+- `Show Emitter`：显示或隐藏演示发射体。Mouse Cursor 模式始终隐藏；Scene Object 继续使用导入物体自身并在 Attach Offset 位置显示辅助球；Smoke 预设默认关闭，可手动恢复为柔和烟团。
 
 ### 4. Advanced Parameters（高级参数）
 
@@ -92,18 +92,24 @@ cmake --build build --config Release --target dandelion --parallel 4
 
 | 预设按钮 / 名称 | 显示 / 类型 / 风格 | 主要参数 | 最终实机截图 |
 | --- | --- | --- | --- |
-| `Energy` / Energy Trail | Both / Billboard / Energy | 原抛物线，3.2 秒循环；Ribbon 宽 0.28、寿命 2.1 秒；粒子 115/s；UV 流速 0.28 | [查看](docs/images/final_delivery/preset_energy.png) |
-| `Fire` / Fire Trail | Both / Billboard / Fire | 较陡上升抛物线，3.3 秒循环；Ribbon 宽 0.35；暖色火星 78/s、寿命 1.45 秒；UV 流速 0.42 | [查看](docs/images/final_delivery/preset_fire.png) |
-| `Smoke` / Smoke Trail | Particle / Billboard / Natural (Smoke) | 400/s、寿命 2 秒、初始尺寸 0.17、末端扩大 1.55 倍；多尺度噪声、普通 Alpha 混合 | [查看](docs/images/final_delivery/preset_smoke.png) |
-| `Star & Glow` | Particle / Star & Glow / Energy | 斜向抛物线，3.1 秒循环；星 12/s、圆点 24/s；近/远光晕 0.22 / 0.055；金色发射球 | [查看](docs/images/final_delivery/preset_star_glow.png) |
-| `Digital Dissolve` / Digital Dissolve (3D Cube) | Particle / 3D Cube | 纵深抛物线，2.8 秒循环；立方体 78/s、寿命 1.7 秒、尺寸 0.10–0.25、淡出起点 0.55；深蓝/银蓝/青蓝 Enhanced 材质（Cube Material = 1） | [查看](docs/images/final_delivery/preset_digital_dissolve.png) |
-| `Stardust` / Hybrid Trail | Both / Star & Glow / Energy | 匀速直线，3.4 秒循环；Ribbon 宽 0.33、青蓝外缘与浅青白核心；星 16/s（尺寸 0.10–0.15）、圆点 32/s；近/远光晕 0.15 / 0.028；Stardust Blend = 1 | [查看](docs/images/final_delivery/preset_stardust.png) |
+| `Energy` / Energy Trail | Both / Billboard / Energy | 原抛物线，3.2 秒循环；Ribbon 宽 0.16、寿命 2.1 秒；粒子 115/s；UV 流速 0.28；青蓝能量球发射体 | [查看](docs/images/visual_polish_final/01_energy.png) |
+| `Fire` / Fire Trail | Both / Billboard / Fire | 较陡上升抛物线，3.3 秒循环；Ribbon 宽 0.24；暖色火星 78/s、寿命 1.45 秒；UV 流速 0.42；橙黄发光核心 | [查看](docs/images/visual_polish_final/02_fire.png) |
+| `Smoke` / Smoke Trail | Particle / Billboard / Natural (Smoke) | 400/s、寿命 2 秒、初始尺寸 0.17、末端扩大 1.55 倍；多尺度噪声、普通 Alpha 混合；默认隐藏发射体 | [查看](docs/images/visual_polish_final/03_smoke.png) |
+| `Star & Glow` | Particle / Star & Glow / Energy | 斜向抛物线，3.1 秒循环；星 20/s（尺寸 0.09–0.18）、圆点 36/s（尺寸 0.025–0.06）；近/远光晕 0.12 / 0.025；金色发光星发射体 | [查看](docs/images/visual_polish_final/04_star_glow.png) |
+| `Digital Dissolve` / Digital Dissolve (3D Cube) | Particle / 3D Cube | 纵深抛物线，2.8 秒循环；立方体 90/s、寿命 1.4 秒、尺寸 0.035–0.10、初速 0.10 / 扩散 0.22、重力 (0, -0.20, 0)、淡出起点 0.40；深蓝/银蓝/青蓝 Enhanced 材质（Cube Material = 1）；缓慢自转的银蓝 3D 立方体发射体 | [查看](docs/images/visual_polish_final/05_digital_dissolve.png) |
+| `Stardust` / Hybrid Trail | Both / Star & Glow / Energy | 匀速直线，3.4 秒循环；Ribbon 宽 0.20、青蓝外缘与浅青白核心；星 16/s（尺寸 0.10–0.15）、圆点 32/s；近/远光晕 0.15 / 0.028；Stardust Blend = 1；冰青发光球发射体 | [查看](docs/images/visual_polish_final/06_stardust.png) |
 
 技术说明：Smoke 复用成员 B 的 ParticleTrail，在 Billboard Shader 中加入连续噪声、UV 翻滚与年龄明暗变化，并非流体模拟；Star & Glow 复用 B2 的双纹理与形状相关近/远光晕（倍率 1.8 / 2.6，模糊半径 0.09，加法混合）；Digital Dissolve 复用 B3 的实例化立方体与方向光，在 C 侧 Shader 实现深蓝/银蓝/青蓝数字碎片材质、Blinn–Phong 高光与 Fresnel，它属于视觉材质风格而非真实网格分解算法；Hybrid Trail 将青蓝外缘/浅青白核心的 Energy Ribbon 与浅金–冰青星尘结合，`Stardust Blend`（Advanced → Rendering）可从 `0` 的原始配色连续过渡到 `1` 的最终配色。Basic/Enhanced 同帧对照、暂停旋转与自然消散见 [材质验收说明](docs/TRAIL_MATERIAL_FINISH.md) 与 [演示指南](docs/TRAIL_SHOWCASE_GUIDE.md)。
 
+视觉一致性优化前后对照（相同相机、Showcase 背景、窗口尺寸与约 1.5 秒模拟时刻）：
+
+- Energy：[优化前](docs/images/visual_polish_final/before_energy.png) → [优化后](docs/images/visual_polish_final/after_energy.png)
+- Star & Glow：[优化前](docs/images/visual_polish_final/before_star_glow.png) → [优化后](docs/images/visual_polish_final/after_star_glow.png)
+- Digital Dissolve：[优化前](docs/images/visual_polish_final/before_digital_dissolve.png) → [优化后](docs/images/visual_polish_final/after_digital_dissolve.png)
+
 ## 最终界面截图
 
-以下截图位于 `docs/images/ui_review_after/`，为最终 GUI 设计验收截图；`docs/images/final_delivery/` 为最终 Release 构建的六套预设截图。
+`docs/images/visual_polish_final/` 为最新视觉一致性优化的六套预设实机截图及三组优化前后对照；以下截图位于 `docs/images/ui_review_after/`，为 GUI 设计验收截图；`docs/images/final_delivery/` 保留前一轮交付的六套预设截图。
 
 | 画面 | 截图 | 画面 | 截图 |
 | --- | --- | --- | --- |
@@ -135,9 +141,9 @@ cmake --build build --config Release --target dandelion --parallel 4
 
 2026-12-19 从最终 Git 跟踪文件导出的干净副本（`git archive`，不含 `build/` 等未跟踪内容）重新完成 Release 主程序与测试目标构建；`run_dandelion.bat` 正常检查资源并从 `build/Release` 启动，`resources/`（Shader、纹理、字体、图标）加载正常；实际导入 `examples/cube.obj` 验证 Scene Object + Mouse Drag 基本演示与六套预设显示。自动化测试结果：
 
-- Trail 专项（`[trail],[ribbon],[trail-integration],[trail-clock],[trail-lab],[trail-modes],[trail-source],[mouse-input]`）：**44 例 / 3560 条断言全部通过**，其中 `[trail-source]` 6 例 / 382 条、`[mouse-input]` 6 例 / 668 条。
+- Trail 专项（`[trail],[ribbon],[trail-integration],[trail-clock],[trail-lab],[trail-modes],[trail-source],[mouse-input]`）：**44 例 / 3595 条断言全部通过**，其中 `[trail-source]` 6 例 / 382 条、`[mouse-input]` 6 例 / 668 条。
 - `[basic]`：2 例 / 15 条断言通过。
-- 全量测试：**49 例中 46 例通过、3 例失败；3578 条断言中 3575 条通过、3 条失败**。三个既有失败均为原 Dandelion 用例缺少仓库未提供的官方样本：`Loop Subdivision` 加载 `../input/geometry/cube.obj` 失败，`Rasterizer Renderer` 与 `Whitted Renderer` 找不到 `../input/rendering`。样本目录不在 Git 跟踪文件中，未修改测试、未伪造样本，也不声称全量通过；如课程提供 `input/`、`ans/` 可按原路径重测。详见 [构建指南](docs/BUILDING.md#测试结果与已知限制)。
+- 全量测试：**49 例中 46 例通过、3 例失败；3613 条断言中 3610 条通过、3 条失败**。三个既有失败均为原 Dandelion 用例缺少仓库未提供的官方样本：`Loop Subdivision` 加载 `../input/geometry/cube.obj` 失败，`Rasterizer Renderer` 与 `Whitted Renderer` 找不到 `../input/rendering`。样本目录不在 Git 跟踪文件中，未修改测试、未伪造样本，也不声称全量通过；如课程提供 `input/`、`ans/` 可按原路径重测。详见 [构建指南](docs/BUILDING.md#测试结果与已知限制)。
 
 GitHub Actions（`.github/workflows/windows-build-test.yml`）在 `windows-2022` 上从源码构建主程序与测试，已移除不需要的官方预编译 Dandelion 库下载步骤，并运行上述全部 Trail 专项过滤与 `[basic]` 测试。
 

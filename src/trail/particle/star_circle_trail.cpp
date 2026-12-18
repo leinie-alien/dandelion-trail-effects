@@ -59,9 +59,10 @@ void StarCircleTrail::sanitize_config()
     m_config.circle_size_min = std::max(0.0f, m_config.circle_size_min);
     m_config.circle_size_max = std::max(m_config.circle_size_min, m_config.circle_size_max);
 
-    // 【关键约束】圆点整体远小于星星：强制圆点上限不超过星星下限的 1/4。
+    // 【关键约束】圆点整体明显小于星星：圆点上限不超过星星下限的 70%，
+    // 允许展示预设使用略大但仍远小于星星的细小光点（例如 Star & Glow 的 0.025–0.06）。
     // 先在星星下限为 0 时兜底一个极小刻度，避免把圆点压成 0 导致看不见。
-    const float circle_size_cap = std::max(m_config.star_size_min * 0.25f, 1e-4f);
+    const float circle_size_cap = std::max(m_config.star_size_min * 0.70f, 1e-4f);
     if (m_config.circle_size_max > circle_size_cap) {
         m_config.circle_size_max = circle_size_cap;
     }
@@ -192,7 +193,7 @@ void StarCircleTrail::spawn_one(const TrailUpdateContext& context, SpriteKind ki
             m_config.star_color.x(), m_config.star_color.y(), m_config.star_color.z(),
             m_config.star_alpha);
     } else {
-        // 圆点：尺寸明显更小（区间已由 sanitize 保证 ≤ 星星 1/4），透明度在区间内随机 → 闪烁点缀。
+        // 圆点：尺寸明显更小（区间已由 sanitize 保证不超过星星下限的 70%），透明度在区间内随机 → 闪烁点缀。
         particle.lifetime = m_config.circle_lifetime;
         particle.size     = m_config.circle_size_min
                         + (m_config.circle_size_max - m_config.circle_size_min) * rand01();

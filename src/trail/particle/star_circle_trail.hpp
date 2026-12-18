@@ -21,7 +21,7 @@
  *
  * 相比第一种例子，本例子额外需要的数据（这些是"混合/发光"效果所需，均属数据层信息）：
  *   - kind：区分星星与圆点（渲染时选不同纹理）；
- *   - 每颗粒子独立的随机尺寸（星星大、圆点约 ≤1/4 星形大小）；
+ *   - 每颗粒子独立的随机尺寸（星星大、圆点明显更小，上限不超过星星下限的 70%）；
  *   - 圆点每颗独立的随机透明度（星星保持稳定，圆点做闪烁点缀）。
  *
  * 边界（务必牢记，与第一种例子一致）：
@@ -70,8 +70,8 @@ struct GlowParticleInstance
  * \~chinese
  * \brief 混合发光拖尾的全部可调参数（集中一处，便于 GUI 面板读写）。
  *
- * 尺寸关系是本例子的关键约束：圆点整体要远小于星星（约不多于星星最小的 1/4）。
- * 默认值已满足该关系（circle_size_max=0.105 ≤ star_size_min*0.25=0.45*0.25=0.1125），
+ * 尺寸关系是本例子的关键约束：圆点整体要明显小于星星（上限不超过星星最小的 70%）。
+ * 默认值已满足该关系（circle_size_max=0.105 ≤ star_size_min*0.70=0.3*0.7=0.21），
  * 构造时 sanitize_config() 也会强制夹取，避免使用者把圆点调得比星星还大。
  */
 struct StarCircleConfig
@@ -97,7 +97,7 @@ struct StarCircleConfig
     float           circle_lifetime  = 1.1f;
     /*! \~chinese 圆点尺寸随机区间下限（世界边长），应远小于星星。 */
     float           circle_size_min  = 0.070f;
-    /*! \~chinese 圆点尺寸随机区间上限（世界边长），默认约为星星下限的 1/4 左右。 */
+    /*! \~chinese 圆点尺寸随机区间上限（世界边长），默认约为星星下限的 35%。 */
     float           circle_size_max  = 0.105f;
     /*! \~chinese 圆点随机基础透明度下限（0~1）。 */
     float           circle_alpha_min = 0.25f;
@@ -179,7 +179,7 @@ private:
     void advance(Particle& particle, float dt);
     /*! \~chinese 把内部粒子压平成对外输出数组，透明通道乘上生命淡出。 */
     void rebuild();
-    /*! \~chinese 对配置做安全检查（负值/非有限值夹取，并强制圆点尺寸不大于星星的 1/4）。 */
+    /*! \~chinese 对配置做安全检查（负值/非有限值夹取，并限制圆点尺寸不超过星星下限的 70%）。 */
     void sanitize_config();
 
     /*! \~chinese 返回 [0,1) 均匀随机数。 */

@@ -54,11 +54,11 @@ Pop-Location
 
 | 范围 | 用例 | 断言 | 结果 |
 | --- | --- | --- | --- |
-| Trail 专项（`[trail],[ribbon],[trail-integration],[trail-clock],[trail-lab],[trail-modes],[trail-source],[mouse-input]`） | 44 | 3560 | 全部通过 |
+| Trail 专项（`[trail],[ribbon],[trail-integration],[trail-clock],[trail-lab],[trail-modes],[trail-source],[mouse-input]`） | 44 | 3595 | 全部通过 |
 | 其中 `[trail-source]` | 6 | 382 | 全部通过 |
 | 其中 `[mouse-input]` | 6 | 668 | 全部通过 |
 | `[basic]` | 2 | 15 | 全部通过 |
-| 全量测试 | 49 | 3578 | 46 例通过 / 3 例失败；3575 条断言通过 / 3 条失败 |
+| 全量测试 | 49 | 3613 | 46 例通过 / 3 例失败；3610 条断言通过 / 3 条失败 |
 
 三个既有失败均源于原 Dandelion 测试缺少仓库未提供的官方样本，与 Trail 改动无关：
 

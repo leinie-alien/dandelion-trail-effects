@@ -308,8 +308,8 @@ void PreviewRenderer::render_trail_effects(Scene& scene, WorkingMode mode, const
     const Eigen::Matrix4f view = scene.main_camera.view();
     const Eigen::Matrix4f view_projection = scene.main_camera.projection() * view;
     Eigen::Vector3f emitter_position = trail_motion_.current_position();
-    // Mouse Cursor 数据源默认隐藏演示发射球；Scene Object 显示在局部偏移的世界位置。
-    bool emitter_visible = debug_options.trail_show_emitter && trail_emitter_mesh_ &&
+    // Mouse Cursor 数据源默认隐藏演示发射体；Scene Object 使用导入物体自身，不替换也不隐藏对象。
+    bool emitter_visible = debug_options.trail_show_emitter &&
                            active_source_type_ != TrailSourceType::MouseCursor;
     if (emitter_visible && active_source_type_ == TrailSourceType::SceneObject) {
         // 物体数据源：发射球显示在局部偏移经模型变换后的世界位置；目标失效时隐藏。
@@ -317,8 +317,15 @@ void PreviewRenderer::render_trail_effects(Scene& scene, WorkingMode mode, const
         emitter_visible = object_source_.query_emitter_position(scene, queried_position);
         if (emitter_visible) emitter_position = queried_position;
     }
-    if (emitter_visible) {
-        // 发射物位置来自当前生效的数据源（MotionEmitter 或 Scene Object）。
+    const bool motion_emitter_visible =
+        emitter_visible && active_source_type_ == TrailSourceType::MotionEmitter;
+    // Energy / Stardust 保留球形发射体；其他展示预设使用独立发射体样式，仅作用于 Motion Emitter。
+    const bool sphere_emitter_visible =
+        emitter_visible && trail_emitter_mesh_ &&
+        (active_source_type_ != TrailSourceType::MotionEmitter ||
+         active_emitter_style_ == TrailEmitterStyle::Energy ||
+         active_emitter_style_ == TrailEmitterStyle::Stardust);
+    if (sphere_emitter_visible) {
         GLint previous_vao = 0;
         glGetIntegerv(GL_VERTEX_ARRAY_BINDING, &previous_vao);
         Eigen::Matrix4f model = Eigen::Matrix4f::Identity();
@@ -328,11 +335,16 @@ void PreviewRenderer::render_trail_effects(Scene& scene, WorkingMode mode, const
         phong_shader->set_uniform("view_projection", view_projection);
         phong_shader->set_uniform("normal_transform", model);
         phong_shader->set_uniform("camera_position", scene.main_camera.position);
-        // 与当前实际运行的粒子类型协调；Billboard 才随 Energy / Fire 风格变色。
         Eigen::Vector3f ambient(0.35f, 0.80f, 1.0f);
         Eigen::Vector3f diffuse(0.25f, 0.60f, 0.75f);
         Eigen::Vector3f specular(0.65f, 0.90f, 1.0f);
-        if (active_particle_type_ == TrailParticleType::StarGlow) {
+        if (active_source_type_ == TrailSourceType::MotionEmitter) {
+            if (active_emitter_style_ == TrailEmitterStyle::Stardust) {
+                ambient = Eigen::Vector3f(0.74f, 0.92f, 0.93f);
+                diffuse = Eigen::Vector3f(0.55f, 0.78f, 0.82f);
+                specular = Eigen::Vector3f(1.0f, 0.98f, 0.90f);
+            }
+        } else if (active_particle_type_ == TrailParticleType::StarGlow) {
             if (debug_options.trail_rendering.stardust_blend > 0.01f) {
                 ambient = Eigen::Vector3f(0.74f, 0.92f, 0.93f);
                 diffuse = Eigen::Vector3f(0.55f, 0.78f, 0.82f);
@@ -376,8 +388,9 @@ void PreviewRenderer::render_trail_effects(Scene& scene, WorkingMode mode, const
     }
     const Eigen::Vector3f camera_right = view.block<1, 3>(0, 0).transpose();
     const Eigen::Vector3f camera_up = view.block<1, 3>(1, 0).transpose();
+    const double simulation_time = trail_clock_.simulation_time();
     // Shader 时间始终由固定步进时钟减去当前循环起点得到，切换 Auto Replay 不跳变。
-    trail_renderer->set_simulation_time(std::max(0.0, trail_clock_.simulation_time() - trail_shader_epoch_));
+    trail_renderer->set_simulation_time(std::max(0.0, simulation_time - trail_shader_epoch_));
     trail_renderer->set_visual_style(debug_options.trail_visual_style);
     trail_renderer->set_particle_representation(debug_options.particle_representation);
     if (debug_options.trail_show_ribbon &&
@@ -396,6 +409,73 @@ void PreviewRenderer::render_trail_effects(Scene& scene, WorkingMode mode, const
         case TrailParticleType::Cube:
             trail_renderer->render_cubes(trail_cube_.get_particles(), view_projection,
                                           scene.main_camera.position, debug_options.trail_rendering);
+            break;
+        }
+    }
+    if (motion_emitter_visible) {
+        // 展示预设的演示发射体位于拖尾之后绘制，使发射体在头部保持可见并与拖尾自然衔接。
+        const float sim_time = static_cast<float>(simulation_time);
+        switch (active_emitter_style_) {
+        case TrailEmitterStyle::Fire: {
+            trail_renderer->set_visual_style(TrailVisualStyle::Fire);
+            trail_renderer->set_particle_representation(ParticleRepresentation::GlowSprite);
+            const float pulse = 0.92f + 0.08f * std::sin(sim_time * 6.0f);
+            std::vector<ParticleInstanceData> glow;
+            glow.reserve(3);
+            glow.push_back({emitter_position, 0.34f * pulse,
+                            Eigen::Vector4f(1.0f, 0.72f, 0.30f, 0.55f), 0.45f});
+            glow.push_back({emitter_position, 0.22f * pulse,
+                            Eigen::Vector4f(1.0f, 0.85f, 0.45f, 0.95f), 0.16f});
+            glow.push_back({emitter_position, 0.12f,
+                            Eigen::Vector4f(1.0f, 0.95f, 0.75f, 1.0f), 0.04f});
+            trail_renderer->render_particles(glow, view_projection, camera_right, camera_up,
+                                             debug_options.trail_rendering);
+            break;
+        }
+        case TrailEmitterStyle::Smoke: {
+            // Smoke 预设默认隐藏发射体；用户手动开启 Show Emitter 时显示柔和烟团而非实心球。
+            trail_renderer->set_visual_style(TrailVisualStyle::Natural);
+            trail_renderer->set_particle_representation(ParticleRepresentation::Billboard);
+            std::vector<ParticleInstanceData> puffs;
+            puffs.push_back({emitter_position, 0.32f,
+                             Eigen::Vector4f(0.78f, 0.80f, 0.84f, 0.65f), 0.10f});
+            puffs.push_back({emitter_position, 0.22f,
+                             Eigen::Vector4f(0.88f, 0.90f, 0.93f, 0.80f), 0.05f});
+            trail_renderer->render_particles(puffs, view_projection, camera_right, camera_up,
+                                             debug_options.trail_rendering);
+            break;
+        }
+        case TrailEmitterStyle::StarGlow: {
+            GlowParticleInstance star;
+            star.position = emitter_position;
+            star.size = std::clamp(active_star_size_max_ * 1.10f, 0.10f, 0.28f);
+            star.color = Eigen::Vector4f(active_star_color_.x(), active_star_color_.y(),
+                                         active_star_color_.z(), 1.0f);
+            star.normalized_age = 0.0f;
+            star.kind = SpriteKind::Star;
+            std::vector<GlowParticleInstance> star_emitter{star};
+            trail_renderer->render_star_circle(star_emitter, view_projection, camera_right,
+                                               camera_up, debug_options.trail_rendering);
+            break;
+        }
+        case TrailEmitterStyle::Cube: {
+            CubeParticleInstance cube_emitter;
+            cube_emitter.position = emitter_position;
+            cube_emitter.size = std::clamp(active_cube_size_max_ * 1.75f, 0.06f, 0.30f);
+            cube_emitter.euler = Eigen::Vector3f(0.35f * sim_time, 0.85f * sim_time,
+                                                 0.18f * sim_time);
+            cube_emitter.color = Eigen::Vector4f(active_cube_color_.x(), active_cube_color_.y(),
+                                                 active_cube_color_.z(), 1.0f);
+            cube_emitter.normalized_age = 0.0f;
+            std::vector<CubeParticleInstance> cube_emitter_list{cube_emitter};
+            trail_renderer->render_cubes(cube_emitter_list, view_projection,
+                                         scene.main_camera.position,
+                                         debug_options.trail_rendering);
+            break;
+        }
+        case TrailEmitterStyle::Energy:
+        case TrailEmitterStyle::Stardust:
+        default:
             break;
         }
     }
@@ -579,6 +659,11 @@ void PreviewRenderer::apply_trail_lab_settings(const TrailLabSettings& lab)
     trail_star_circle_.set_config(lab.star_circle);
     trail_cube_.set_config(lab.cube);
     active_particle_type_ = lab.particle_type;
+    active_emitter_style_ = lab.emitter_style;
+    active_cube_size_max_ = lab.cube.size_max;
+    active_cube_color_ = lab.cube.color;
+    active_star_size_max_ = lab.star_circle.star_size_max;
+    active_star_color_ = lab.star_circle.star_color;
     reset_trail_simulation();
 }
 

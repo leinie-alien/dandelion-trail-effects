@@ -21,12 +21,12 @@ Render 页的 **Trail Effects → Rendering Settings** 与 Simulate 页使用同
 
 | 预设（按钮 / 完整名） | 显示 / 类型 / 风格 | 主要参数 | 最终实机截图 |
 | --- | --- | --- | --- |
-| Energy Trail（`Energy`） | Both / Billboard / Energy | 原抛物线，3.2 秒循环；Ribbon 宽 0.28、寿命 2.1 秒；粒子 115/s；UV 流速 0.28 | [截图](images/final_delivery/preset_energy.png) |
-| Fire Trail（`Fire`） | Both / Billboard / Fire | 较陡上升抛物线，3.3 秒循环；Ribbon 宽 0.35；暖色火星 78/s、寿命 1.45 秒；UV 流速 0.42 | [截图](images/final_delivery/preset_fire.png) |
-| Smoke Trail（`Smoke`） | Particle / Billboard / Natural (Smoke) | 400/s、寿命 2 秒、初始尺寸 0.17、末端扩大 1.55 倍；多尺度噪声、普通 Alpha 混合 | [截图](images/final_delivery/preset_smoke.png) |
-| Star & Glow（`Star & Glow`） | Particle / Star & Glow / Energy | 斜向抛物线，3.1 秒循环；星 12/s、圆点 24/s；近/远光晕 0.22 / 0.055；金色发射球 | [截图](images/final_delivery/preset_star_glow.png) |
-| Digital Dissolve (3D Cube)（`Digital Dissolve`） | Particle / 3D Cube | 纵深抛物线，2.8 秒循环；立方体 78/s、寿命 1.7 秒、尺寸 0.10–0.25、淡出起点 0.55；Enhanced 数字碎片材质（Cube Material = 1） | [截图](images/final_delivery/preset_digital_dissolve.png) |
-| Hybrid Trail（`Stardust`） | Both / Star & Glow / Energy | 匀速直线，3.4 秒循环；Ribbon 宽 0.33、青蓝外缘与浅青白核心；星 16/s（尺寸 0.10–0.15）、圆点 32/s；近/远光晕 0.15 / 0.028；Stardust Blend = 1 | [截图](images/final_delivery/preset_stardust.png) |
+| Energy Trail（`Energy`） | Both / Billboard / Energy | 原抛物线，3.2 秒循环；Ribbon 宽 0.16、寿命 2.1 秒；粒子 115/s；UV 流速 0.28；青蓝能量球发射体 | [截图](images/visual_polish_final/01_energy.png) |
+| Fire Trail（`Fire`） | Both / Billboard / Fire | 较陡上升抛物线，3.3 秒循环；Ribbon 宽 0.24；暖色火星 78/s、寿命 1.45 秒；UV 流速 0.42；橙黄发光核心 | [截图](images/visual_polish_final/02_fire.png) |
+| Smoke Trail（`Smoke`） | Particle / Billboard / Natural (Smoke) | 400/s、寿命 2 秒、初始尺寸 0.17、末端扩大 1.55 倍；多尺度噪声、普通 Alpha 混合；默认隐藏发射体 | [截图](images/visual_polish_final/03_smoke.png) |
+| Star & Glow（`Star & Glow`） | Particle / Star & Glow / Energy | 斜向抛物线，3.1 秒循环；星 20/s（尺寸 0.09–0.18）、圆点 36/s（尺寸 0.025–0.06）；近/远光晕 0.12 / 0.025；金色发光星发射体 | [截图](images/visual_polish_final/04_star_glow.png) |
+| Digital Dissolve (3D Cube)（`Digital Dissolve`） | Particle / 3D Cube | 纵深抛物线，2.8 秒循环；立方体 90/s、寿命 1.4 秒、尺寸 0.035–0.10、初速 0.10 / 扩散 0.22、重力 (0, -0.20, 0)、淡出起点 0.40；Enhanced 数字碎片材质（Cube Material = 1）；缓慢自转的银蓝 3D 立方体发射体 | [截图](images/visual_polish_final/05_digital_dissolve.png) |
+| Hybrid Trail（`Stardust`） | Both / Star & Glow / Energy | 匀速直线，3.4 秒循环；Ribbon 宽 0.20、青蓝外缘与浅青白核心；星 16/s（尺寸 0.10–0.15）、圆点 32/s；近/远光晕 0.15 / 0.028；Stardust Blend = 1；冰青发光球发射体 | [截图](images/visual_polish_final/06_stardust.png) |
 
 `More Presets...` 下拉提供 `Module Defaults`（保留 A/B 模块原始配置，关闭 Auto Replay）、`Integrated Showcase`（原集成场景演示轨迹）与 `Custom`（调参后由界面标记为自定义）。
 
@@ -68,7 +68,7 @@ Energy 的对照使用同一轨迹、相机与约 1.2 秒的模拟时刻：[原 
 
 Fire 的对照使用同一相机与约 1.2 秒的模拟时刻；新版按演示需求改为更陡的轨迹：[原 Fire](images/trail_visual_final/before_fire_combined.png) → [新版 Fire](images/trail_visual_final/after_fire_combined.png)。新版使用连续噪声扰动外缘和亮度，降低火星密度并增强暖色辨识度。
 
-最终界面与六套预设实机截图见 [README](../README.md#最终界面截图) 和 `docs/images/final_delivery/`。
+最终界面与六套预设实机截图见 [README](../README.md#最终界面截图) 和 `docs/images/visual_polish_final/`（含 Energy、Star & Glow、Digital Dissolve 优化前后对照）。
 
 ## 建议录屏顺序
 

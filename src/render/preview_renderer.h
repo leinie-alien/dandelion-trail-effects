@@ -109,6 +109,11 @@ private:
     StarCircleTrail trail_star_circle_;
     CubeParticleTrail trail_cube_;
     TrailParticleType active_particle_type_ = TrailParticleType::Billboard;
+    TrailEmitterStyle active_emitter_style_ = TrailEmitterStyle::Energy;
+    float active_cube_size_max_ = 0.10f;
+    Eigen::Vector3f active_cube_color_ = Eigen::Vector3f(0.92f, 0.92f, 0.95f);
+    float active_star_size_max_ = 0.18f;
+    Eigen::Vector3f active_star_color_ = Eigen::Vector3f(1.0f, 1.0f, 1.0f);
     RibbonTrail trail_ribbon_;
     TrailFixedStepClock trail_clock_;
     double trail_cycle_elapsed_ = 0.0;
