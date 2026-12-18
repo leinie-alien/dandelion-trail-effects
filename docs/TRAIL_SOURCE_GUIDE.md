@@ -202,7 +202,7 @@ TrailRenderer（Shader / 纹理 / GPU 缓冲未改动）
 
 ### 5.4 验收结果
 
-以下截图均来自第二阶段 Release 版 Dandelion 的实际 GUI 运行（`feature/trail-final`，`ea94a3b` + 第二阶段改动）：
+以下截图均来自第二阶段 Release 版 Dandelion 的实际 GUI 运行（`feature/trail-final` 提交 `0c65b97` 的构建）。21:40 之前的截图在驱动故障前采集；其余实机项于 2026-12-19 00:35–00:45 重启恢复显卡驱动后在同一 Release 构建上补测并截图；Cube / Cow 拖动淡出也在重启后重新复测。
 
 - **拖动 Cube + Energy 拖尾**：导入 `cube.obj`，Scene Object / Target = `Cube (ID: 0)` / 勾选 Mouse Drag，在视口中按住左键拖动 Cube。Cube 跟随鼠标移动，Energy 条带与粒子从运动路径持续生成；松开左键后 Cube 停在原处，约 2.4 s 后拖尾自然消失。
   ![Mouse Drag Cube](images/trail_source/p2_mouse_drag_cube.png)
@@ -210,9 +210,26 @@ TrailRenderer（Shader / 纹理 / GPU 缓冲未改动）
 - **拖动 Cow + Hybrid Stardust 预设**：导入 `cow.obj`，切换展示预设为 `Hybrid Trail`（确认 Source Type 仍为 Scene Object、Target 仍为 Cow、Mouse Drag 仍勾选，预设切换未覆盖数据源），拖动 Cow 产生 Hybrid 拖尾；松手后淡出。
   ![Mouse Drag Cow Hybrid](images/trail_source/p2_mouse_drag_cow_hybrid.png)
   ![Mouse Drag Cow 松手淡出](images/trail_source/p2_mouse_drag_cow_hybrid_faded.png)
-- **Mouse Cursor 轨迹**：Source Type = Mouse Cursor，在视口内移动光标绘制直线与圆形轨迹；拖尾头部跟随光标，发射球隐藏。
+- **Mouse Cursor 自由轨迹**：Source Type = Mouse Cursor，在视口内移动光标绘制直线、圆形与波浪（不规则）轨迹；拖尾头部跟随光标，发射球隐藏。
   ![Mouse Cursor 直线](images/trail_source/p2_mouse_cursor_line.png)
   ![Mouse Cursor 圆形](images/trail_source/p2_mouse_cursor_circle.png)
+  ![Mouse Cursor 波浪轨迹](images/trail_source/p2_mouse_cursor_wave.png)
+- **Mouse Cursor 显示模式**：保持 Mouse Cursor 数据源与同一波浪轨迹，在 Display & Style 切换 Display Mode 后分别绘制并截图：Ribbon Only 仅显示条带，Particle Only 仅显示粒子，Combined 同时显示两者；切换显示模式不影响数据源配置。
+  ![Mouse Cursor Ribbon Only](images/trail_source/p2_mouse_cursor_ribbon.png)
+  ![Mouse Cursor Particle Only](images/trail_source/p2_mouse_cursor_particle.png)
+  ![Mouse Cursor Combined](images/trail_source/p2_mouse_cursor_combined.png)
+- **光标离开 / 重入与 GUI 悬停**：先绘制左侧波浪轨迹，随后把光标移到 Tools 面板悬停：停发新样本，旧拖尾只淡出、不跟随 GUI 光标；再把光标移出窗口后从右上方重新进入视口并绘制，首帧仅建立锚点并清空旧 Ribbon，新轨迹只出现在右上区域，与左侧旧轨迹之间没有任何跨屏连线。
+  ![Mouse Cursor GUI 悬停停发](images/trail_source/p2_cursor_gui_hover.png)
+  ![Mouse Cursor 重入无连线](images/trail_source/p2_cursor_reenter.png)
+- **GUI 操作与数据源切换**：在 Mouse Cursor 绘制轨迹后切换 Source Type = Motion Emitter，旧光标拖尾立即清空且不产生异常发射；切回 Mouse Cursor 时光标停在 GUI 面板上、点击面板区域均不发射；移入视口静止不发射，开始移动后才从视口内位置生成新轨迹。
+  ![切换为 Motion Emitter 清空旧拖尾](images/trail_source/p2_source_switch_motion.png)
+  ![GUI 点击无发射](images/trail_source/p2_cursor_gui_click_no_emit.png)
+  ![切回 Mouse Cursor 后正常绘制](images/trail_source/p2_source_switch_back_draw.png)
+- **相机冲突处理**：在 Scene Object + Mouse Drag 开启且勾选目标 Cube 时，Alt + 左键拖动旋转相机、Ctrl + 左键拖动平移相机、中键拖动旋转相机，Cube 均不被拖动且不发射拖尾；未按修饰键在目标物体上按住左键才进入物体拖拽。
+- **物理运动回归（Scene Object）**：导入 `cube.obj` 并绑定 Scene Object 后，在 Physical Properties 将 Velocity X 设为 `0.80 m/s`，点击 Start 运行约 1.5 s：Cube 沿 +X 移动，Energy 拖尾按原固定步物理运动连续跟随；Source Type / Target 工程保持不变。
+  ![Scene Object 物理运动回归](images/trail_source/p2_regression_physics.png)
+- **六套预设 + MotionEmitter 回归**：逐套选择并 Play Selected Preset 后 Stop 暂停截图（同一 Release 构建、Motion Emitter 数据源）：Energy Trail、Fire Trail、Smoke Trail、Star & Glow、Digital Dissolve (3D Cube)、Hybrid Trail 均正常显示各自 Ribbon / 粒子效果。
+  ![六套预设回归](images/trail_source/p2_regression_presets.png)
 
 自动化测试（Release 测试目标）：
 
@@ -221,13 +238,8 @@ TrailRenderer（Shader / 纹理 / GPU 缓冲未改动）
 - `[basic]`：2 个用例、15 条断言通过。全量测试仍有 3 个既有失败用例，均因仓库未提供 `../input/` 官方样本（`Loop Subdivision`、`Rasterizer Renderer`、`Whitted Renderer`），与本次改动无关。
 - Release 主程序与测试目标构建成功。
 
-### 5.5 环境限制与待补实机验证
+### 5.5 驱动故障记录与恢复说明
 
-2026-12-18 21:40（本地时间）起，本机 Intel Arc（Meteor Lake）显卡驱动在后台 OBS 录屏与浏览器直播视频同时运行时反复报告 GPU 挂起（Windows 事件日志 `LKD_0x141_Tdr:6_IMAGE_igdkmdn64.sys_MTL_KMD_RINGHANG`）。此后本会话内任意 OpenGL 窗口（包括本阶段改动前已构建的 `cabce07` 旧版可执行文件）都只能显示残缺画面（约 59 FPS、下半窗口未绘制/花屏），且无法在非管理员权限下重启显示适配器恢复。因此本次会话**未能重新截取**以下实机项：
+2026-12-18 21:40（本地时间）左右，本机 Intel Arc 核显（Meteor Lake，无独立显卡）在后台 OBS 录屏与浏览器直播视频同时运行时反复报告 GPU 挂起（Windows 事件日志 `LKD_0x141_Tdr:6_IMAGE_igdkmdn64.sys_MTL_KMD_RINGHANG`）。此后任意 OpenGL 窗口（包括本阶段改动前已构建的 `cabce07` 旧版可执行文件）都只能显示残缺画面（约 59 FPS、下半窗口花屏）。关闭 OBS、发送 `Win+Ctrl+Shift+B` 显卡驱动重置均未能恢复 WGL 呈现状态。用户重启电脑后，同一 Release 构建恢复正常（约 2000 FPS），随后补齐了上述全部实机验证与截图；该故障属于主机驱动/会话状态问题，与本阶段代码无关，未为绕过故障修改渲染器或平台代码。
 
-- Mouse Cursor 的波浪/不规则轨迹截图（逻辑由 `[mouse-input]` 的直线+圆弧自由轨迹、重入断开与相机变化测试覆盖）；
-- Mouse Cursor 模式下 Ribbon Only / Particle Only / Combined 的实机切换截图（显示模式与数据源解耦，`trail_lab_settings` 测试断言切换预设/显示模式不覆盖 Mouse Cursor 配置；同一开关在第一阶段 MotionEmitter / Scene Object 实机中已验证）；
-- 光标离开/重入、GUI 悬停、切换数据源时的实机截图（逻辑由 `[mouse-input]` 与 `PreviewRenderer` 数据源切换重置路径覆盖，光标位于 GUI/视口外时 `MouseViewportInput::in_viewport = false` 使 `MouseTrailSource` 立即失效）；
-- 第二阶段分支上六套预设与 MotionEmitter 的重新逐套实机回归（MotionEmitter 回调逻辑未改动，预设参数未改动，第一阶段六套预设与三种显示模式截图仍见 `docs/images/trail_source/` 与 `docs/images/trail_stardust_digital/`；本阶段仅在 Cow Mouse Drag 实机中重新验证了 Hybrid Trail 预设与 Scene Object 共存）。
-
-上述项目建议在重启/恢复显卡驱动后的同一 Release 构建上补跑并补图；不改变已完成的代码与单元测试结论。
+该程序默认不限帧，正常时核显负载较高；若需配合 OBS 录屏，建议先关闭其他硬件加速视频（浏览器直播/视频），或后续在平台层提供可选的垂直同步/帧率上限开关，以降低再次触发核显驱动 TDR 的风险（不在本阶段改动范围内）。

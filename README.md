@@ -49,7 +49,7 @@ cmake --build build --config Release --target dandelion --parallel 4
 
 ## 验证与限制
 
-在 Windows + VS 2022 上完成干净源码 Release 构建。Trail Source 第二阶段（Mouse Drag + Mouse Cursor）重新构建 Release 主程序与测试目标：Trail 专项（含新增 `[mouse-input]` 6 例 / 668 条断言）**44 例 / 3553 条断言通过**，`[basic]` 2 例 / 15 条断言通过；实机 GUI 验证了 Cube Mouse Drag + Energy 拖尾、Cow Mouse Drag + Hybrid Trail 预设（数据源配置跨预设保留）、松手淡出，以及 Mouse Cursor 直线/圆形轨迹。此前第一阶段完成了 Cube/Cow 绑定、旋转 Attach Offset、切换目标、停止淡出、Enable Trail 与 MotionEmitter 三种显示模式回归。原 Dandelion 的三个通用几何/渲染测试依赖仓库未提供的 `input/`、`ans/` 样本，保留测试并在 [构建指南](docs/BUILDING.md#验证结果与已知限制) 中说明。本机在第二阶段验收中途出现 Intel Arc 驱动重复 TDR，导致之后所有 OpenGL 窗口（含旧版可执行文件）只能残缺显示；Mouse Cursor 不规则轨迹/显示模式、离开重入/切源、六套预设逐套回归等剩余实机项待重启恢复驱动后补跑，详见 [Trail Source 指南](docs/TRAIL_SOURCE_GUIDE.md) 第五节。仅验证 Windows/MSVC。
+在 Windows + VS 2022 上完成干净源码 Release 构建。Trail Source 第二阶段（Mouse Drag + Mouse Cursor）重新构建 Release 主程序与测试目标：Trail 专项（含新增 `[mouse-input]` 6 例 / 668 条断言）**44 例 / 3553 条断言通过**，`[basic]` 2 例 / 15 条断言通过；实机 GUI 验证了 Cube Mouse Drag + Energy 拖尾与松手淡出、Cow Mouse Drag + Hybrid Trail 预设（数据源配置跨预设保留）与松手淡出、Mouse Cursor 直线/圆形/波浪轨迹及发射球隐藏、Ribbon Only / Particle Only / Combined、GUI 悬停/离窗重入无连线/切源与 GUI 点击无异常发射、Alt/Ctrl/中键相机冲突，以及 Scene Object 物理运动与六套预设 + MotionEmitter 逐套回归。此前第一阶段完成了 Cube/Cow 绑定、旋转 Attach Offset、切换目标、停止淡出、Enable Trail 与 MotionEmitter 三种显示模式回归。原 Dandelion 的三个通用几何/渲染测试依赖仓库未提供的 `input/`、`ans/` 样本，保留测试并在 [构建指南](docs/BUILDING.md#验证结果与已知限制) 中说明。验收中途本机 Intel Arc 核显驱动曾因 OBS 录屏 + 浏览器直播视频负载出现 TDR（重启后恢复），已如实记录于 [Trail Source 指南](docs/TRAIL_SOURCE_GUIDE.md) 第 5.5 节。仅验证 Windows/MSVC。
 
 ## 许可与素材
 
