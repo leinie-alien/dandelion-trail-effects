@@ -22,11 +22,11 @@ cmake --build build --config Release --target dandelion --parallel 4
 
 | 预设 | 主要展示 | 截图 |
 | --- | --- | --- |
-| Energy Trail | 蓝青能量条带、流动纹理与 Billboard 粒子 | [查看](docs/images/trail_showcase/energy.png) |
-| Fire Trail | 火焰条带、动态扰动与暖色火星 | [查看](docs/images/trail_showcase/fire.png) |
-| Star & Glow | 星星/圆点双纹理、形状相关近远光晕 | [查看](docs/images/trail_showcase/star_glow.png) |
-| 3D Cube | 随机尺寸和朝向、面法线与方向光 | [查看](docs/images/trail_showcase/cube.png) |
-| Hybrid Trail | 连续 Ribbon 与扩散粒子联合展示 | [查看](docs/images/trail_showcase/hybrid.png) |
+| Energy Trail | 连续蓝青能量条带、柔和脉动与 Billboard 粒子 | [查看](docs/images/trail_visual_final/after_energy_combined.png) |
+| Fire Trail | 噪声扰动的火焰条带、暖色火星与上升弧线 | [查看](docs/images/trail_visual_final/after_fire_combined.png) |
+| Star & Glow | 星星/圆点双纹理、形状相关光晕与金色发射球 | [查看](docs/images/trail_visual_final/after_star.png) |
+| 3D Cube | 随机尺寸和朝向、面法线、方向光与银灰发射球 | [查看](docs/images/trail_visual_final/after_cube_final.png) |
+| Hybrid Trail | 蓝青 Energy Ribbon 与金色 Star & Glow 粒子的直线轨迹 | [查看](docs/images/trail_visual_final/after_hybrid.png) |
 
 [完整控制界面](docs/images/trail_showcase/gui_overview.png) · [演示操作和录屏顺序](docs/TRAIL_SHOWCASE_GUIDE.md)
 
@@ -44,7 +44,7 @@ cmake --build build --config Release --target dandelion --parallel 4
 
 ## 验证与限制
 
-在 Windows + VS 2022 上完成干净源码 Release 构建、Trail 专项 31 例 / 2466 条断言通过及五套预设的 GUI 验收。全量 36 例中 33 例通过；原 Dandelion 的三个通用几何/渲染测试依赖仓库未提供的 `input/`、`ans/` 样本，保留测试并在 [构建指南](docs/BUILDING.md#验证结果与已知限制) 中说明。仅验证 Windows/MSVC；默认演示使用现有直线和抛物线运动。
+在 Windows + VS 2022 上完成干净源码 Release 构建与五套预设的 GUI 验收；本次视觉优化后重新构建，Trail 专项 **31 例 / 2470 条断言通过**。此前全量 36 例中 33 例通过；原 Dandelion 的三个通用几何/渲染测试依赖仓库未提供的 `input/`、`ans/` 样本，保留测试并在 [构建指南](docs/BUILDING.md#验证结果与已知限制) 中说明。仅验证 Windows/MSVC；默认演示使用现有直线和抛物线运动。
 
 ## 许可与素材
 

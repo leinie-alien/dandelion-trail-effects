@@ -96,6 +96,10 @@ struct TrailLabSettings
 
         if (choice == TrailLabPreset::StarGlow) {
             particle_type = TrailParticleType::StarGlow;
+            motion.start_position = Eigen::Vector3f(-0.75f, -0.30f, 0.0f);
+            motion.initial_velocity = Eigen::Vector3f(1.0f, 1.45f, 0.15f);
+            motion.gravity = Eigen::Vector3f(0.0f, -1.35f, 0.0f);
+            cycle_duration = 3.1f;
             star_circle.star_emit_rate = 12.0f;
             star_circle.circle_emit_rate = 24.0f;
             star_circle.star_lifetime = 2.0f;
@@ -113,6 +117,10 @@ struct TrailLabSettings
             ribbon.opacity = 0.65f;
         } else if (choice == TrailLabPreset::Cube) {
             particle_type = TrailParticleType::Cube;
+            motion.start_position = Eigen::Vector3f(-0.65f, 0.0f, 0.15f);
+            motion.initial_velocity = Eigen::Vector3f(1.1f, 1.2f, -0.6f);
+            motion.gravity = Eigen::Vector3f(0.0f, -1.3f, 0.0f);
+            cycle_duration = 2.8f;
             cube.emit_rate = 64.0f;
             cube.lifetime = 2.0f;
             cube.size_min = 0.10f;
@@ -123,21 +131,40 @@ struct TrailLabSettings
             ribbon.width_start = 0.07f;
             ribbon.opacity = 0.58f;
         } else if (choice == TrailLabPreset::FireTrail) {
-            particles.emit_rate = 105.0f;
-            particles.size0 = 0.055f;
-            particles.lifetime = 1.35f;
+            motion.start_position = Eigen::Vector3f(-0.30f, -0.50f, 0.0f);
+            motion.initial_velocity = Eigen::Vector3f(0.62f, 2.35f, 0.0f);
+            motion.gravity = Eigen::Vector3f(0.0f, -1.35f, 0.0f);
+            cycle_duration = 3.3f;
+            particles.emit_rate = 78.0f;
+            particles.size0 = 0.047f;
+            particles.lifetime = 1.45f;
             particles.base_color = Eigen::Vector3f(1.0f, 0.44f, 0.12f);
-            particles.gravity = Eigen::Vector3f(0.0f, 0.42f, 0.0f);
-            particles.speed_spread = 0.14f;
-            ribbon.width_start = 0.32f;
+            particles.initial_speed = 0.18f;
+            particles.gravity = Eigen::Vector3f(0.0f, 0.60f, 0.0f);
+            particles.speed_spread = 0.38f;
+            ribbon.width_start = 0.35f;
             ribbon.head_color = Eigen::Vector3f(1.0f, 0.88f, 0.28f);
             ribbon.tail_color = Eigen::Vector3f(0.85f, 0.11f, 0.015f);
         } else if (choice == TrailLabPreset::HybridTrail) {
-            particles.emit_rate = 95.0f;
-            particles.lifetime = 1.65f;
-            particles.size0 = 0.055f;
-            particles.speed_spread = 0.22f;
-            ribbon.width_start = 0.24f;
+            particle_type = TrailParticleType::StarGlow;
+            motion.mode = MotionMode::UniformLinear;
+            motion.start_position = Eigen::Vector3f(-1.0f, -0.35f, 0.0f);
+            motion.initial_velocity = Eigen::Vector3f(0.95f, 0.35f, -0.20f);
+            motion.gravity = Eigen::Vector3f::Zero();
+            cycle_duration = 3.4f;
+            ribbon.lifetime = 2.4f;
+            ribbon.width_start = 0.17f;
+            star_circle.star_emit_rate = 8.0f;
+            star_circle.circle_emit_rate = 18.0f;
+            star_circle.star_lifetime = 1.9f;
+            star_circle.circle_lifetime = 1.5f;
+            star_circle.star_size_min = 0.26f;
+            star_circle.star_size_max = 0.39f;
+            star_circle.circle_size_min = 0.04f;
+            star_circle.circle_size_max = 0.065f;
+            star_circle.initial_speed = 0.28f;
+            star_circle.speed_spread = 0.55f;
+            star_circle.gravity = Eigen::Vector3f(0.0f, 0.10f, 0.0f);
         }
     }
 
@@ -164,17 +191,31 @@ struct TrailLabSettings
             options.trail_display = TrailDisplayMode::ParticleOnly;
             render.cube_light_intensity = 1.0f;
         } else if (choice == TrailLabPreset::FireTrail) {
-            render.ribbon_flow_speed = 0.35f;
+            render.ribbon_flow_speed = 0.42f;
             render.ribbon_opacity = 0.92f;
-            render.particle_opacity = 0.82f;
+            render.particle_opacity = 0.90f;
         } else if (choice == TrailLabPreset::HybridTrail) {
-            render.ribbon_opacity = 0.78f;
-            render.particle_size_scale = 1.15f;
-            render.particle_opacity = 0.82f;
+            render.ribbon_opacity = 0.86f;
+            render.glow_near_intensity = 0.065f;
+            render.glow_far_intensity = 0.012f;
         } else {
             render.ribbon_flow_speed = 0.28f;
             render.ribbon_opacity = 0.94f;
         }
+    }
+
+    Eigen::Vector3f showcase_camera_position() const
+    {
+        if (preset == TrailLabPreset::Cube) return Eigen::Vector3f(1.25f, 1.75f, 7.6f);
+        if (preset == TrailLabPreset::HybridTrail) return Eigen::Vector3f(0.7f, 1.55f, 7.8f);
+        return Eigen::Vector3f(0.0f, 1.35f, 7.8f);
+    }
+
+    Eigen::Vector3f showcase_camera_target() const
+    {
+        if (preset == TrailLabPreset::Cube) return Eigen::Vector3f(-0.15f, 0.25f, 0.0f);
+        if (preset == TrailLabPreset::HybridTrail) return Eigen::Vector3f(0.2f, 0.2f, 0.0f);
+        return Eigen::Vector3f(0.0f, 0.5f, 0.0f);
     }
 
     TrailLabSettings() { select_preset(TrailLabPreset::IntegratedShowcase); }

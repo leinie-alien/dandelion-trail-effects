@@ -8,21 +8,27 @@
 2. 选择下表中的预设，点击 **Play Selected Preset**。它会应用算法和视觉参数、复位演示相机并开始播放。
 3. 在 **Display & Style** 切换 Ribbon Only / Particle Only / Combined，观察同一条轨迹；这里的显示切换实时生效。
 4. 在 **Rendering Settings** 调透明度、纹理流动速度、光晕和光照，可实时观察；修改 Motion / Ribbon / Particle 算法参数后点击 **Playback Controls → Apply & Restart**。
-5. **Stop** 冻结，按住鼠标中键拖动旋转相机；**Start** 继续。**Restart Trajectory** 用已应用参数重播，**Reset** 清空并停止。预设默认开启 Auto Replay，周期为 3.2 秒。
+5. **Stop** 冻结，按住鼠标中键拖动旋转相机；**Start** 继续。**Restart Trajectory** 用已应用参数重播，**Reset** 清空并停止。预设默认开启 Auto Replay，周期随预设变化。
 
 Render 页的 Trail Effects 与 Simulate 页使用同一份显示和渲染状态。演示时留在 Simulate 页即可。
 
 ## 五套预设
 
-共同运动：抛物线，起点 `(0,0,0)`，初速 `(1.55,2.0,0)`，重力 `(0,-2.5,0)`。相机位置 `(0,1.35,7.8)`，观察 `(0,0.5,0)`；默认隐藏网格和坐标轴。粒子与 Ribbon 共用 MotionEmitter 和固定步进时钟。
+五套预设共用 MotionEmitter 和固定步进时钟；默认隐藏网格与坐标轴。Energy 保留原抛物线，Fire 改为较陡的上升弧线，Star 与 Cube 使用不同方向的抛物线，Hybrid 使用匀速直线。播放预设时自动恢复对应相机。所有预设仍可自由组合粒子类型、显示模式和视觉风格。
 
 | 预设 | 显示 / 类型 / 风格 | 主要参数 | 效果 |
 | --- | --- | --- | --- |
-| Energy Trail | Combined / Billboard / Energy | Ribbon 宽 0.28、寿命 2.1 秒；粒子 115/s、寿命 1.8 秒；UV 流速 0.28 | [实机截图](images/trail_showcase/energy.png) |
-| Fire Trail | Combined / Billboard / Fire | Ribbon 宽 0.32；暖色粒子 105/s、寿命 1.35 秒；UV 流速 0.35 | [实机截图](images/trail_showcase/fire.png) |
-| Star & Glow | Particle Only / Star & Glow | 星 12/s、圆点 24/s；星形近/远光晕强度 0.10 / 0.025 | [实机截图](images/trail_showcase/star_glow.png) |
-| 3D Cube | Particle Only / 3D Cube | 立方体 64/s、尺寸 0.10–0.27；方向光强度 1.0 | [实机截图](images/trail_showcase/cube.png) |
-| Hybrid Trail | Combined / Billboard / Energy | Ribbon 宽 0.24；粒子 95/s、尺寸 0.055、扩散 0.22 | [实机截图](images/trail_showcase/hybrid.png) |
+| Energy Trail | Combined / Billboard / Energy | 原抛物线，3.2 秒循环；Ribbon 宽 0.28、寿命 2.1 秒；粒子 115/s；UV 流速 0.28 | [优化后](images/trail_visual_final/after_energy_combined.png) |
+| Fire Trail | Combined / Billboard / Fire | 较陡抛物线，3.3 秒循环；Ribbon 宽 0.35；暖色火星 78/s、寿命 1.45 秒；UV 流速 0.42 | [优化后](images/trail_visual_final/after_fire_combined.png) |
+| Star & Glow | Particle Only / Star & Glow | 斜向抛物线，3.1 秒循环；星 12/s、圆点 24/s；近/远光晕 0.10 / 0.025；金色发射球 | [优化后](images/trail_visual_final/after_star.png) |
+| 3D Cube | Particle Only / 3D Cube | 具有纵深速度的抛物线，2.8 秒循环；立方体 64/s、尺寸 0.10–0.27；斜向相机与银灰发射球 | [优化后](images/trail_visual_final/after_cube_final.png) |
+| Hybrid Trail | Combined / Star & Glow / Energy | 匀速直线，3.4 秒循环；蓝青 Ribbon 宽 0.17；星 8/s、圆点 18/s；降低近远光晕 | [优化后](images/trail_visual_final/after_hybrid.png) |
+
+## 视觉优化对照
+
+Energy 的对照使用同一轨迹、相机与约 1.2 秒的模拟时刻：[原 Ribbon](images/trail_visual_final/before_energy_ribbon.png) → [新版 Ribbon](images/trail_visual_final/after_energy_ribbon.png)；[原 Combined](images/trail_visual_final/before_energy_combined.png) → [新版 Combined](images/trail_visual_final/after_energy_combined.png)。新版减少纹理和 Shader 的周期亮度条纹，保留蓝青中心、软边与流动。
+
+Fire 的对照使用同一相机与约 1.2 秒的模拟时刻；新版按演示需求改为更陡的轨迹：[原 Fire](images/trail_visual_final/before_fire_combined.png) → [新版 Fire](images/trail_visual_final/after_fire_combined.png)。新版使用连续噪声扰动外缘和亮度，降低火星密度并增强暖色辨识度。[Cube 旋转视角](images/trail_visual_final/after_cube_rotated_final.png) 可检查三维面光照。
 
 [完整 GUI 画面](images/trail_showcase/gui_overview.png)。Module Defaults 保留 A/B 模块原始配置，Custom 允许自行调整参数。
 

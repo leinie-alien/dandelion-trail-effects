@@ -279,10 +279,26 @@ void PreviewRenderer::render_trail_effects(Scene& scene, WorkingMode mode, const
         phong_shader->set_uniform("view_projection", view_projection);
         phong_shader->set_uniform("normal_transform", model);
         phong_shader->set_uniform("camera_position", scene.main_camera.position);
-        const bool fire = debug_options.trail_visual_style == TrailVisualStyle::Fire;
-        phong_shader->set_uniform("material.ambient", fire ? Eigen::Vector3f(1.0f, 0.45f, 0.08f) : Eigen::Vector3f(0.35f, 0.80f, 1.0f));
-        phong_shader->set_uniform("material.diffuse", fire ? Eigen::Vector3f(0.90f, 0.25f, 0.03f) : Eigen::Vector3f(0.25f, 0.60f, 0.75f));
-        phong_shader->set_uniform("material.specular", fire ? Eigen::Vector3f(1.0f, 0.82f, 0.30f) : Eigen::Vector3f(0.65f, 0.90f, 1.0f));
+        // 与当前实际运行的粒子类型协调；Billboard 才随 Energy / Fire 风格变色。
+        Eigen::Vector3f ambient(0.35f, 0.80f, 1.0f);
+        Eigen::Vector3f diffuse(0.25f, 0.60f, 0.75f);
+        Eigen::Vector3f specular(0.65f, 0.90f, 1.0f);
+        if (active_particle_type_ == TrailParticleType::StarGlow) {
+            ambient = Eigen::Vector3f(1.0f, 0.75f, 0.24f);
+            diffuse = Eigen::Vector3f(0.91f, 0.53f, 0.10f);
+            specular = Eigen::Vector3f(1.0f, 0.91f, 0.60f);
+        } else if (active_particle_type_ == TrailParticleType::Cube) {
+            ambient = Eigen::Vector3f(0.59f, 0.62f, 0.67f);
+            diffuse = Eigen::Vector3f(0.54f, 0.57f, 0.62f);
+            specular = Eigen::Vector3f(0.90f, 0.92f, 0.96f);
+        } else if (debug_options.trail_visual_style == TrailVisualStyle::Fire) {
+            ambient = Eigen::Vector3f(1.0f, 0.45f, 0.08f);
+            diffuse = Eigen::Vector3f(0.90f, 0.25f, 0.03f);
+            specular = Eigen::Vector3f(1.0f, 0.82f, 0.30f);
+        }
+        phong_shader->set_uniform("material.ambient", ambient);
+        phong_shader->set_uniform("material.diffuse", diffuse);
+        phong_shader->set_uniform("material.specular", specular);
         phong_shader->set_uniform("material.shininess", 20.0f);
         trail_emitter_mesh_->VAO.bind();
         trail_emitter_mesh_->triangles.bind();

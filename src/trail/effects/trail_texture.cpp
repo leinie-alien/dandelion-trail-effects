@@ -29,17 +29,12 @@ std::vector<unsigned char> generate_ribbon(int width, int height)
         const float edge = 1.0f - smoothstep(0.60f, 0.92f, d);
         for (int x = 0; x < width; ++x) {
             const float u = static_cast<float>(x) / static_cast<float>(width);
-            // Longer-wavelength streaks carry the flow; a finer secondary wave adds detail.
-            // Integer numbers of cycles keep the pattern seamless under REPEAT (no seam/flicker).
-            const float streak = 0.5f + 0.5f * std::sin(u * 5.0f * 2.0f * kPi);
-            const float wave = 0.5f + 0.5f * std::sin(u * 11.0f * 2.0f * kPi);
-            const float detail = 0.6f * streak + 0.4f * wave;
-            // Grayscale brightness in [0.55, 1.0]: stronger contrast than before so the flow reads
-            // as real texture detail, without covering the vertex-color gradient.
-            const float brightness = 0.55f + 0.45f * detail;
+            // 一次平缓起伏保持可见的 UV 流动；低对比度避免重复纹理变成横向灯珠。
+            const float flow = 0.5f + 0.5f * std::sin(u * 2.0f * kPi);
+            const float brightness = 0.94f + 0.06f * flow;
             // Slightly brighter center line (across V) gives the strip an "energy core".
             const float core = 1.0f - 0.25f * d;
-            const float alpha = edge * (0.70f + 0.30f * streak);
+            const float alpha = edge * (0.95f + 0.05f * flow);
             const std::size_t idx = (static_cast<std::size_t>(y) * width + x) * 4;
             const float lum = std::clamp(brightness * core, 0.0f, 1.0f);
             rgba[idx + 0] = static_cast<unsigned char>(lum * 255.0f);

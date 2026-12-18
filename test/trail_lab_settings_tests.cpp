@@ -42,6 +42,7 @@ TEST_CASE("Showcase presets configure algorithm and visual state together", "[tr
     CHECK(lab.particles.base_color.x() == Catch::Approx(1.0f));
     CHECK(lab.auto_replay);
     CHECK(visual.trail_hide_helpers);
+    CHECK(lab.motion.initial_velocity.y() > lab.motion.initial_velocity.x());
 
     lab.select_preset(TrailLabPreset::StarGlow, visual);
     CHECK(lab.particle_type == TrailParticleType::StarGlow);
@@ -54,11 +55,14 @@ TEST_CASE("Showcase presets configure algorithm and visual state together", "[tr
     CHECK(visual.trail_display == TrailDisplayMode::ParticleOnly);
     CHECK(lab.cube.size_max > lab.cube.size_min);
     CHECK(visual.trail_rendering.cube_light_intensity == Catch::Approx(1.0f));
+    CHECK(lab.showcase_camera_position().x() > 0.0f);
 
     lab.select_preset(TrailLabPreset::HybridTrail, visual);
-    CHECK(lab.particle_type == TrailParticleType::Billboard);
+    CHECK(lab.particle_type == TrailParticleType::StarGlow);
+    CHECK(lab.motion.mode == MotionMode::UniformLinear);
     CHECK(visual.trail_display == TrailDisplayMode::Combined);
-    CHECK(lab.ribbon.width_start > lab.particles.size0);
+    CHECK(lab.ribbon.width_start < lab.star_circle.star_size_min);
+    CHECK(visual.trail_rendering.glow_near_intensity > visual.trail_rendering.glow_far_intensity);
     CHECK(lab.cycle_duration > lab.ribbon.lifetime);
 
     lab.select_preset(TrailLabPreset::ModuleDefaults, visual);

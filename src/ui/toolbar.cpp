@@ -680,14 +680,14 @@ void Toolbar::render_trail_lab(Scene& scene)
         if (ImGui::Button("Play Selected Preset")) {
             if (trail_lab.preset != TrailLabPreset::Custom)
                 trail_lab.select_preset(trail_lab.preset, debug_options);
-            scene.main_camera.position = Vector3f(0.0f, 1.35f, 7.8f);
-            scene.main_camera.target = Vector3f(0.0f, 0.5f, 0.0f);
+            scene.main_camera.position = trail_lab.showcase_camera_position();
+            scene.main_camera.target = trail_lab.showcase_camera_target();
             trail_lab.apply_requested = true;
             scene.start_simulation();
         }
         if (ImGui::Button("Restore Showcase Camera")) {
-            scene.main_camera.position = Vector3f(0.0f, 1.35f, 7.8f);
-            scene.main_camera.target = Vector3f(0.0f, 0.5f, 0.0f);
+            scene.main_camera.position = trail_lab.showcase_camera_position();
+            scene.main_camera.target = trail_lab.showcase_camera_target();
         }
     }
     ImGui::SetNextItemOpen(true, ImGuiCond_Once);

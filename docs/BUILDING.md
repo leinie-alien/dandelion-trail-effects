@@ -33,4 +33,6 @@ Pop-Location
 
 2026-12-18 使用 `git archive` 从 `8df7c66` 导出仅含 Git 跟踪文件的干净副本，重新 Configure，Release 主程序和测试程序均构建成功；实际启动后五套预设及新增 Shader/纹理均正常。Trail 专项 **31 例、2466 条断言通过**。全量 **36 例中 33 例通过、3 例失败**（2481/2484 条断言通过）。原始 Dandelion 的 `Loop Subdivision`、`Rasterizer Renderer`、`Whitted Renderer` 三个用例依赖仓库未提供的 `input/` 和 `ans/` 样本：前者在加载 `../input/geometry/cube.obj` 时失败，后两者找不到 `../input/rendering`。核对已跟踪文件后确认样本目录不存在；单靠更改工作目录无法补齐样本。这不影响 Trail 专项测试，但不能声称全量通过。保留全部测试源码和失败结果；如课程提供官方样本，放在仓库根目录 `input/`、`ans/` 后按原路径重测。
 
+最终视觉优化后，在 `feature/trail-final` 集成工作区重新构建 Release 主程序与测试目标，使用该目录的 `run_dandelion.bat` 实际启动并验收预设；Trail 专项 **31 例、2470 条断言通过**。新增断言只核对 Hybrid 粒子类型、直线运动及预设相机等配置。此轮没有重新导出干净副本，也没有重新运行缺少官方样本的全量测试；上段的干净构建和全量结果保留为此前验收记录。
+
 仅验证 Windows/MSVC 工具链。星星和圆点 PNG 的原始素材授权信息尚待提供者补充；公开发布前需核实。Cube 渲染使用程序化标准立方体，不依赖 `cube.obj`。

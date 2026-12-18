@@ -43,10 +43,11 @@ void main()
     if (u_style == 0) {
         if (u_disc <= 0.5) {
             float center = 1.0 - abs(v_uv.y * 2.0 - 1.0);
-            float pulse = 0.5 + 0.5 * sin(u_time * 7.0 - v_uv.x * 12.0);
-            rgb *= 0.90 + 0.55 * pow(center, 3.0) + 0.13 * pulse;
-            rgb += vec3(0.03, 0.09, 0.12) * pow(center, 5.0) * pulse;
-            alpha *= 0.75 + 0.25 * center;
+            // 缓慢脉动只轻微改变亮度，连续高亮中心由横向轮廓决定。
+            float pulse = 0.5 + 0.5 * sin(u_time * 3.0 - v_uv.x * 1.2);
+            rgb *= 0.94 + 0.48 * pow(center, 2.0) + 0.06 * pulse;
+            rgb += vec3(0.10, 0.18, 0.22) * pow(center, 5.0);
+            alpha *= 0.70 + 0.30 * center;
         } else {
             float center = 1.0 - smoothstep(0.0, 1.0, length(v_uv * 2.0 - 1.0));
             rgb = (rgb * 1.15 + vec3(0.03, 0.10, 0.15) * center) * (0.9 + 0.2 * center);
@@ -59,19 +60,20 @@ void main()
         float source_intensity = clamp(max(max(v_color.r, v_color.g), v_color.b), 0.0, 1.0);
         float texture_intensity = dot(tex.rgb, vec3(0.2126, 0.7152, 0.0722));
         if (u_disc <= 0.5) {
-            float broad = value_noise(vec2(v_uv.x * 5.0 - phase * 3.0,
-                                           v_uv.y * 6.0 + phase * 0.7));
-            float detail = value_noise(vec2(v_uv.x * 13.0 - phase * 5.0,
-                                            v_uv.y * 11.0));
+            // 两个尺度的连续噪声分别控制火舌形状与局部闪动，不复用条带纹理的周期波。
+            float broad = value_noise(vec2(v_uv.x * 2.4 - phase * 2.0,
+                                           v_uv.y * 3.5 + phase * 0.45));
+            float detail = value_noise(vec2(v_uv.x * 6.2 - phase * 3.6,
+                                            v_uv.y * 8.0 + phase * 0.8));
             float transverse = abs(v_uv.y * 2.0 - 1.0 +
-                                   (broad - 0.5) * 0.28 + (detail - 0.5) * 0.12);
-            float core = 1.0 - smoothstep(0.05, 0.85, transverse);
-            float edge = 1.0 - smoothstep(0.55, 1.05, transverse);
-            rgb = mix(vec3(0.92, 0.12, 0.02), vec3(1.0, 0.84, 0.19), pow(core, 1.4));
-            // Keep texture detail without multiplying the warm core down to a dark strip.
-            rgb *= (0.70 + 0.30 * texture_intensity) *
-                   (0.85 + 0.15 * source_intensity) * (0.85 + 0.25 * broad);
-            alpha *= edge * (0.80 + 0.20 * detail);
+                                   (broad - 0.5) * 0.52 + (detail - 0.5) * 0.18);
+            float core = 1.0 - smoothstep(0.06, 0.63, transverse);
+            float edge = 1.0 - smoothstep(0.52, 1.02, transverse);
+            vec3 body = mix(vec3(0.58, 0.055, 0.012), vec3(1.0, 0.38, 0.045), edge);
+            rgb = mix(body, vec3(1.0, 0.94, 0.55), pow(core, 2.0));
+            rgb *= (0.86 + 0.14 * texture_intensity) *
+                   (0.88 + 0.12 * source_intensity) * (0.76 + 0.48 * broad);
+            alpha *= edge * (0.76 + 0.24 * detail);
         } else {
             float age = clamp(v_life, 0.0, 1.0);
             float spark = value_noise(vec2(v_uv.x * 7.0 + age * 3.0,
