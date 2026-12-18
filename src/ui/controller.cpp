@@ -1,6 +1,7 @@
 #include "controller.h"
 
 #include <algorithm>
+#include <cmath>
 #include <string>
 #include <vector>
 #include <array>
@@ -17,6 +18,7 @@
 #include "../utils/ray.h"
 #include "../utils/rendering.hpp"
 #include "../utils/logger.h"
+#include "../trail/source/mouse_trail_source.hpp"
 
 using Eigen::Matrix3f;
 using Eigen::Matrix4f;
@@ -30,6 +32,16 @@ using std::monostate;
 using std::optional;
 using std::sqrt;
 using std::visit;
+
+namespace
+{
+bool mouse_position_valid(const ImGuiIO& io, float viewport_width, float viewport_height)
+{
+    return std::isfinite(io.MousePos.x) && std::isfinite(io.MousePos.y) &&
+           io.MousePos.x >= 0.0f && io.MousePos.y >= 0.0f &&
+           io.MousePos.x < viewport_width && io.MousePos.y < viewport_height;
+}
+} // namespace
 
 Controller& Controller::controller()
 {
@@ -160,13 +172,62 @@ void Controller::process_input()
 {
     static bool dragging = false;
     ImGuiIO&    io       = ImGui::GetIO();
-    if (!io.WantCaptureMouse) {
+    const bool  mouse_valid =
+        mouse_position_valid(io, static_cast<float>(window_width), static_cast<float>(window_height));
+    bool pointer_handled_by_object_drag = false;
+
+    // 1) 正在拖拽场景物体：继续/结束拖拽，并屏蔽相机旋转、平移、缩放与拾取。
+    if (object_drag_.active()) {
+        const bool can_continue =
+            mode == WorkingMode::SIMULATE &&
+            trail_lab_settings.source_type == TrailSourceType::SceneObject &&
+            trail_lab_settings.object_source.mouse_drag &&
+            ImGui::IsMouseDown(ImGuiMouseButton_Left) && !io.AppFocusLost && mouse_valid;
+        if (can_continue) {
+            object_drag_.update(
+                *scene, scene->main_camera, static_cast<float>(window_width),
+                static_cast<float>(window_height), io.MousePos.x, io.MousePos.y
+            );
+        } else {
+            object_drag_.cancel();
+        }
+        pointer_handled_by_object_drag = true;
+        dragging                       = false;
+    }
+
+    // 2) 仅在三维视口内、未操作 GUI、未按住 Alt/Ctrl 的普通左键按下时开始拖拽目标物体。
+    if (!object_drag_.active() && !pointer_handled_by_object_drag &&
+        mode == WorkingMode::SIMULATE &&
+        trail_lab_settings.source_type == TrailSourceType::SceneObject &&
+        trail_lab_settings.object_source.mouse_drag && mouse_valid && !io.WantCaptureMouse &&
+        !io.AppFocusLost && !ImGui::IsKeyDown(ImGuiMod_Alt) &&
+        !ImGui::IsKeyDown(ImGuiMod_Ctrl) && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
+        const std::size_t target_id = trail_lab_settings.object_source.target_object_id;
+        if (target_id != kInvalidObjectId &&
+            object_drag_.begin(
+                *scene, target_id, scene->main_camera, static_cast<float>(window_width),
+                static_cast<float>(window_height), io.MousePos.x, io.MousePos.y
+            )) {
+            Object* target = nullptr;
+            scene->for_each_object([&target, target_id](Object& object) -> void {
+                if (object.id == target_id) target = &object;
+            });
+            if (target != nullptr) select(target);
+            // 拖拽交互需要拖尾时钟推进；若场景尚未开始模拟则自动启动，松手后继续淡出。
+            if (!scene->check_during_simulation()) scene->start_simulation();
+            object_drag_.update(
+                *scene, scene->main_camera, static_cast<float>(window_width),
+                static_cast<float>(window_height), io.MousePos.x, io.MousePos.y
+            );
+            pointer_handled_by_object_drag = true;
+            dragging                       = false;
+        }
+    }
+
+    if (!pointer_handled_by_object_drag && !io.WantCaptureMouse) {
         // io.WantCaptureMouse is false if the cursor is not hovering on any Dear ImGui widget.
         // Dragging with the left button and the alt key is equal as dragging
         // with the middle button.
-        // bool is_middle_dragging = ImGui::IsMouseDragging(ImGuiMouseButton_Middle);
-        // bool is_alt_left_dragging =
-        //     ImGui::IsKeyDown(ImGuiKey_ModAlt) && ImGui::IsMouseDragging(ImGuiMouseButton_Left);
         bool is_dragging = ImGui::IsMouseDragging(ImGuiMouseButton_Left)
                         || ImGui::IsMouseDragging(ImGuiMouseButton_Middle);
         if (is_dragging) {
@@ -261,7 +322,20 @@ void Controller::render(PreviewRenderer& renderer)
         renderer.reset_trail_simulation();
         trail_lab_settings.restart_requested = false;
     }
-    renderer.update_trail_effects(*scene, mode, debug_options, trail_lab_settings, ImGui::GetIO().DeltaTime);
+    ImGuiIO& io = ImGui::GetIO();
+    MouseViewportInput mouse_input;
+    mouse_input.viewport_width  = static_cast<float>(window_width);
+    mouse_input.viewport_height = static_cast<float>(window_height);
+    mouse_input.mouse_x         = io.MousePos.x;
+    mouse_input.mouse_y         = io.MousePos.y;
+    const bool mouse_inside =
+        mouse_position_valid(io, mouse_input.viewport_width, mouse_input.viewport_height);
+    mouse_input.in_viewport = mode == WorkingMode::SIMULATE && mouse_inside &&
+                              !io.WantCaptureMouse && !io.AppFocusLost &&
+                              !object_drag_.active();
+    renderer.update_trail_effects(
+        *scene, mode, debug_options, trail_lab_settings, mouse_input, io.DeltaTime
+    );
     renderer.render(*scene, mode, debug_options);
 }
 
@@ -543,6 +617,7 @@ void Controller::on_translating(bool initial)
 
 void Controller::return_to_safe_state()
 {
+    object_drag_.cancel();
     unselect();
     mode = WorkingMode::LAYOUT;
     on_framebuffer_resized(window_width, window_height);

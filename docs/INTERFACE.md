@@ -297,6 +297,15 @@ trail_renderer.shutdown();
 - `TrailSourceType`（MotionEmitter / SceneObject）、`ObjectTrailSourceConfig`、`ObjectTrailSample` 与 `ObjectTrailSource` 属于 C 侧数据源适配层，由 `PreviewRenderer` 集成；GUI 位于 Trail Lab 的 **Trail Source** 区域。
 - 数据源切换或 Target Object 改变时由集成层清空旧拖尾并复位状态；目标被删除或场景重置后 ID 失效，安全停止发射。
 
+## 五（续二）、鼠标交互与 Mouse Cursor 数据源（C 扩展，第二阶段）
+
+- `TrailSourceType` 增加 `MouseCursor`（第三项）；`ObjectTrailSourceConfig` 增加 `mouse_drag`（默认 `false`）；`TrailLabSettings` 增加独立的 `MouseCursorConfig mouse_cursor`（默认 `enabled = true`、`motion_epsilon = 1e-4`），`select_preset` 不重置 Source Type / Object / Mouse Cursor 配置。
+- 新增 `src/trail/source/viewport_math.hpp/.cpp`：`camera_basis`（与 `Camera::view()` 同基）、`make_viewport_ray`（视口像素 → 世界射线）、`intersect_ray_plane`、`intersect_ray_object`（经 `Object::model()` 的三角面求交）、`mouse_to_camera_plane`（经过 `camera.target`、法线为相机前向的参考平面）；不依赖 OpenGL/ImGui。
+- 新增 `src/trail/source/object_drag_controller.hpp/.cpp`：`ObjectDragController::begin/update/cancel`，按 ID 解析目标物体（不长期保存指针）、保持初始拾取点到物体中心的偏移、拖动平面平行于相机视平面、拖拽期间清零 `velocity`/`force`。
+- 新增 `src/trail/source/mouse_trail_source.hpp/.cpp`：`MouseCursorConfig`、`MouseViewportInput`（视口尺寸、鼠标像素、`in_viewport`）、`MouseTrailSample` 与 `MouseTrailSource`（`observe`、`sample`、`build_context`、`consume_restart`、`query_position`、`screen_to_world`）；输出仍装配未改动的 `TrailUpdateContext`。
+- `PreviewRenderer::update_trail_effects` 增加 `const MouseViewportInput&` 参数：Mouse Cursor 模式下拖尾时钟独立推进、交互源按 0.10 世界单位最多 8 段插值补采样、重入/相机变化时清空 Ribbon；`Controller::process_input()` 在 ImGui 之后接管 Scene Object + Mouse Drag 的左键拖拽并屏蔽相机冲突；`Controller::render()` 构造 `MouseViewportInput`。
+- `TrailUpdateContext`、A/B 模块、`TrailRenderer`、Shader 与纹理均未改动。
+
 ## 六、接口变更规则
 
 1. `src/trail/common/` 的任何改动 = 公共接口变更，**必须先与三方沟通**。

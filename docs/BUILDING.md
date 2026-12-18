@@ -22,7 +22,7 @@ cmake --build build --config Release --target dandelion --parallel 4
 cmake -S test -B build-test -DCMAKE_CXX_FLAGS="/DWIN32 /D_WINDOWS /EHsc" -DCMAKE_BUILD_TYPE=Release
 cmake --build build-test --config Release --target test --parallel 4
 Push-Location build-test
-.\Release\test.exe '[trail],[ribbon],[trail-integration],[trail-clock],[trail-lab],[trail-modes],[trail-source]'
+.\Release\test.exe '[trail],[ribbon],[trail-integration],[trail-clock],[trail-lab],[trail-modes],[trail-source],[mouse-input]'
 .\Release\test.exe
 Pop-Location
 ```
@@ -40,5 +40,7 @@ Pop-Location
 2026-12-18 晚完成 Hybrid Trail（星尘能量拖尾）与 Digital Dissolve (3D Cube) 视觉优化后，在当前 `feature/trail-final` worktree 重新完成 Release 主程序与测试目标构建；Trail 专项 **31 例、2484 条断言通过**。新增断言核对 Hybrid 条带宽度大于星尘尺寸、星尘尺寸范围与圆点/星星比例、Stardust Blend 默认值以及 Cube Enhanced 材质默认开启等 C 侧预设配置。实际启动最新版 GUI，使用相同相机与相同等待时长（约 2.2 秒模拟时刻）分别截取 Hybrid 与 Cube 的优化前后画面；检查了 Hybrid 的 Ribbon Only / Particle Only / Combined 切换、Cube 的暂停旋转与 Basic/Enhanced 同帧对照、两者的拖尾生成/运动/扩散/自然消散，以及 Energy、Fire、Smoke、Star & Glow 四套预设的回归外观。对照截图见 `docs/images/trail_stardust_digital/` 与 [演示指南](TRAIL_SHOWCASE_GUIDE.md)。此轮同样未重新导出干净副本，也未重跑缺少官方样本的全量测试。
 
 2026-12-18 Trail Source 第一阶段（ObjectTrailSource + Trail Lab Trail Source GUI）完成后，重新构建 Release 主程序与测试目标；在临时 Cube/Cow 测试模型上实际启动 GUI 验证：Cube 绑定 Energy 拖尾并沿 Velocity 运动、模型旋转后局部 Attach Offset 发射点随 `object.model()` 旋转、Cube→Cow 目标切换清空旧拖尾、物体停止运动后不再生成新点并自然淡出、Enable Trail 关闭停发，以及切回 Motion Emitter 后抛物线拖尾与 Ribbon Only / Particle Only / Combined 三种显示模式。Trail 专项 **38 例、2874 条断言通过**（新增 `[trail-source]` 6 例、382 条断言）。此轮为补齐 GUI 物体运动所需，按原接口实现了 `Scene::simulation_update()` / `Object::update()` / 四个求解器的最小固定步运动学（不含碰撞）；未重新导出干净副本，也未重跑缺少官方样本的全量测试。说明见 `docs/TRAIL_SOURCE_GUIDE.md`。
+
+2026-12-18 Trail Source 第二阶段（Mouse Drag 与 Mouse Cursor）在 `ea94a3b` 上完成后，重新构建 Release 主程序与测试目标并运行测试：新增 `[mouse-input]` **6 例、668 条断言通过**；Trail 专项（含 `[mouse-input]`）**44 例、3553 条断言通过**；`[basic]` 2 例、15 条断言通过；全量仍为 3 个缺少 `../input/` 官方样本的既有失败。实机 GUI（本阶段 Release 构建）验证了 Cube Mouse Drag + Energy 拖尾与松手淡出、Cow Mouse Drag + Hybrid Trail 预设与松手淡出、预设切换保留数据源配置、Mouse Cursor 直线与圆形轨迹及发射球隐藏。21:40 起本机 Intel Arc 驱动持续 GPU 挂起（事件日志 `LKD_0x141_Tdr:6_IMAGE_igdkmdn64.sys_MTL_KMD_RINGHANG`），之后任意 OpenGL 窗口（含改动前 `cabce07` 旧版）均只能显示残缺画面，故 Mouse Cursor 不规则轨迹/三种显示模式实机截图、离开重入/GUI 悬停/切源实机截图及本阶段六套预设逐套实机回归未能在本会话完成，逻辑由单元测试与数据源切换重置路径覆盖；待重启恢复显卡驱动后补跑。详见 `docs/TRAIL_SOURCE_GUIDE.md` 第五节。
 
 仅验证 Windows/MSVC 工具链。星星和圆点 PNG 的原始素材授权信息尚待提供者补充；公开发布前需核实。Cube 渲染使用程序化标准立方体，不依赖 `cube.obj`。

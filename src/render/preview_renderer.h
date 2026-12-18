@@ -18,6 +18,7 @@
 #include "../trail/particle/particle_trail.hpp"
 #include "../trail/ribbon/ribbon_trail.hpp"
 #include "../trail/source/object_trail_source.hpp"
+#include "../trail/source/mouse_trail_source.hpp"
 
 /*!
  * \file render/preview_renderer.h
@@ -62,7 +63,8 @@ public:
     /*! \~chinese 将拖尾的模拟时间归零，对应模拟 Reset。 */
     void reset_trail_simulation();
     void update_trail_effects(Scene& scene, WorkingMode mode, const DebugOptions& options,
-                              const TrailLabSettings& lab, double frame_dt);
+                              const TrailLabSettings& lab, const MouseViewportInput& mouse_input,
+                              double frame_dt);
     void apply_trail_lab_settings(const TrailLabSettings& lab);
 
 private:
@@ -98,6 +100,9 @@ private:
     std::unique_ptr<GL::DrawableMesh> trail_emitter_mesh_;
     MotionEmitter trail_motion_;
     ObjectTrailSource object_source_;
+    MouseTrailSource mouse_source_;
+    bool has_emitter_sample_position_ = false;
+    Eigen::Vector3f last_emitter_sample_position_ = Eigen::Vector3f::Zero();
     TrailSourceType active_source_type_ = TrailSourceType::MotionEmitter;
     std::size_t active_source_object_id_ = kInvalidObjectId;
     ParticleTrail trail_particles_;

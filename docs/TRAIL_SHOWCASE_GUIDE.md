@@ -12,7 +12,7 @@
 
 Render 页的 Trail Effects 与 Simulate 页使用同一份显示和渲染状态。演示时留在 Simulate 页即可。
 
-**Trail Source** 位于 Showcase Presets 下方：默认 `Motion Emitter`（上表六套预设与 Motion Settings 保持不变）；切换为 `Scene Object` 后可从当前场景选择任意导入物体作为发射源，并调整局部 Attach Offset 与 Enable Trail。步骤与验收见 [Trail Source 指南](TRAIL_SOURCE_GUIDE.md)。
+**Trail Source** 位于 Showcase Presets 下方：默认 `Motion Emitter`（上表六套预设与 Motion Settings 保持不变）；切换为 `Scene Object` 后可绑定任意导入物体作为发射源，调整局部 Attach Offset 与 Enable Trail，勾选 **Mouse Drag** 后可在三维视口内左键直接拖动目标物体（松手停止、拖尾自然淡出）；切换为 `Mouse Cursor` 后移动鼠标即可在视口中绘制拖尾（静止/悬停 GUI/离开视口停发，重入不连线，发射球隐藏）。数据源与 Mouse Drag / Mouse Cursor 配置独立于预设，切换预设不会覆盖。步骤与验收见 [Trail Source 指南](TRAIL_SOURCE_GUIDE.md)。
 
 ## 六套预设
 

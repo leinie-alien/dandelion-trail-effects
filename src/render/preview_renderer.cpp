@@ -1,5 +1,6 @@
 #include "preview_renderer.h"
 
+#include <algorithm>
 #include <cstring>
 #include <array>
 #include <cmath>
@@ -26,6 +27,11 @@ using std::unordered_set;
 using std::vector;
 
 namespace {
+
+// 交互式数据源（Scene Object 拖拽 / Mouse Cursor）在两个固定步之间移动很远时，
+// 将发射点线段切分为多个子步补采样，避免快速移动导致粒子聚成一团或条带粗糙。
+constexpr float kInteractiveMaxSegment      = 0.10f;
+constexpr int   kInteractiveMaxSubdivisions = 8;
 
 void create_trail_emitter_mesh(GL::DrawableMesh& mesh)
 {
@@ -269,7 +275,9 @@ void PreviewRenderer::render_trail_effects(Scene& scene, WorkingMode mode, const
     const Eigen::Matrix4f view = scene.main_camera.view();
     const Eigen::Matrix4f view_projection = scene.main_camera.projection() * view;
     Eigen::Vector3f emitter_position = trail_motion_.current_position();
-    bool emitter_visible = debug_options.trail_show_emitter && trail_emitter_mesh_;
+    // Mouse Cursor 数据源默认隐藏演示发射球；Scene Object 显示在局部偏移的世界位置。
+    bool emitter_visible = debug_options.trail_show_emitter && trail_emitter_mesh_ &&
+                           active_source_type_ != TrailSourceType::MouseCursor;
     if (emitter_visible && active_source_type_ == TrailSourceType::SceneObject) {
         // 物体数据源：发射球显示在局部偏移经模型变换后的世界位置；目标失效时隐藏。
         Eigen::Vector3f queried_position;
@@ -363,7 +371,9 @@ void PreviewRenderer::render_trail_effects(Scene& scene, WorkingMode mode, const
 
 void PreviewRenderer::update_trail_effects(Scene& scene, WorkingMode mode,
                                            const DebugOptions& options,
-                                           const TrailLabSettings& lab, double frame_dt)
+                                           const TrailLabSettings& lab,
+                                           const MouseViewportInput& mouse_input,
+                                           double frame_dt)
 {
     if (mode != WorkingMode::SIMULATE) return;
 
@@ -379,48 +389,132 @@ void PreviewRenderer::update_trail_effects(Scene& scene, WorkingMode mode,
         reset_trail_simulation();
     }
     object_source_.set_config(lab.object_source);
+    mouse_source_.set_config(lab.mouse_cursor);
 
     const bool using_motion_emitter = active_source_type_ == TrailSourceType::MotionEmitter;
+    const bool using_object_source  = active_source_type_ == TrailSourceType::SceneObject;
+    const bool using_mouse_cursor   = active_source_type_ == TrailSourceType::MouseCursor;
+
+    if (using_mouse_cursor) {
+        // 每渲染帧更新光标有效性/相机变化/离开视口状态，即使本帧没有固定子步。
+        mouse_source_.observe(scene.main_camera, mouse_input);
+    }
     if (using_motion_emitter) {
         trail_motion_.set_emitting(options.trail_emitting);
     }
     if (!using_motion_emitter || !lab.auto_replay) trail_cycle_elapsed_ = 0.0;
 
-    const int substeps = trail_clock_.advance(frame_dt, scene.check_during_simulation(), [this, &scene, &lab, &options, using_motion_emitter](float step) {
-        TrailUpdateContext context;
-        if (using_motion_emitter) {
-            context = trail_motion_.build_context(step, scene.main_camera.position);
-        } else {
-            context = object_source_.build_context(step, scene, scene.main_camera.position);
-            if (!options.trail_emitting) context.emitting = false;
-        }
-        // 同一固定步长和当前生效的数据源，只推进当前粒子模式。
-        update_selected_particle(active_particle_type_, context, trail_particles_, trail_star_circle_, trail_cube_);
-        trail_ribbon_.update(context);
-        if (using_motion_emitter && lab.auto_replay) {
-            trail_cycle_elapsed_ += step;
-            if (trail_cycle_elapsed_ + 1e-9 >= lab.cycle_duration) {
-                trail_motion_.reset();
-                clear_particle_modes(trail_particles_, trail_star_circle_, trail_cube_);
-                trail_ribbon_.clear();
-                trail_cycle_elapsed_ = 0.0;
-                // advance() 在回调返回后才累加本次步长，所以下一时刻是新循环的起点。
-                trail_shader_epoch_ = trail_clock_.simulation_time() + TrailFixedStepClock::fixed_dt;
+    // MotionEmitter / Scene Object 使用场景模拟时钟；Mouse Cursor 无场景物体，
+    // 在 Simulate 页始终推进拖尾时钟（静止时由数据源停止发射，旧拖尾继续淡出）。
+    const bool clock_running = scene.check_during_simulation() || using_mouse_cursor;
+    const int  substeps      = trail_clock_.advance(
+        frame_dt, clock_running,
+        [this, &scene, &lab, &options, &mouse_input, using_motion_emitter,
+         using_object_source, using_mouse_cursor](float step) {
+            if (using_motion_emitter) {
+                const TrailUpdateContext context =
+                    trail_motion_.build_context(step, scene.main_camera.position);
+                // 同一运动源和固定步长，只推进当前粒子模式。
+                update_selected_particle(active_particle_type_, context, trail_particles_,
+                                         trail_star_circle_, trail_cube_);
+                trail_ribbon_.update(context);
+                if (lab.auto_replay) {
+                    trail_cycle_elapsed_ += step;
+                    if (trail_cycle_elapsed_ + 1e-9 >= lab.cycle_duration) {
+                        trail_motion_.reset();
+                        clear_particle_modes(trail_particles_, trail_star_circle_, trail_cube_);
+                        trail_ribbon_.clear();
+                        trail_cycle_elapsed_ = 0.0;
+                        // advance() 在回调返回后才累加本次步长，所以下一时刻是新循环的起点。
+                        trail_shader_epoch_ =
+                            trail_clock_.simulation_time() + TrailFixedStepClock::fixed_dt;
+                    }
+                }
+                return;
             }
-        }
-    });
+
+            TrailUpdateContext context;
+            bool               restart = false;
+            if (using_object_source) {
+                context = object_source_.build_context(step, scene, scene.main_camera.position);
+            } else {
+                context = mouse_source_.build_context(step, scene.main_camera, mouse_input);
+                restart = mouse_source_.consume_restart();
+            }
+            if (!options.trail_emitting) context.emitting = false;
+
+            const bool sample_valid =
+                using_object_source ? object_source_.target_valid()
+                                    : (using_mouse_cursor && mouse_source_.position_valid());
+            if (restart && sample_valid) {
+                // 鼠标重入视口/相机变化后断开 Ribbon 历史，避免跨越画面的异常长条带；
+                // 已有粒子继续按各自生命周期淡出。
+                trail_ribbon_.clear();
+                has_emitter_sample_position_ = false;
+            }
+            if (!sample_valid) {
+                TrailUpdateContext inactive = context;
+                inactive.emitting = false;
+                update_selected_particle(active_particle_type_, inactive, trail_particles_,
+                                         trail_star_circle_, trail_cube_);
+                trail_ribbon_.update(inactive);
+                has_emitter_sample_position_ = false;
+                return;
+            }
+
+            if (context.emitting && has_emitter_sample_position_) {
+                const Eigen::Vector3f delta =
+                    context.emitter_position - last_emitter_sample_position_;
+                const float distance = delta.norm();
+                int         subdivisions = 1;
+                if (std::isfinite(distance) && distance > 0.0f) {
+                    const int needed =
+                        static_cast<int>(std::ceil(distance / kInteractiveMaxSegment));
+                    subdivisions = std::clamp(needed, 1, kInteractiveMaxSubdivisions);
+                }
+                if (subdivisions > 1) {
+                    for (int i = 1; i <= subdivisions; ++i) {
+                        TrailUpdateContext sub = context;
+                        const float t =
+                            static_cast<float>(i) / static_cast<float>(subdivisions);
+                        sub.emitter_position = last_emitter_sample_position_ + delta * t;
+                        sub.dt = step / static_cast<float>(subdivisions);
+                        update_selected_particle(active_particle_type_, sub, trail_particles_,
+                                                 trail_star_circle_, trail_cube_);
+                        trail_ribbon_.update(sub);
+                    }
+                } else {
+                    update_selected_particle(active_particle_type_, context, trail_particles_,
+                                             trail_star_circle_, trail_cube_);
+                    trail_ribbon_.update(context);
+                }
+            } else {
+                update_selected_particle(active_particle_type_, context, trail_particles_,
+                                         trail_star_circle_, trail_cube_);
+                trail_ribbon_.update(context);
+            }
+            last_emitter_sample_position_ = context.emitter_position;
+            has_emitter_sample_position_  = true;
+        });
+
     if (substeps == 0) {
         // 暂停或不足一个固定步长时只刷新 camera-facing 网格，不推进任何模拟状态。
         TrailUpdateContext camera_context;
         camera_context.dt = 0.0f;
         if (using_motion_emitter) {
             camera_context.emitter_position = trail_motion_.current_position();
-        } else {
+        } else if (using_object_source) {
             Eigen::Vector3f queried_position;
             camera_context.emitter_position =
                 object_source_.query_emitter_position(scene, queried_position)
                     ? queried_position
                     : object_source_.current_position();
+        } else {
+            Eigen::Vector3f queried_position;
+            camera_context.emitter_position =
+                mouse_source_.query_position(scene.main_camera, mouse_input, queried_position)
+                    ? queried_position
+                    : mouse_source_.current_position();
         }
         camera_context.camera_position = scene.main_camera.position;
         camera_context.emitting = false;
@@ -432,6 +526,9 @@ void PreviewRenderer::reset_trail_simulation()
 {
     trail_motion_.reset();
     object_source_.clear_state();
+    mouse_source_.clear_state();
+    has_emitter_sample_position_ = false;
+    last_emitter_sample_position_.setZero();
     clear_particle_modes(trail_particles_, trail_star_circle_, trail_cube_);
     trail_ribbon_.clear();
     trail_clock_.reset();
@@ -443,6 +540,7 @@ void PreviewRenderer::apply_trail_lab_settings(const TrailLabSettings& lab)
 {
     trail_motion_.set_config(lab.motion);
     object_source_.set_config(lab.object_source);
+    mouse_source_.set_config(lab.mouse_cursor);
     trail_ribbon_.set_config(lab.ribbon);
     trail_particles_.set_config(lab.particles);
     trail_star_circle_.set_config(lab.star_circle);

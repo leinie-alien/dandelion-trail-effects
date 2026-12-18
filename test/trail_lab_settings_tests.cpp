@@ -97,15 +97,36 @@ TEST_CASE("Trail source defaults to MotionEmitter and is independent of visual p
     CHECK(lab.object_source.target_object_id == kInvalidObjectId);
     CHECK(lab.object_source.local_offset.isApprox(Eigen::Vector3f::Zero()));
     CHECK(lab.object_source.enabled);
+    CHECK_FALSE(lab.object_source.mouse_drag);
+    CHECK(lab.mouse_cursor.enabled);
 
-    lab.source_type                  = TrailSourceType::SceneObject;
+    lab.source_type                    = TrailSourceType::SceneObject;
     lab.object_source.target_object_id = 42;
-    lab.object_source.local_offset   = Eigen::Vector3f(0.0f, 0.0f, -2.0f);
-    lab.object_source.enabled        = false;
+    lab.object_source.local_offset     = Eigen::Vector3f(0.0f, 0.0f, -2.0f);
+    lab.object_source.enabled          = false;
+    lab.object_source.mouse_drag       = true;
+    lab.mouse_cursor.enabled           = false;
 
     lab.select_preset(TrailLabPreset::EnergyTrail, visual);
     CHECK(lab.source_type == TrailSourceType::SceneObject);
     CHECK(lab.object_source.target_object_id == 42);
     CHECK(lab.object_source.local_offset.isApprox(Eigen::Vector3f(0.0f, 0.0f, -2.0f)));
     CHECK_FALSE(lab.object_source.enabled);
+    CHECK(lab.object_source.mouse_drag);
+    CHECK_FALSE(lab.mouse_cursor.enabled);
+
+    lab.source_type = TrailSourceType::MouseCursor;
+    lab.select_preset(TrailLabPreset::HybridTrail, visual);
+    CHECK(lab.source_type == TrailSourceType::MouseCursor);
+    CHECK_FALSE(lab.mouse_cursor.enabled);
+
+    // Mouse Cursor 模式可独立切换显示模式与渲染预设，不覆盖鼠标数据源配置。
+    visual.trail_display = TrailDisplayMode::RibbonOnly;
+    CHECK(lab.source_type == TrailSourceType::MouseCursor);
+    CHECK_FALSE(lab.mouse_cursor.enabled);
+    visual.trail_display = TrailDisplayMode::ParticleOnly;
+    CHECK(lab.source_type == TrailSourceType::MouseCursor);
+    visual.trail_display = TrailDisplayMode::Combined;
+    CHECK(lab.source_type == TrailSourceType::MouseCursor);
+    CHECK_FALSE(lab.mouse_cursor.enabled);
 }

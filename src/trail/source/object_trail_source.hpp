@@ -28,7 +28,9 @@ enum class TrailSourceType
     /*! \~chinese 原有 MotionEmitter：由预设运动轨迹驱动。 */
     MotionEmitter,
     /*! \~chinese 任意场景物体：由物体世界变换驱动。 */
-    SceneObject
+    SceneObject,
+    /*! \~chinese 视口鼠标：由鼠标像素反投影到相机参考平面驱动。 */
+    MouseCursor
 };
 
 /*! \~chinese 无效的目标物体 ID 哨兵（Object::id 从 0 开始单调递增，不会被复用）。 */
@@ -48,6 +50,9 @@ struct ObjectTrailSourceConfig
 
     /*! \~chinese 判定运动的最小位移阈值（世界单位/固定步），用于抑制静止时的重复发射。 */
     float motion_epsilon = 1e-4f;
+
+    /*! \~chinese Scene Object 模式下允许在三维视口中按住左键拖动目标物体。 */
+    bool mouse_drag = false;
 };
 
 /*! \~chinese 一帧的物体采样结果（供集成层和测试检查发射点、速度与方向）。 */

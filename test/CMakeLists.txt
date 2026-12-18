@@ -69,6 +69,9 @@ set(DANDELION_TRAIL_SOURCES
     ../src/trail/particle/cube_particle_trail.cpp
     ../src/trail/motion/motion_emitter.cpp
     ../src/trail/source/object_trail_source.cpp
+    ../src/trail/source/mouse_trail_source.cpp
+    ../src/trail/source/viewport_math.cpp
+    ../src/trail/source/object_drag_controller.cpp
     ../src/trail/ribbon/ribbon_trail.cpp
 )
 set(TEST_SOURCES
@@ -83,6 +86,7 @@ set(TEST_SOURCES
     trail_lab_settings_tests.cpp
     trail_particle_modes_tests.cpp
     object_trail_source_tests.cpp
+    mouse_interaction_tests.cpp
 )
 
 set(SOURCES

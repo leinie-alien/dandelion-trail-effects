@@ -649,10 +649,10 @@ void Toolbar::render_trail_display_settings()
 
 void Toolbar::render_trail_source_settings(Scene& scene)
 {
-    static const char* source_names[] = {"Motion Emitter", "Scene Object"};
+    static const char* source_names[] = {"Motion Emitter", "Scene Object", "Mouse Cursor"};
     const int          source_index   = static_cast<int>(trail_lab.source_type);
     if (ImGui::BeginCombo("Source Type", source_names[source_index])) {
-        for (int i = 0; i < 2; ++i) {
+        for (int i = 0; i < 3; ++i) {
             const bool selected = i == source_index;
             if (ImGui::Selectable(source_names[i], selected)) {
                 trail_lab.source_type = static_cast<TrailSourceType>(i);
@@ -662,6 +662,12 @@ void Toolbar::render_trail_source_settings(Scene& scene)
         ImGui::EndCombo();
     }
 
+    if (trail_lab.source_type == TrailSourceType::MouseCursor) {
+        ImGui::Checkbox("Enable Trail", &trail_lab.mouse_cursor.enabled);
+        ImGui::TextDisabled("Move the cursor inside the 3D viewport to draw a trail.");
+        ImGui::TextDisabled("Stops on GUI hover, outside viewport, or when stationary.");
+        return;
+    }
     if (trail_lab.source_type != TrailSourceType::SceneObject) {
         ImGui::TextDisabled("Trail follows the Motion Settings trajectory below.");
         return;
@@ -708,8 +714,10 @@ void Toolbar::render_trail_source_settings(Scene& scene)
     ImGui::DragFloat3("Attach Offset (Local)", trail_lab.object_source.local_offset.data(), 0.02f,
                       -20.0f, 20.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
     ImGui::Checkbox("Enable Trail", &trail_lab.object_source.enabled);
+    ImGui::Checkbox("Mouse Drag", &trail_lab.object_source.mouse_drag);
     ImGui::TextDisabled("Local X / Y / Z is transformed by object.model().");
     ImGui::TextDisabled("Stops emitting when the object is stationary.");
+    ImGui::TextDisabled("Mouse Drag: left-drag target in viewport (Alt/Ctrl/Middle keep camera).");
 }
 
 void Toolbar::render_trail_rendering_settings()

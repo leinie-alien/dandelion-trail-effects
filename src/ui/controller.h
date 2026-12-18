@@ -15,6 +15,7 @@
 #include "../scene/selection_helper.h"
 #include "../scene/scene.h"
 #include "../render/preview_renderer.h"
+#include "../trail/source/object_drag_controller.hpp"
 
 /*!
  * \ingroup ui
@@ -218,6 +219,8 @@ private:
     TrailLabSettings trail_lab_settings;
     /*! \~chinese 工具栏 Reset 后待处理的一次性拖尾重置请求。 */
     bool trail_reset_requested_ = false;
+    /*! \~chinese 视口中鼠标左键拖动 Target Object 的交互控制器。 */
+    ObjectDragController object_drag_;
     /*! \~chinese 菜单栏。 */
     std::unique_ptr<UI::Menubar> menubar;
     /*! \~chinese 工具栏。 */
