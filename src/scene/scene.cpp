@@ -45,11 +45,12 @@ Scene::Scene() :
     camera(initial_camera_pos, initial_camera_target), during_animation(false)
 {
     constexpr float  far_distance = 1e3;
-    // 地面网格限定在原点附近的有限范围：避免低俯仰展示相机下远处 1000 条线在
-    // 地平线压缩成实心色带；默认 Layout / Model / Render 相机可见地面仍在范围内。
-    constexpr float  grid_extent  = 14.0f;
-    constexpr size_t n_baselines  = 14;
+    constexpr size_t n_baselines  = 1'000;
     constexpr float  baseline_gap = 1.0f;
+    // Simulate Workspace 使用有限范围网格，避免低俯仰展示相机下远处 1000 条线在
+    // 地平线压缩成色带；普通 Layout / Model / Render 仍使用原有完整范围地板网格。
+    constexpr float  workspace_grid_extent    = 14.0f;
+    constexpr size_t workspace_grid_baselines = 14;
 
     logger = get_logger("Scene");
 
@@ -58,7 +59,6 @@ Scene::Scene() :
     x_axis.add_line({0.0f, 0.0f, 0.0f}, {far_distance, 0.0f, 0.0f});
     x_axis.color    = Vector3f(RGB_COLOR(226, 53, 79));
     x_axis.modified = true;
-    ground_grid.add_line({0.0f, 0.0f, 0.0f}, {-grid_extent, 0.0f, 0.0f});
     y_axis.name = "y Axis";
     y_axis.add_line({0.0f, 0.0f, 0.0f}, {0.0f, far_distance, 0.0f});
     y_axis.color    = Vector3f(RGB_COLOR(131, 204, 6));
@@ -66,27 +66,36 @@ Scene::Scene() :
     z_axis.name     = "z Axis";
     z_axis.add_line({0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, far_distance});
     z_axis.color = Vector3f(RGB_COLOR(43, 134, 232));
-    ground_grid.add_line({0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, -grid_extent});
     z_axis.modified = true;
 
-    ground_grid.name = "Ground";
-    // Here we start from 1 to skip the baselines overlapped with axes.
-    for (size_t i = 1; i < n_baselines; ++i) {
-        ground_grid.add_line(
-            {-grid_extent, 0.0f, -baseline_gap * i}, {grid_extent, 0.0f, -baseline_gap * i}
-        );
-        ground_grid.add_line(
-            {-grid_extent, 0.0f, baseline_gap * i}, {grid_extent, 0.0f, baseline_gap * i}
-        );
-        ground_grid.add_line(
-            {-baseline_gap * i, 0.0f, -grid_extent}, {-baseline_gap * i, 0.0f, grid_extent}
-        );
-        ground_grid.add_line(
-            {baseline_gap * i, 0.0f, -grid_extent}, {baseline_gap * i, 0.0f, grid_extent}
-        );
-    }
-    ground_grid.color    = Vector3f(RGB_COLOR(68, 68, 68));
-    ground_grid.modified = true;
+    // 复用同一套地面网格生成逻辑构建完整网格与 Workspace 有限网格。
+    auto build_ground_grid = [&](LineSet& grid, const char* name, float extent,
+                                 size_t baselines) -> void {
+        grid.add_line({0.0f, 0.0f, 0.0f}, {-extent, 0.0f, 0.0f});
+        grid.add_line({0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, -extent});
+        // Here we start from 1 to skip the baselines overlapped with axes.
+        for (size_t i = 1; i < baselines; ++i) {
+            grid.add_line(
+                {-extent, 0.0f, -baseline_gap * i}, {extent, 0.0f, -baseline_gap * i}
+            );
+            grid.add_line(
+                {-extent, 0.0f, baseline_gap * i}, {extent, 0.0f, baseline_gap * i}
+            );
+            grid.add_line(
+                {-baseline_gap * i, 0.0f, -extent}, {-baseline_gap * i, 0.0f, extent}
+            );
+            grid.add_line(
+                {baseline_gap * i, 0.0f, -extent}, {baseline_gap * i, 0.0f, extent}
+            );
+        }
+        grid.name     = name;
+        grid.color    = Vector3f(RGB_COLOR(68, 68, 68));
+        grid.modified = true;
+    };
+    build_ground_grid(ground_grid, "Ground", far_distance, n_baselines);
+    build_ground_grid(
+        workspace_grid, "Workspace Grid", workspace_grid_extent, workspace_grid_baselines
+    );
 
     highlighted_element.name      = "Highlighted Element";
     highlighted_element.modified  = true;

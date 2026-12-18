@@ -163,7 +163,11 @@ void PreviewRenderer::render(Scene& scene, WorkingMode mode, const DebugOptions&
     primitive_shader->use();
     primitive_shader->set_uniform("view_projection", view_projection);
     primitive_shader->set_uniform("color", highlight_wireframe_color);
-    unordered_set<const LineSet*> filtered_linesets = {&scene.camera_wireframe};
+    // workspace_grid 仅在 Simulate Workspace 且开启 Grid 时替代完整 ground_grid 绘制；
+    // Layout / Model / Render 始终沿用原有 ±1000 完整地面网格。
+    unordered_set<const LineSet*> filtered_linesets = {
+        &scene.camera_wireframe, &scene.workspace_grid
+    };
     if (mode == WorkingMode::SIMULATE) {
         // Trail Lab 视口模式：Showcase 隐藏地面网格与世界坐标轴；Workspace 可分别开关。
         if (debug_options.trail_viewport_showcase) {
@@ -172,7 +176,8 @@ void PreviewRenderer::render(Scene& scene, WorkingMode mode, const DebugOptions&
             filtered_linesets.insert(&scene.z_axis);
             filtered_linesets.insert(&scene.ground_grid);
         } else {
-            if (!debug_options.trail_show_grid) filtered_linesets.insert(&scene.ground_grid);
+            filtered_linesets.insert(&scene.ground_grid);
+            if (debug_options.trail_show_grid) filtered_linesets.erase(&scene.workspace_grid);
             if (!debug_options.trail_show_axes) {
                 filtered_linesets.insert(&scene.x_axis);
                 filtered_linesets.insert(&scene.y_axis);
@@ -207,22 +212,30 @@ void PreviewRenderer::render(Scene& scene, WorkingMode mode, const DebugOptions&
     // Workspace 视口使用低饱和辅助线配色；其他页面保持原有辅助元素外观。
     auto effective_line_color = [&scene, mode](const LineSet* lineset) -> Eigen::Vector3f {
         if (mode == WorkingMode::SIMULATE) {
-            if (lineset == &scene.ground_grid) return Eigen::Vector3f(RGB_COLOR(48, 56, 64));
+            if (lineset == &scene.ground_grid || lineset == &scene.workspace_grid)
+                return Eigen::Vector3f(RGB_COLOR(39, 46, 54));
             if (lineset == &scene.x_axis) return Eigen::Vector3f(RGB_COLOR(178, 74, 88));
             if (lineset == &scene.y_axis) return Eigen::Vector3f(RGB_COLOR(120, 158, 92));
             if (lineset == &scene.z_axis) return Eigen::Vector3f(RGB_COLOR(92, 134, 180));
         }
         return lineset->color;
     };
+    GLfloat default_line_width = 1.0f;
+    glGetFloatv(GL_LINE_WIDTH, &default_line_width);
     for (const auto& [lineset, drawable_lineset]: general_linesets) {
         if (filtered_linesets.contains(lineset))
             continue;
+        // Workspace 地面网格使用约 1 个物理像素的细线，避免抢占拖尾主体。
+        const bool thin_grid =
+            mode == WorkingMode::SIMULATE && lineset == &scene.workspace_grid;
+        if (thin_grid) glLineWidth(1.0f);
         primitive_shader->set_uniform("color", effective_line_color(lineset));
         drawable_lineset->VAO.bind();
         glDrawElements(
             GL_LINES, static_cast<GLsizei>(drawable_lineset->lines.data.size()), GL_UNSIGNED_INT,
             (void*)0
         );
+        if (thin_grid) glLineWidth(default_line_width);
     }
 
     const bool highlight_selected_object =
@@ -677,8 +690,8 @@ void PreviewRenderer::update_drawable_linesets(Scene& scene)
     unordered_set<const LineSet*> updated_general_linesets;
     // Pre-defined line sets
     vector<LineSet*> linesets = {
-        // Axes and the ground grid.
-        &scene.x_axis, &scene.y_axis, &scene.z_axis, &scene.ground_grid,
+        // Axes and the ground grids.
+        &scene.x_axis, &scene.y_axis, &scene.z_axis, &scene.ground_grid, &scene.workspace_grid,
         // Global indicators (depth test enabled).
         &scene.picking_ray, &scene.camera_wireframe
     };

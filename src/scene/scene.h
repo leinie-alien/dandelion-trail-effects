@@ -178,8 +178,10 @@ public:
     std::unique_ptr<HalfedgeMesh> halfedge_mesh;
     /*! \~chinese 用于在物理模拟模式下显示速度向量。 */
     ArrowSet arrows;
-    /*! \~chinese 用于显示地面网格。 */
+    /*! \~chinese 用于显示地面网格（普通 Layout / Model / Render 页面的完整范围）。 */
     LineSet ground_grid;
+    /*! \~chinese Simulate 视口 Workspace 模式使用的有限范围地面网格。 */
+    LineSet workspace_grid;
     /*! \~chinese 用于显示 x 轴。 */
     LineSet x_axis;
     /*! \~chinese 用于显示 y 轴。 */

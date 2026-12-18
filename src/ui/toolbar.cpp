@@ -85,7 +85,6 @@ float g_prop_value_width = 180.0f;
 
 void draw_section_title(const char* title)
 {
-    ImGui::Spacing();
     const ImVec2 p      = ImGui::GetCursorScreenPos();
     const float  line_h = ImGui::GetTextLineHeight();
     ImDrawList*  dl     = ImGui::GetWindowDrawList();
@@ -95,9 +94,7 @@ void draw_section_title(const char* title)
     );
     ImGui::SetCursorPosX(ImGui::GetCursorPosX() + px(8.0f));
     ImGui::TextUnformatted(title);
-    ImGui::Spacing();
     ImGui::Separator();
-    ImGui::Spacing();
 }
 
 bool toggle_button(const char* id, const char* label, bool selected, const ImVec2& size,
@@ -1005,9 +1002,7 @@ float Toolbar::playback_footer_height() const
 {
     const ImGuiStyle& st     = ImGui::GetStyle();
     const float       row_h  = ImGui::GetFrameHeight();
-    float             height = st.WindowPadding.y * 2.0f + row_h * 2.0f + st.ItemSpacing.y;
-    if (trail_lab.source_type == TrailSourceType::MotionEmitter && trail_lab.auto_replay)
-        height += st.ItemSpacing.y + row_h;
+    const float       height = st.WindowPadding.y * 2.0f + row_h * 2.0f + st.ItemSpacing.y;
     return height + px(2.0f);
 }
 
@@ -1040,15 +1035,6 @@ void Toolbar::render_playback_footer(Scene& scene)
         ImGui::Checkbox("Auto Replay", &trail_lab.auto_replay);
         if (ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip))
             ImGui::SetTooltip("Automatically replay the Motion Emitter cycle.");
-    }
-    if (motion_source && trail_lab.auto_replay) {
-        if (begin_properties("##footer_cycle")) {
-            prop_slider_float(
-                "Cycle Duration", "Replay period of the Motion Emitter cycle.",
-                &trail_lab.cycle_duration, 0.1f, 30.0f, "%.2f s"
-            );
-            end_properties();
-        }
     }
 }
 
@@ -1390,6 +1376,12 @@ void Toolbar::render_advanced_section(Scene& scene)
                     "Gravity acceleration (world units/s^2). Affects Projectile mode only.",
                     trail_lab.motion.gravity.data(), 0.02f, -30.0f, 30.0f, "%.2f"
                 );
+                if (trail_lab.auto_replay) {
+                    (void)prop_slider_float(
+                        "Cycle Duration", "Replay period of the Motion Emitter cycle.",
+                        &trail_lab.cycle_duration, 0.1f, 30.0f, "%.2f s"
+                    );
+                }
                 end_properties();
             }
         }
