@@ -111,9 +111,13 @@ public:
      * \param renderer 预览渲染器实例。
      */
     void render(PreviewRenderer& renderer);
+    bool trail_viewport_active() const noexcept
+    {
+        return mode == WorkingMode::SIMULATE;
+    }
     bool use_trail_showcase_background() const noexcept
     {
-        return mode == WorkingMode::SIMULATE && debug_options.trail_hide_helpers;
+        return mode == WorkingMode::SIMULATE && debug_options.trail_viewport_showcase;
     }
     /*!
      * \~chinese

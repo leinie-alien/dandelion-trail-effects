@@ -126,7 +126,8 @@ void Menubar::render(Scene& scene)
         }
         menubar_height = ImGui::GetWindowHeight();
         ImGui::TextColored(
-            ImVec4(1.0f, 1.0f, 0.0f, 1.0f), "FPS: %d", (int)ImGui::GetIO().Framerate
+            ImVec4(0.573f, 0.620f, 0.675f, 0.82f), "FPS: %d",
+            (int)ImGui::GetIO().Framerate
         );
         ImGui::EndMainMenuBar();
     }

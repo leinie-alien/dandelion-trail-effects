@@ -146,7 +146,11 @@ struct DebugOptions
     bool trail_show_ribbon = true;
     bool trail_show_particles = true;
     bool trail_show_emitter = true;
-    bool trail_hide_helpers = false;
+    /*! \~chinese Simulate 视口模式：false = Workspace，true = Showcase。独立于展示预设。 */
+    bool trail_viewport_showcase = false;
+    /*! \~chinese Workspace 视口中分别控制地面网格与坐标轴显示。 */
+    bool trail_show_grid = true;
+    bool trail_show_axes = true;
     bool trail_emitting = true;
     /*! \~chinese 拖尾渲染参数，由 Simulate 页实时编辑。 */
     TrailRenderingParameters trail_rendering;

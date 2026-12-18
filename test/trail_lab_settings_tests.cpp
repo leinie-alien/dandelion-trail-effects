@@ -35,13 +35,22 @@ TEST_CASE("Showcase presets configure algorithm and visual state together", "[tr
 {
     TrailLabSettings lab;
     DebugOptions visual;
+    CHECK_FALSE(visual.trail_viewport_showcase);
+    CHECK(visual.trail_show_grid);
+    CHECK(visual.trail_show_axes);
+    // 视口模式（Workspace / Showcase 与 Grid / Axes 开关）独立于展示预设。
+    visual.trail_viewport_showcase = true;
+    visual.trail_show_grid = false;
+    visual.trail_show_axes = false;
     lab.select_preset(TrailLabPreset::FireTrail, visual);
     CHECK(lab.particle_type == TrailParticleType::Billboard);
     CHECK(visual.trail_visual_style == TrailVisualStyle::Fire);
     CHECK(visual.trail_display == TrailDisplayMode::Combined);
     CHECK(lab.particles.base_color.x() == Catch::Approx(1.0f));
     CHECK(lab.auto_replay);
-    CHECK(visual.trail_hide_helpers);
+    CHECK(visual.trail_viewport_showcase);
+    CHECK_FALSE(visual.trail_show_grid);
+    CHECK_FALSE(visual.trail_show_axes);
     CHECK(lab.motion.initial_velocity.y() > lab.motion.initial_velocity.x());
 
     lab.select_preset(TrailLabPreset::SmokeTrail, visual);
@@ -86,7 +95,9 @@ TEST_CASE("Showcase presets configure algorithm and visual state together", "[tr
 
     lab.select_preset(TrailLabPreset::ModuleDefaults, visual);
     CHECK_FALSE(lab.auto_replay);
-    CHECK_FALSE(visual.trail_hide_helpers);
+    CHECK(visual.trail_viewport_showcase);
+    CHECK_FALSE(visual.trail_show_grid);
+    CHECK_FALSE(visual.trail_show_axes);
 }
 
 TEST_CASE("Trail source defaults to MotionEmitter and is independent of visual presets", "[trail-lab]")

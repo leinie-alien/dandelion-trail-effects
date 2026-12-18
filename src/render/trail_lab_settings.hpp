@@ -209,7 +209,7 @@ struct TrailLabSettings
         options.trail_show_particles = true;
         options.trail_show_emitter = true;
         options.trail_emitting = true;
-        options.trail_hide_helpers = choice != TrailLabPreset::ModuleDefaults;
+        // 视口 Workspace / Showcase、网格与坐标轴开关独立于展示预设，预设切换不覆盖。
         options.trail_rendering = TrailRenderingParameters{};
         auto& render = options.trail_rendering;
         if (choice == TrailLabPreset::SmokeTrail) {

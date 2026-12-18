@@ -45,7 +45,10 @@ Scene::Scene() :
     camera(initial_camera_pos, initial_camera_target), during_animation(false)
 {
     constexpr float  far_distance = 1e3;
-    constexpr size_t n_baselines  = 1'000;
+    // 地面网格限定在原点附近的有限范围：避免低俯仰展示相机下远处 1000 条线在
+    // 地平线压缩成实心色带；默认 Layout / Model / Render 相机可见地面仍在范围内。
+    constexpr float  grid_extent  = 14.0f;
+    constexpr size_t n_baselines  = 14;
     constexpr float  baseline_gap = 1.0f;
 
     logger = get_logger("Scene");
@@ -55,7 +58,7 @@ Scene::Scene() :
     x_axis.add_line({0.0f, 0.0f, 0.0f}, {far_distance, 0.0f, 0.0f});
     x_axis.color    = Vector3f(RGB_COLOR(226, 53, 79));
     x_axis.modified = true;
-    ground_grid.add_line({0.0f, 0.0f, 0.0f}, {-far_distance, 0.0f, 0.0f});
+    ground_grid.add_line({0.0f, 0.0f, 0.0f}, {-grid_extent, 0.0f, 0.0f});
     y_axis.name = "y Axis";
     y_axis.add_line({0.0f, 0.0f, 0.0f}, {0.0f, far_distance, 0.0f});
     y_axis.color    = Vector3f(RGB_COLOR(131, 204, 6));
@@ -63,23 +66,23 @@ Scene::Scene() :
     z_axis.name     = "z Axis";
     z_axis.add_line({0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, far_distance});
     z_axis.color = Vector3f(RGB_COLOR(43, 134, 232));
-    ground_grid.add_line({0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, -far_distance});
+    ground_grid.add_line({0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, -grid_extent});
     z_axis.modified = true;
 
     ground_grid.name = "Ground";
     // Here we start from 1 to skip the baselines overlapped with axes.
     for (size_t i = 1; i < n_baselines; ++i) {
         ground_grid.add_line(
-            {-far_distance, 0.0f, -baseline_gap * i}, {far_distance, 0.0f, -baseline_gap * i}
+            {-grid_extent, 0.0f, -baseline_gap * i}, {grid_extent, 0.0f, -baseline_gap * i}
         );
         ground_grid.add_line(
-            {-far_distance, 0.0f, baseline_gap * i}, {far_distance, 0.0f, baseline_gap * i}
+            {-grid_extent, 0.0f, baseline_gap * i}, {grid_extent, 0.0f, baseline_gap * i}
         );
         ground_grid.add_line(
-            {-baseline_gap * i, 0.0f, -far_distance}, {-baseline_gap * i, 0.0f, far_distance}
+            {-baseline_gap * i, 0.0f, -grid_extent}, {-baseline_gap * i, 0.0f, grid_extent}
         );
         ground_grid.add_line(
-            {baseline_gap * i, 0.0f, -far_distance}, {baseline_gap * i, 0.0f, far_distance}
+            {baseline_gap * i, 0.0f, -grid_extent}, {baseline_gap * i, 0.0f, grid_extent}
         );
     }
     ground_grid.color    = Vector3f(RGB_COLOR(68, 68, 68));

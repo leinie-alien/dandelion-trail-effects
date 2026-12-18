@@ -75,10 +75,17 @@ private:
     void render_mode(Scene& scene);
     /*! \~chinese 物理模拟模式对应的标签页。 */
     void simulate_mode(Scene& scene);
-    void render_trail_lab(Scene& scene);
+    void render_viewport_toolbar(Scene& scene);
+    void render_trail_page(Scene& scene);
+    void render_scene_page(Scene& scene);
+    void render_presets_section(Scene& scene);
+    void render_trail_source_section(Scene& scene);
+    void render_display_section();
+    void render_advanced_section(Scene& scene);
+    void render_playback_footer(Scene& scene);
+    float playback_footer_height() const;
     void render_trail_display_settings();
     void render_trail_rendering_settings();
-    void render_trail_source_settings(Scene& scene);
 
     /*! \~chinese 与 Dandelion 的工作模式一一对应，`render` 方法据此调整渲染行为。 */
     WorkingMode& mode;
@@ -89,6 +96,16 @@ private:
     TrailLabSettings& trail_lab;
     /*! \~chinese 用于在渲染模式下展示渲染结果的 OpenGL 纹理描述符。 */
     unsigned int gl_rendered_texture;
+    /*! \~chinese Trail Source 中 "Edit Motion" 入口请求展开并滚动到 Motion 分组。 */
+    bool open_motion_section_ = false;
+    bool scroll_to_motion_   = false;
+    /*! \~chinese 窗口尺寸变化时把 Tools 面板约束在可视区域内。 */
+    float last_display_w_ = 0.0f;
+    float last_display_h_ = 0.0f;
+    float last_tools_w_   = 0.0f;
+    float last_tools_h_   = 0.0f;
+    float last_tools_x_   = 0.0f;
+    float last_tools_y_   = 0.0f;
 };
 
 } // namespace UI

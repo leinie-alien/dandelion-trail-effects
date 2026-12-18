@@ -105,11 +105,15 @@ void Platform::eventloop()
         static_cast<float>(window_width), static_cast<float>(window_height)
     );
     while (!glfwWindowShouldClose(window)) {
-        // 仅演示预设隐藏辅助线时使用 B Demo 的深蓝灰背景；其他页面保持原色。
-        if (controller.use_trail_showcase_background())
-            glClearColor(0.06f, 0.07f, 0.09f, 1.0f);
-        else
+        // Simulate 视口使用 Workspace / Showcase 两套深色背景；其他页面保持原背景。
+        if (controller.trail_viewport_active()) {
+            if (controller.use_trail_showcase_background())
+                glClearColor(RGB_COLOR(16, 18, 23), 1.0f);
+            else
+                glClearColor(RGB_COLOR(28, 33, 40), 1.0f);
+        } else {
             glClearColor(RGB_COLOR(54, 54, 54), 1.0f);
+        }
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
         ImGui_ImplOpenGL3_NewFrame();
         ImGui_ImplGlfw_NewFrame();
@@ -208,7 +212,7 @@ bool Platform::init_ui()
     // Load the Source Han Sans SC font and scale all UI elements by `scale_factor'
     io.Fonts->Clear();
     ImFont* source_han_sans = io.Fonts->AddFontFromFileTTF(
-        "resources/SourceHanSansSC-Regular.otf", 18.0f * scale_factor, nullptr,
+        "resources/SourceHanSansSC-Regular.otf", 14.0f * scale_factor, nullptr,
         io.Fonts->GetGlyphRangesChineseSimplifiedCommon()
     );
     if (source_han_sans == nullptr) {

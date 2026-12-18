@@ -164,11 +164,21 @@ void PreviewRenderer::render(Scene& scene, WorkingMode mode, const DebugOptions&
     primitive_shader->set_uniform("view_projection", view_projection);
     primitive_shader->set_uniform("color", highlight_wireframe_color);
     unordered_set<const LineSet*> filtered_linesets = {&scene.camera_wireframe};
-    if (mode == WorkingMode::SIMULATE && debug_options.trail_hide_helpers) {
-        filtered_linesets.insert(&scene.x_axis);
-        filtered_linesets.insert(&scene.y_axis);
-        filtered_linesets.insert(&scene.z_axis);
-        filtered_linesets.insert(&scene.ground_grid);
+    if (mode == WorkingMode::SIMULATE) {
+        // Trail Lab 视口模式：Showcase 隐藏地面网格与世界坐标轴；Workspace 可分别开关。
+        if (debug_options.trail_viewport_showcase) {
+            filtered_linesets.insert(&scene.x_axis);
+            filtered_linesets.insert(&scene.y_axis);
+            filtered_linesets.insert(&scene.z_axis);
+            filtered_linesets.insert(&scene.ground_grid);
+        } else {
+            if (!debug_options.trail_show_grid) filtered_linesets.insert(&scene.ground_grid);
+            if (!debug_options.trail_show_axes) {
+                filtered_linesets.insert(&scene.x_axis);
+                filtered_linesets.insert(&scene.y_axis);
+                filtered_linesets.insert(&scene.z_axis);
+            }
+        }
     }
     logger->trace("rendering indicators requiring depth test");
     scene.for_each_object([this, &debug_options, &filtered_linesets](const Object& object) -> void {
@@ -194,10 +204,20 @@ void PreviewRenderer::render(Scene& scene, WorkingMode mode, const DebugOptions&
     );
     logger->trace("rendering general line sets");
     primitive_shader->set_uniform("model", I4f);
+    // Workspace 视口使用低饱和辅助线配色；其他页面保持原有辅助元素外观。
+    auto effective_line_color = [&scene, mode](const LineSet* lineset) -> Eigen::Vector3f {
+        if (mode == WorkingMode::SIMULATE) {
+            if (lineset == &scene.ground_grid) return Eigen::Vector3f(RGB_COLOR(48, 56, 64));
+            if (lineset == &scene.x_axis) return Eigen::Vector3f(RGB_COLOR(178, 74, 88));
+            if (lineset == &scene.y_axis) return Eigen::Vector3f(RGB_COLOR(120, 158, 92));
+            if (lineset == &scene.z_axis) return Eigen::Vector3f(RGB_COLOR(92, 134, 180));
+        }
+        return lineset->color;
+    };
     for (const auto& [lineset, drawable_lineset]: general_linesets) {
         if (filtered_linesets.contains(lineset))
             continue;
-        primitive_shader->set_uniform("color", lineset->color);
+        primitive_shader->set_uniform("color", effective_line_color(lineset));
         drawable_lineset->VAO.bind();
         glDrawElements(
             GL_LINES, static_cast<GLsizei>(drawable_lineset->lines.data.size()), GL_UNSIGNED_INT,
