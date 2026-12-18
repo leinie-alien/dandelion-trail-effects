@@ -446,16 +446,17 @@ void PreviewRenderer::render_trail_effects(Scene& scene, WorkingMode mode, const
             break;
         }
         case TrailEmitterStyle::StarGlow: {
-            GlowParticleInstance star;
-            star.position = emitter_position;
-            star.size = std::clamp(active_star_size_max_ * 1.10f, 0.10f, 0.28f);
-            star.color = Eigen::Vector4f(active_star_color_.x(), active_star_color_.y(),
-                                         active_star_color_.z(), 1.0f);
-            star.normalized_age = 0.0f;
-            star.kind = SpriteKind::Star;
-            std::vector<GlowParticleInstance> star_emitter{star};
-            trail_renderer->render_star_circle(star_emitter, view_projection, camera_right,
-                                               camera_up, debug_options.trail_rendering);
+            // 暖金白色发光光点：复用 GlowSprite 径向衰减路径，不绘制五角星或球体轮廓。
+            trail_renderer->set_visual_style(TrailVisualStyle::StarGlowEmitter);
+            trail_renderer->set_particle_representation(ParticleRepresentation::GlowSprite);
+            const float pulse = 0.96f + 0.04f * std::sin(sim_time * 2.4f);
+            std::vector<ParticleInstanceData> glow_point;
+            glow_point.push_back({emitter_position, 0.30f * pulse,
+                                  Eigen::Vector4f(1.0f, 1.0f, 1.0f, 0.28f), 0.0f});
+            glow_point.push_back({emitter_position, 0.17f * pulse,
+                                  Eigen::Vector4f(1.0f, 1.0f, 1.0f, 1.0f), 0.0f});
+            trail_renderer->render_particles(glow_point, view_projection, camera_right, camera_up,
+                                             debug_options.trail_rendering);
             break;
         }
         case TrailEmitterStyle::Cube: {
@@ -662,8 +663,6 @@ void PreviewRenderer::apply_trail_lab_settings(const TrailLabSettings& lab)
     active_emitter_style_ = lab.emitter_style;
     active_cube_size_max_ = lab.cube.size_max;
     active_cube_color_ = lab.cube.color;
-    active_star_size_max_ = lab.star_circle.star_size_max;
-    active_star_color_ = lab.star_circle.star_color;
     reset_trail_simulation();
 }
 

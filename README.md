@@ -18,7 +18,7 @@ cmake --build build --config Release --target dandelion --parallel 4
 
 ## 功能清单
 
-- **六套展示预设**：Energy、Fire、Smoke、Star & Glow、Digital Dissolve（3D Cube）、Stardust（Hybrid Trail），完整设置运动轨迹、拖尾参数、显示模式、视觉风格与渲染参数；Motion Emitter 演示发射体随预设切换（Energy 青蓝能量球、Fire 橙黄发光核心、Smoke 默认隐藏、Star & Glow 金色发光星、Digital Dissolve 缓慢自转的银蓝 3D 立方体、Stardust 冰青发光球），自定义参数变为 Custom 时保留当前发射体样式。
+- **六套展示预设**：Energy、Fire、Smoke、Star & Glow、Digital Dissolve（3D Cube）、Stardust（Hybrid Trail），完整设置运动轨迹、拖尾参数、显示模式、视觉风格与渲染参数；Motion Emitter 演示发射体随预设切换（Energy 青蓝能量球、Fire 橙黄发光核心、Smoke 默认隐藏、Star & Glow 暖金白色柔和发光光点、Digital Dissolve 缓慢自转的银蓝 3D 立方体、Stardust 冰青发光球），自定义参数变为 Custom 时保留当前发射体样式。
 - **三种拖尾数据源**：`Motion Emitter`（原有预设轨迹）、`Scene Object`（任意场景物体）、`Mouse Cursor`（视口光标）。
 - **鼠标交互**：`Scene Object + Mouse Drag` 可在视口中左键直接拖动目标物体并生成拖尾；`Mouse Cursor` 可在视口中移动光标绘制拖尾，静止、悬停 GUI、离开视口时停发，重入不产生跨屏连线。
 - **条带与粒子**：Ribbon / Particle / Both 三种显示模式；Billboard、Star & Glow、3D Cube 三种粒子类型；Energy / Fire / Natural (Smoke) 三种视觉风格；Smoke Detail、Cube Material、Stardust Blend 等 Basic/Enhanced 材质参数。
@@ -95,7 +95,7 @@ cmake --build build --config Release --target dandelion --parallel 4
 | `Energy` / Energy Trail | Both / Billboard / Energy | 原抛物线，3.2 秒循环；Ribbon 宽 0.16、寿命 2.1 秒；粒子 115/s；UV 流速 0.28；青蓝能量球发射体 | [查看](docs/images/visual_polish_final/01_energy.png) |
 | `Fire` / Fire Trail | Both / Billboard / Fire | 较陡上升抛物线，3.3 秒循环；Ribbon 宽 0.24；暖色火星 78/s、寿命 1.45 秒；UV 流速 0.42；橙黄发光核心 | [查看](docs/images/visual_polish_final/02_fire.png) |
 | `Smoke` / Smoke Trail | Particle / Billboard / Natural (Smoke) | 400/s、寿命 2 秒、初始尺寸 0.17、末端扩大 1.55 倍；多尺度噪声、普通 Alpha 混合；默认隐藏发射体 | [查看](docs/images/visual_polish_final/03_smoke.png) |
-| `Star & Glow` | Particle / Star & Glow / Energy | 斜向抛物线，3.1 秒循环；星 20/s（尺寸 0.09–0.18）、圆点 36/s（尺寸 0.025–0.06）；近/远光晕 0.12 / 0.025；金色发光星发射体 | [查看](docs/images/visual_polish_final/04_star_glow.png) |
+| `Star & Glow` | Particle / Star & Glow / Energy | 斜向抛物线，3.1 秒循环；星 20/s（尺寸 0.09–0.18）、圆点 36/s（尺寸 0.025–0.06）；近/远光晕 0.12 / 0.025；暖金白色发光光点发射体（无星形/球体轮廓） | [查看](docs/images/visual_polish_final/04_star_glow.png) |
 | `Digital Dissolve` / Digital Dissolve (3D Cube) | Particle / 3D Cube | 纵深抛物线，2.8 秒循环；立方体 90/s、寿命 1.4 秒、尺寸 0.035–0.10、初速 0.10 / 扩散 0.22、重力 (0, -0.20, 0)、淡出起点 0.40；深蓝/银蓝/青蓝 Enhanced 材质（Cube Material = 1）；缓慢自转的银蓝 3D 立方体发射体 | [查看](docs/images/visual_polish_final/05_digital_dissolve.png) |
 | `Stardust` / Hybrid Trail | Both / Star & Glow / Energy | 匀速直线，3.4 秒循环；Ribbon 宽 0.20、青蓝外缘与浅青白核心；星 16/s（尺寸 0.10–0.15）、圆点 32/s；近/远光晕 0.15 / 0.028；Stardust Blend = 1；冰青发光球发射体 | [查看](docs/images/visual_polish_final/06_stardust.png) |
 
@@ -105,6 +105,7 @@ cmake --build build --config Release --target dandelion --parallel 4
 
 - Energy：[优化前](docs/images/visual_polish_final/before_energy.png) → [优化后](docs/images/visual_polish_final/after_energy.png)
 - Star & Glow：[优化前](docs/images/visual_polish_final/before_star_glow.png) → [优化后](docs/images/visual_polish_final/after_star_glow.png)
+- Star & Glow 头部发射体微调（五角星 → 暖金白色发光光点）：[修改前](docs/images/visual_polish_final/before_star_glow_emitter.png) → [修改后](docs/images/visual_polish_final/after_star_glow_emitter.png)；最终运行画面见 [Workspace](docs/images/visual_polish_final/star_glow_workspace.png) 与 [Showcase](docs/images/visual_polish_final/star_glow_showcase.png)
 - Digital Dissolve：[优化前](docs/images/visual_polish_final/before_digital_dissolve.png) → [优化后](docs/images/visual_polish_final/after_digital_dissolve.png)
 
 ## 最终界面截图

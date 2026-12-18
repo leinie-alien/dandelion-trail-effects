@@ -9,7 +9,7 @@ uniform float u_scroll; // UV offset along strip (ribbon flow)
 uniform float u_opacity; // Whole-effect opacity, applied without changing input colors.
 uniform float u_time; // Fixed-step Trail simulation time (seconds).
 uniform float u_flow_speed;
-uniform int u_style; // 0 = Energy, 1 = Fire, 2 = Natural.
+uniform int u_style; // 0 = Energy, 1 = Fire, 2 = Natural, 3 = Star & Glow emitter glow.
 uniform int u_particle_representation; // 0 = Billboard, 1 = Glow Sprite.
 uniform float u_smoke_detail; // 0 = original soft disc, 1 = layered smoke.
 uniform float u_stardust_blend; // Hybrid-only pale energy center.
@@ -127,7 +127,12 @@ void main()
         float halo = 1.0 - smoothstep(0.20, 0.72, radius);
         alpha *= 0.40 * core + 0.40 * inner + 0.20 * halo;
 
-        if (u_style == 0) {
+        if (u_style == 3) {
+            // Star & Glow 发射体：暖白核心向外平滑过渡为浅金色，不显示星形或球体轮廓。
+            float gold = smoothstep(0.04, 0.58, radius);
+            float intensity = max(max(rgb.r, rgb.g), rgb.b);
+            rgb = mix(vec3(1.0, 0.975, 0.92), vec3(1.0, 0.84, 0.52), gold) * intensity;
+        } else if (u_style == 0) {
             float intensity = max(max(rgb.r, rgb.g), rgb.b);
             rgb = mix(rgb * vec3(0.55, 0.75, 1.05),
                       rgb * vec3(0.95, 1.12, 1.16), inner);

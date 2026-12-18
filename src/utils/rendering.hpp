@@ -105,7 +105,9 @@ enum class TrailVisualStyle
 {
     Energy,
     Fire,
-    Natural // 白色柔边 Billboard 使用原始粒子颜色，不经过 Energy / Fire 映射。
+    Natural, // 白色柔边 Billboard 使用原始粒子颜色，不经过 Energy / Fire 映射。
+    /*! \~chinese Star & Glow 展示发射体专用：暖金白径向光点（不作为 GUI 可选风格）。 */
+    StarGlowEmitter
 };
 
 enum class ParticleRepresentation
