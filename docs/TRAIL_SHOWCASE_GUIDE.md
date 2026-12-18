@@ -20,12 +20,12 @@ Render 页的 Trail Effects 与 Simulate 页使用同一份显示和渲染状态
 | --- | --- | --- | --- |
 | Energy Trail | Combined / Billboard / Energy | 原抛物线，3.2 秒循环；Ribbon 宽 0.28、寿命 2.1 秒；粒子 115/s；UV 流速 0.28 | [最终实机](images/trail_showcase_final/final_energy.png) |
 | Fire Trail | Combined / Billboard / Fire | 较陡抛物线，3.3 秒循环；Ribbon 宽 0.35；暖色火星 78/s、寿命 1.45 秒；UV 流速 0.42 | [最终实机](images/trail_showcase_final/final_fire.png) |
-| Smoke Trail | Particle Only / Billboard / Natural | 白色柔边圆粒 400/s、寿命 2 秒、初始尺寸 0.17、末端扩大 1.55 倍；普通 Alpha 混合 | [最终实机](images/trail_showcase_final/smoke_v2.png) |
+| Smoke Trail | Particle Only / Billboard / Natural | 400/s、寿命 2 秒、初始尺寸 0.17、末端扩大 1.55 倍；多尺度噪声、普通 Alpha 混合 | [最终实机](images/trail_material_final/smoke_enhanced_same_view.png) |
 | Star & Glow | Particle Only / Star & Glow | 斜向抛物线，3.1 秒循环；星 12/s、圆点 24/s；近/远光晕 0.22 / 0.055；金色发射球 | [最终实机](images/trail_showcase_final/final_star.png) |
-| 3D Cube | Particle Only / 3D Cube | 纵深抛物线，2.8 秒循环；立方体 55/s、寿命 1.7 秒、尺寸 0.12–0.32、淡出起点 0.6 | [最终实机](images/trail_showcase_final/final_cube.png) |
+| 3D Cube | Particle Only / 3D Cube | 纵深抛物线，2.8 秒循环；立方体 55/s、寿命 1.7 秒、尺寸 0.12–0.32、淡出起点 0.6；银蓝高光 | [最终实机](images/trail_material_final/cube_enhanced_same_view.png) |
 | Hybrid Trail | Combined / Star & Glow / Energy | 匀速直线，3.4 秒循环；蓝青 Ribbon 宽 0.17；星 8/s、圆点 18/s；降低近远光晕 | [最终实机](images/trail_showcase_final/final_hybrid_long.png) |
 
-Smoke 复用成员 B 的 ParticleTrail，只通过现有 Billboard Shader 调整白色软边、透明度和演示参数；它不是流体模拟。Star 复用 B2 的双纹理与形状相关近远光晕，倍率仍为 1.8 / 2.6，模糊半径 0.09，光晕采用加法混合。Cube 复用 B3 的实例化立方体和方向光，粒子速度扩散与重力按当前场景尺度收紧。B2 的圆周运动不属于公共 MotionEmitter，本阶段沿用已有抛物线。
+Smoke 复用成员 B 的 ParticleTrail，只在现有 Billboard Shader 中加入连续噪声、UV 翻滚和年龄明暗变化；它不是流体模拟。Star 复用 B2 的双纹理与形状相关近远光晕，倍率仍为 1.8 / 2.6，模糊半径 0.09，光晕采用加法混合。Cube 复用 B3 的实例化立方体和方向光，在 C 侧 Shader 中加入银蓝镜面高光及适度边缘提亮。B2 的圆周运动不属于公共 MotionEmitter，本阶段沿用已有抛物线。[Smoke / Cube 同帧材质对照与暂停验收](TRAIL_MATERIAL_FINISH.md)。
 
 ## 视觉优化对照
 

@@ -151,15 +151,19 @@ void TrailRenderer::initialize_modes()
     glEnableVertexAttribArray(1);
     glBindBuffer(GL_ARRAY_BUFFER, cube_instance_vbo_);
     for (GLuint column = 0; column < 4; ++column) {
-        glVertexAttribPointer(2 + column, 4, GL_FLOAT, GL_FALSE, 20 * sizeof(float),
+        glVertexAttribPointer(2 + column, 4, GL_FLOAT, GL_FALSE, 21 * sizeof(float),
                               reinterpret_cast<void*>(column * 4 * sizeof(float)));
         glEnableVertexAttribArray(2 + column);
         glVertexAttribDivisor(2 + column, 1);
     }
-    glVertexAttribPointer(6, 4, GL_FLOAT, GL_FALSE, 20 * sizeof(float),
+    glVertexAttribPointer(6, 4, GL_FLOAT, GL_FALSE, 21 * sizeof(float),
                           reinterpret_cast<void*>(16 * sizeof(float)));
     glEnableVertexAttribArray(6);
     glVertexAttribDivisor(6, 1);
+    glVertexAttribPointer(7, 1, GL_FLOAT, GL_FALSE, 21 * sizeof(float),
+                          reinterpret_cast<void*>(20 * sizeof(float)));
+    glEnableVertexAttribArray(7);
+    glVertexAttribDivisor(7, 1);
 }
 
 void TrailRenderer::shutdown_modes()
@@ -264,7 +268,7 @@ void TrailRenderer::render_cubes(const std::vector<CubeParticleInstance>& partic
     const float size_scale = bounded(parameters.particle_size_scale, 0.1f, 3.0f, 1.0f);
     const float opacity = bounded(parameters.particle_opacity, 0.0f, 1.0f, 1.0f);
     cube_instances_.clear();
-    cube_instances_.reserve(particles.size() * 20);
+    cube_instances_.reserve(particles.size() * 21);
     std::vector<const CubeParticleInstance*> ordered;
     ordered.reserve(particles.size());
     for (const auto& p : particles)
@@ -286,7 +290,8 @@ void TrailRenderer::render_cubes(const std::vector<CubeParticleInstance>& partic
         model.block<3, 1>(0, 3) = p.position;
         cube_instances_.insert(cube_instances_.end(), model.data(), model.data() + 16);
         cube_instances_.insert(cube_instances_.end(), {p.color.x(), p.color.y(), p.color.z(),
-                                                        std::clamp(p.color.w() * opacity, 0.0f, 1.0f)});
+                                                        std::clamp(p.color.w() * opacity, 0.0f, 1.0f),
+                                                        std::clamp(p.normalized_age, 0.0f, 1.0f)});
     }
     if (cube_instances_.empty()) return;
     ModeStateGuard state;
@@ -300,9 +305,12 @@ void TrailRenderer::render_cubes(const std::vector<CubeParticleInstance>& partic
     glUniform3f(glGetUniformLocation(cube_shader_->id, "u_light_direction"), 0.4f, 0.9f, 0.5f);
     glUniform1f(glGetUniformLocation(cube_shader_->id, "u_light_intensity"),
                 bounded(parameters.cube_light_intensity, 0.0f, 2.0f, 0.8f));
+    glUniform3fv(glGetUniformLocation(cube_shader_->id, "u_camera_position"), 1, camera_position.data());
+    glUniform1f(glGetUniformLocation(cube_shader_->id, "u_material_strength"),
+                bounded(parameters.cube_material, 0.0f, 1.0f, 0.0f));
     glBindVertexArray(cube_vao_);
     glBindBuffer(GL_ARRAY_BUFFER, cube_instance_vbo_);
     glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(cube_instances_.size() * sizeof(float)),
                  cube_instances_.data(), GL_DYNAMIC_DRAW);
-    glDrawArraysInstanced(GL_TRIANGLES, 0, 36, static_cast<GLsizei>(cube_instances_.size() / 20));
+    glDrawArraysInstanced(GL_TRIANGLES, 0, 36, static_cast<GLsizei>(cube_instances_.size() / 21));
 }

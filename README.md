@@ -24,12 +24,14 @@ cmake --build build --config Release --target dandelion --parallel 4
 | --- | --- | --- |
 | Energy Trail | 连续蓝青能量条带、柔和脉动与 Billboard 粒子 | [查看](docs/images/trail_showcase_final/final_energy.png) |
 | Fire Trail | 噪声扰动的火焰条带、暖色火星与上升弧线 | [查看](docs/images/trail_showcase_final/final_fire.png) |
-| Smoke Trail | 复用 ParticleTrail 的白色柔边圆粒、扩张与自然淡出 | [查看](docs/images/trail_showcase_final/smoke_v2.png) |
+| Smoke Trail | 复用 ParticleTrail 的扩张与自然淡出；多尺度噪声形成灰白烟雾纹理 | [查看](docs/images/trail_material_final/smoke_enhanced_same_view.png) |
 | Star & Glow | 星星/圆点双纹理、形状相关光晕与金色发射球 | [查看](docs/images/trail_showcase_final/final_star.png) |
-| 3D Cube | 随机尺寸和朝向、面法线、方向光与银灰发射球 | [查看](docs/images/trail_showcase_final/final_cube.png) |
+| 3D Cube | 随机尺寸和朝向、硬边法线、方向光、银蓝高光与银灰发射球 | [查看](docs/images/trail_material_final/cube_enhanced_same_view.png) |
 | Hybrid Trail | 蓝青 Energy Ribbon 与金色 Star & Glow 粒子的直线轨迹 | [查看](docs/images/trail_showcase_final/final_hybrid_long.png) |
 
 [完整控制界面](docs/images/trail_showcase/gui_overview.png) · [演示操作和录屏顺序](docs/TRAIL_SHOWCASE_GUIDE.md)
+
+[Smoke / Cube 同一时刻的 Basic 与 Enhanced 对照、暂停和旋转验收](docs/TRAIL_MATERIAL_FINISH.md)。在 **Rendering Settings** 中调节 **Smoke Detail** 或 **Cube Material**，`0` 是此前的基础外观，`1` 是最终增强材质；预设默认使用 `1`。
 
 **Display & Style** 可切换 Ribbon Only、Particle Only、Combined。Particle Type 有 Billboard、Star & Glow、3D Cube；Smoke 是 Billboard 的 Natural 视觉预设，没有新增数据层。Energy / Fire 作用于 Ribbon 和 Billboard，星光及立方体各自使用独立材质。**Motion / Ribbon / Particle Settings** 的算法参数修改后点击 **Apply & Restart**；显示和渲染参数可实时观察。**Stop / Start / Reset / Restart Trajectory / Auto Replay** 位于播放控制区。关闭 **Emit New Trail** 可观察旧拖尾自然消散；暂停时可旋转相机查看三维立方体。
 

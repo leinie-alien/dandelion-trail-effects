@@ -11,6 +11,7 @@ uniform float u_time; // Fixed-step Trail simulation time (seconds).
 uniform float u_flow_speed;
 uniform int u_style; // 0 = Energy, 1 = Fire, 2 = Natural.
 uniform int u_particle_representation; // 0 = Billboard, 1 = Glow Sprite.
+uniform float u_smoke_detail; // 0 = original soft disc, 1 = layered smoke.
 uniform sampler2D u_texture;
 
 out vec4 fragment_color;
@@ -90,6 +91,22 @@ void main()
         // B1 白色圆形粒子的软边 Alpha：只缩小边缘贡献，保留数据层的年龄淡出。
         float radius = length(v_uv * 2.0 - 1.0);
         alpha *= 1.0 - smoothstep(0.12, 0.95, radius);
+        float detail = clamp(u_smoke_detail, 0.0, 1.0);
+        float age = clamp(v_life, 0.0, 1.0);
+        vec2 drift = vec2(u_time * 0.065, -u_time * 0.045);
+        float broad = value_noise(v_uv * 3.1 + drift + vec2(age * 6.2, age * 2.7));
+        float medium = value_noise(v_uv * 6.4 - drift * 0.7 + vec2(7.3 + age * 4.8, 2.1));
+        vec2 rolled_uv = v_uv + detail * 0.14 * vec2(broad - 0.5, medium - 0.5);
+        float fine = value_noise(rolled_uv * 11.0 + drift * 1.4 + vec2(2.4, 9.1));
+        float warped_radius = length(rolled_uv * 2.0 - 1.0);
+        float edge_variation = (broad - 0.5) * 0.55 + (medium - 0.5) * 0.30;
+        float smoke_edge = 1.0 - smoothstep(0.22, 0.92, warped_radius - edge_variation);
+        float basic_edge = 1.0 - smoothstep(0.12, 0.95, radius);
+        float density = smoothstep(0.27, 0.73, 0.52 * broad + 0.36 * medium + 0.12 * fine);
+        alpha *= mix(1.0, smoke_edge / max(basic_edge, 0.02) * (0.13 + 0.78 * density) *
+                     mix(0.62, 0.47, age), detail);
+        rgb *= mix(vec3(1.0), vec3(0.65 + 0.27 * broad + 0.11 * fine) *
+                   mix(1.0, 0.82, age), detail);
     }
 
     if (u_disc > 0.5 && u_particle_representation == 1) {

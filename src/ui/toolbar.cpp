@@ -659,6 +659,11 @@ void Toolbar::render_trail_rendering_settings()
     }
     if (trail_lab.particle_type == TrailParticleType::Cube)
         ImGui::SliderFloat("Cube Light Intensity", &trail.cube_light_intensity, 0.0f, 2.0f);
+    if (trail_lab.particle_type == TrailParticleType::Billboard &&
+        debug_options.trail_visual_style == TrailVisualStyle::Natural)
+        ImGui::SliderFloat("Smoke Detail (0 Basic / 1 Enhanced)", &trail.smoke_detail, 0.0f, 1.0f);
+    if (trail_lab.particle_type == TrailParticleType::Cube)
+        ImGui::SliderFloat("Cube Material (0 Basic / 1 Enhanced)", &trail.cube_material, 0.0f, 1.0f);
     if (ImGui::Button("Reset Rendering Parameters")) trail = TrailRenderingParameters{};
 }
 

@@ -177,6 +177,7 @@ void TrailRenderer::initialize()
     loc_flow_speed_ = glGetUniformLocation(shader_->id, "u_flow_speed");
     loc_style_ = glGetUniformLocation(shader_->id, "u_style");
     loc_particle_representation_ = glGetUniformLocation(shader_->id, "u_particle_representation");
+    loc_smoke_detail_ = glGetUniformLocation(shader_->id, "u_smoke_detail");
     if (loc_style_ == -1) logger_->error("Trail shader is missing u_style; visual style cannot reach trail fragments");
     shader_->use();
     if (loc_texture_ != -1) glUniform1i(loc_texture_, 0);
@@ -338,9 +339,23 @@ void TrailRenderer::render_particles(const std::vector<ParticleInstanceData>& pa
     particle_colors_->data.reserve(particles.size() * 16);
     particle_lives_->data.reserve(particles.size() * 4);
     particle_indices_->data.reserve(particles.size() * 6);
+    // Transparent smoke is batched back to front; its data-layer order stays untouched.
+    std::vector<std::size_t> draw_order(particles.size());
+    for (std::size_t i = 0; i < particles.size(); ++i) draw_order[i] = i;
+    if (visual_style_ == TrailVisualStyle::Natural) {
+        std::stable_sort(draw_order.begin(), draw_order.end(), [&](std::size_t a, std::size_t b) {
+            const auto& pa = particles[a].position;
+            const auto& pb = particles[b].position;
+            const Eigen::Vector4f ca = view_projection * Eigen::Vector4f(pa.x(), pa.y(), pa.z(), 1.0f);
+            const Eigen::Vector4f cb = view_projection * Eigen::Vector4f(pb.x(), pb.y(), pb.z(), 1.0f);
+            const float da = ca.w() != 0.0f ? ca.z() / ca.w() : -1.0f;
+            const float db = cb.w() != 0.0f ? cb.z() / cb.w() : -1.0f;
+            return da > db;
+        });
+    }
     unsigned int emitted = 0;
     for (std::size_t i = 0; i < particles.size(); ++i) {
-        const auto& p = particles[i];
+        const auto& p = particles[draw_order[i]];
         if (p.normalized_age >= 1.0f) continue; // skip dead particles
         // 缩放 Billboard，不修改 B 提供的粒子尺寸。
         // Glow 的额外面积只用于容纳光晕；不改变 B 输出的粒子尺寸。
@@ -385,6 +400,7 @@ void TrailRenderer::render_particles(const std::vector<ParticleInstanceData>& pa
     glUniform1f(loc_flow_speed_, bounded_parameter(parameters.ribbon_flow_speed, 0.0f, 1.0f, 0.15f));
     glUniform1i(loc_style_, static_cast<int>(visual_style_));
     glUniform1i(loc_particle_representation_, particle_representation_ == ParticleRepresentation::GlowSprite ? 1 : 0);
+    glUniform1f(loc_smoke_detail_, bounded_parameter(parameters.smoke_detail, 0.0f, 1.0f, 0.0f));
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, particle_texture_);
 

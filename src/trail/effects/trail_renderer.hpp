@@ -60,6 +60,7 @@ private:
     GLint loc_flow_speed_ = -1;
     GLint loc_style_ = -1;
     GLint loc_particle_representation_ = -1;
+    GLint loc_smoke_detail_ = -1;
     double simulation_time_ = 0.0;
     TrailVisualStyle visual_style_ = TrailVisualStyle::Energy;
     ParticleRepresentation particle_representation_ = ParticleRepresentation::Billboard;

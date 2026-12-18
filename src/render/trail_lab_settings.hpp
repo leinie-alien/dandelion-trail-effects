@@ -204,6 +204,7 @@ struct TrailLabSettings
             options.trail_display = TrailDisplayMode::ParticleOnly;
             options.trail_visual_style = TrailVisualStyle::Natural;
             render.particle_opacity = 0.66f;
+            render.smoke_detail = 1.0f;
         } else if (choice == TrailLabPreset::StarGlow) {
             options.trail_display = TrailDisplayMode::ParticleOnly;
             render.glow_near_intensity = 0.22f;
@@ -211,6 +212,7 @@ struct TrailLabSettings
         } else if (choice == TrailLabPreset::Cube) {
             options.trail_display = TrailDisplayMode::ParticleOnly;
             render.cube_light_intensity = 1.0f;
+            render.cube_material = 1.0f;
         } else if (choice == TrailLabPreset::FireTrail) {
             render.ribbon_flow_speed = 0.42f;
             render.ribbon_opacity = 0.92f;

@@ -124,6 +124,8 @@ struct TrailRenderingParameters
     float glow_near_intensity = 0.12f;
     float glow_far_intensity = 0.035f;
     float cube_light_intensity = 0.8f;
+    float smoke_detail = 0.0f; // 0 = original soft disc, 1 = layered smoke.
+    float cube_material = 0.0f; // 0 = original Lambert, 1 = silver-blue highlights.
 };
 
 /*!
