@@ -23,29 +23,6 @@ jobs:
       - name: Set up CMake
         uses: lukka/get-cmake@latest
 
-      - name: Download official Dandelion MSVC libraries
-        shell: pwsh
-        run: |
-          $archive = Join-Path $env:RUNNER_TEMP "dandelion-lib-windows-msvc.zip"
-          $extract = Join-Path $env:RUNNER_TEMP "dandelion-lib-windows-msvc"
-          $url = "https://github.com/XJTU-Graphics/dandelion/releases/download/v2.0.0/dandelion-lib-2.0.0-windows-x64-msvc.zip"
-          Invoke-WebRequest -Uri $url -OutFile $archive
-          Expand-Archive -Path $archive -DestinationPath $extract -Force
-
-          $expected = @(
-            "dandelion-ray.lib",
-            "dandelion-ray-debug.lib",
-            "dandelion-bvh.lib",
-            "dandelion-bvh-debug.lib"
-          )
-          foreach ($name in $expected) {
-            $match = Get-ChildItem -Path $extract -Recurse -File -Filter $name | Select-Object -First 1
-            if (-not $match) {
-              throw "Official library archive does not contain $name"
-            }
-            Copy-Item $match.FullName (Join-Path "deps" $name) -Force
-          }
-
       - name: Configure main application
         run: cmake -S . -B build -DCMAKE_CXX_FLAGS="/DWIN32 /D_WINDOWS /EHsc"
 
@@ -58,5 +35,8 @@ jobs:
       - name: Build tests
         run: cmake --build build-test --config Release --parallel 4
 
-      - name: Run trail unit tests
-        run: .\build-test\Release\test.exe "[trail]"
+      - name: Run all Trail tests
+        run: .\build-test\Release\test.exe "[trail],[ribbon],[trail-integration],[trail-clock],[trail-lab],[trail-modes],[trail-source],[mouse-input]"
+
+      - name: Run basic tests
+        run: .\build-test\Release\test.exe "[basic]"

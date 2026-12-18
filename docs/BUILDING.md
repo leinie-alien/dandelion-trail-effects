@@ -1,6 +1,6 @@
 # 构建、启动与验证
 
-本指南对应 `feature/trail-final`。已验证环境：Windows 11、Visual Studio 2022 MSVC x64、CMake 3.24+、OpenGL 3.3+。源码路径使用英文字母。仓库自带 `deps/` 中的源码依赖；主程序和测试直接编译 `src/utils/ray.cpp`、`aabb.cpp`、`bvh.cpp`，不需要额外预编译库。
+本指南对应 `feature/trail-final`。已验证环境：Windows 11、Visual Studio 2022 MSVC x64、CMake 3.24+、OpenGL 3.3+。源码路径请使用英文字母。仓库自带 `deps/` 源码依赖；主程序与测试直接编译 `src/utils/ray.cpp`、`aabb.cpp`、`bvh.cpp`，**不需要下载或链接 dandelion-ray / dandelion-bvh 预编译库**。
 
 ## 配置与 Release 构建
 
@@ -12,35 +12,66 @@ cmake --build build --config Release --target dandelion --parallel 4
 .\run_dandelion.bat
 ```
 
-`run_dandelion.bat` 从任意调用目录都将工作目录设为本检出目录的 `build`，启动 `build/Release/dandelion.exe`，并在程序或 Trail 资源缺失时明确报错。CMake Configure 通过 `file(COPY ...)` 把 `resources/` 拷贝到 `build/resources/`；新增/修改纹理或 Shader 后重新执行 Configure。也可自行在 `build` 目录启动 `Release/dandelion.exe`，不要从另一个检出目录启动。
+`run_dandelion.bat` 可从任意目录调用：它先检查 `build\Release\dandelion.exe` 与 `build\resources\trail\shaders\trail.vert` 是否存在，缺失时给出明确提示；随后将工作目录设为 `build` 并启动程序。CMake Configure 通过 `file(COPY ...)` 把 `resources/` 复制到 `build/resources/`（Shader、纹理、字体与图标）；新增或修改资源后需重新执行 Configure。也可以进入 `build` 目录手动运行 `Release\dandelion.exe`，但不要从其他工作目录启动，否则相对资源路径无法解析。
 
-`demo/trail_demo_B*` 为 B 的独立验证程序，在主 CMake 中默认关闭；无需构建即可使用正式 Trail Lab。
+`demo/trail_demo_B`、`demo/trail_demo_B2`、`demo/trail_demo_B3` 是成员 B 的独立验证程序，在主 `CMakeLists.txt` 中默认注释关闭；正式 Trail Lab 功能完整集成在 `dandelion` 主程序中，无需构建这些 demo。
 
-## 测试
+示例模型 `examples/cube.obj` 随仓库跟踪（`.gitignore` 的 `*.obj` 规则带 `!examples/cube.obj` 例外），可直接通过 `File → Import File as a Group` 导入用于 Scene Object / Mouse Drag 演示。
+
+## 自动化测试
 
 ```powershell
 cmake -S test -B build-test -DCMAKE_CXX_FLAGS="/DWIN32 /D_WINDOWS /EHsc" -DCMAKE_BUILD_TYPE=Release
 cmake --build build-test --config Release --target test --parallel 4
 Push-Location build-test
 .\Release\test.exe '[trail],[ribbon],[trail-integration],[trail-clock],[trail-lab],[trail-modes],[trail-source],[mouse-input]'
+.\Release\test.exe '[basic]'
 .\Release\test.exe
 Pop-Location
 ```
 
-测试以 `build-test` 为工作目录；旧几何/渲染用例中的 `../input`、`../ans` 路径以此为基准。不要为了跑全量测试自行生成或替换参考样本。
+- 第一个过滤运行全部 Trail 专项用例，覆盖 `[trail-source]` 与 `[mouse-input]`。
+- 第二个过滤运行基础用例。
+- 不带过滤运行全量测试；必须在 `build-test` 目录下运行，因为原 Dandelion 几何/渲染用例使用 `../input`、`../ans` 相对路径。不要为了跑通全量测试自行生成或替换参考样本。
 
-## 验证结果与已知限制
+## GitHub Actions
 
-2026-12-18 使用 `git archive` 从 `8df7c66` 导出仅含 Git 跟踪文件的干净副本，重新 Configure，Release 主程序和测试程序均构建成功；实际启动后五套预设及新增 Shader/纹理均正常。Trail 专项 **31 例、2466 条断言通过**。全量 **36 例中 33 例通过、3 例失败**（2481/2484 条断言通过）。原始 Dandelion 的 `Loop Subdivision`、`Rasterizer Renderer`、`Whitted Renderer` 三个用例依赖仓库未提供的 `input/` 和 `ans/` 样本：前者在加载 `../input/geometry/cube.obj` 时失败，后两者找不到 `../input/rendering`。核对已跟踪文件后确认样本目录不存在；单靠更改工作目录无法补齐样本。这不影响 Trail 专项测试，但不能声称全量通过。保留全部测试源码和失败结果；如课程提供官方样本，放在仓库根目录 `input/`、`ans/` 后按原路径重测。
+`.github/workflows/windows-build-test.yml` 在 `windows-2022` runner 上执行：
 
-最终视觉优化后，在 `feature/trail-final` 集成工作区重新构建 Release 主程序与测试目标，使用该目录的 `run_dandelion.bat` 实际启动并验收预设；Trail 专项 **31 例、2470 条断言通过**。新增断言只核对 Hybrid 粒子类型、直线运动及预设相机等配置。此轮没有重新导出干净副本，也没有重新运行缺少官方样本的全量测试；上段的干净构建和全量结果保留为此前验收记录。
+1. `actions/checkout@v4`、`ilammy/msvc-dev-cmd@v1`、`lukka/get-cmake@latest`；
+2. Configure 并构建 Release 主程序 `dandelion`；
+3. Configure 并构建 Release 测试目标 `test`；
+4. 运行全部 Trail 专项过滤（同上，含 `[trail-source]`、`[mouse-input]`）；
+5. 运行 `[basic]` 过滤。
 
-六套预设最终验收时再次从当前集成 worktree 构建 Release 主程序与测试目标，使用 `run_dandelion.bat` 启动；Trail 专项 **31 例、2478 条断言通过**。新增 Smoke、Star 光晕与 Cube 参数的断言，不改变 A/B 核心算法。GUI 实机检查了六套预设、三种显示模式、暂停旋转、Reset、Auto Replay 和旧拖尾自然消散。此轮未重新导出干净副本，也未重跑缺失官方样本的全量测试。
+工作流不再下载官方预编译 Dandelion 库（`ray/aabb/bvh` 均由源码编译）。全量测试中依赖缺失官方样本的三个既有失败不在 CI 中运行，原因见下节；CI 因此只把 Trail 专项与基础用例作为通过门槛。
 
-2026-12-18 晚完成 Hybrid Trail（星尘能量拖尾）与 Digital Dissolve (3D Cube) 视觉优化后，在当前 `feature/trail-final` worktree 重新完成 Release 主程序与测试目标构建；Trail 专项 **31 例、2484 条断言通过**。新增断言核对 Hybrid 条带宽度大于星尘尺寸、星尘尺寸范围与圆点/星星比例、Stardust Blend 默认值以及 Cube Enhanced 材质默认开启等 C 侧预设配置。实际启动最新版 GUI，使用相同相机与相同等待时长（约 2.2 秒模拟时刻）分别截取 Hybrid 与 Cube 的优化前后画面；检查了 Hybrid 的 Ribbon Only / Particle Only / Combined 切换、Cube 的暂停旋转与 Basic/Enhanced 同帧对照、两者的拖尾生成/运动/扩散/自然消散，以及 Energy、Fire、Smoke、Star & Glow 四套预设的回归外观。对照截图见 `docs/images/trail_stardust_digital/` 与 [演示指南](TRAIL_SHOWCASE_GUIDE.md)。此轮同样未重新导出干净副本，也未重跑缺少官方样本的全量测试。
+## 测试结果与已知限制
 
-2026-12-18 Trail Source 第一阶段（ObjectTrailSource + Trail Lab Trail Source GUI）完成后，重新构建 Release 主程序与测试目标；在临时 Cube/Cow 测试模型上实际启动 GUI 验证：Cube 绑定 Energy 拖尾并沿 Velocity 运动、模型旋转后局部 Attach Offset 发射点随 `object.model()` 旋转、Cube→Cow 目标切换清空旧拖尾、物体停止运动后不再生成新点并自然淡出、Enable Trail 关闭停发，以及切回 Motion Emitter 后抛物线拖尾与 Ribbon Only / Particle Only / Combined 三种显示模式。Trail 专项 **38 例、2874 条断言通过**（新增 `[trail-source]` 6 例、382 条断言）。此轮为补齐 GUI 物体运动所需，按原接口实现了 `Scene::simulation_update()` / `Object::update()` / 四个求解器的最小固定步运动学（不含碰撞）；未重新导出干净副本，也未重跑缺少官方样本的全量测试。说明见 `docs/TRAIL_SOURCE_GUIDE.md`。
+2026-12-19 对最终交付提交做干净副本验证：用 `git archive HEAD` 导出仅含 Git 跟踪文件的干净目录（不含 `build/`、`build-test/`、`imgui.ini`、日志等未跟踪内容），重新 Configure 并构建 Release 主程序与测试目标，均成功。使用导出目录的 `run_dandelion.bat` 启动，`resources/` 下的字体、图标、Trail Shader 与纹理加载正常；实际导入 `examples/cube.obj` 验证 Scene Object + Mouse Drag 与拖尾运行，六套预设均可正常播放。
 
-2026-12-18 Trail Source 第二阶段（Mouse Drag 与 Mouse Cursor）在 `ea94a3b` 上完成后，重新构建 Release 主程序与测试目标并运行测试：新增 `[mouse-input]` **6 例、668 条断言通过**；Trail 专项（含 `[mouse-input]`）**44 例、3553 条断言通过**；`[basic]` 2 例、15 条断言通过；全量仍为 3 个缺少 `../input/` 官方样本的既有失败。实机 GUI（本阶段 Release 构建）验证了 Cube Mouse Drag + Energy 拖尾与松手淡出、Cow Mouse Drag + Hybrid Trail 预设与松手淡出、预设切换保留数据源配置、Mouse Cursor 直线/圆形/波浪轨迹与发射球隐藏、Mouse Cursor 下 Ribbon Only / Particle Only / Combined、GUI 悬停停发、移出窗口后重入无跨屏连线、GUI 点击无发射、切换 Motion Emitter 清空旧拖尾并切回正常绘制、Alt/Ctrl/中键相机操作不触发物体拖拽，以及 Scene Object 物理运动（Velocity X 0.80 m/s）与六套预设 + MotionEmitter 逐套回归。21:40 起本机 Intel Arc 核显驱动曾因 OBS 录屏与浏览器直播视频负载反复 GPU 挂起（事件日志 `LKD_0x141_Tdr:6_IMAGE_igdkmdn64.sys_MTL_KMD_RINGHANG`），导致任意 OpenGL 窗口（含改动前 `cabce07` 旧版）残缺显示；关闭 OBS 与驱动重置无效，重启电脑后同一构建恢复正常，随后补齐全部实机项与截图。未为绕过故障修改渲染器或平台代码。详见 `docs/TRAIL_SOURCE_GUIDE.md` 第 5.4–5.5 节。
+自动化测试结果（同一干净副本）：
 
-仅验证 Windows/MSVC 工具链。星星和圆点 PNG 的原始素材授权信息尚待提供者补充；公开发布前需核实。Cube 渲染使用程序化标准立方体，不依赖 `cube.obj`。
+| 范围 | 用例 | 断言 | 结果 |
+| --- | --- | --- | --- |
+| Trail 专项（`[trail],[ribbon],[trail-integration],[trail-clock],[trail-lab],[trail-modes],[trail-source],[mouse-input]`） | 44 | 3560 | 全部通过 |
+| 其中 `[trail-source]` | 6 | 382 | 全部通过 |
+| 其中 `[mouse-input]` | 6 | 668 | 全部通过 |
+| `[basic]` | 2 | 15 | 全部通过 |
+| 全量测试 | 49 | 3578 | 46 例通过 / 3 例失败；3575 条断言通过 / 3 条失败 |
+
+三个既有失败均源于原 Dandelion 测试缺少仓库未提供的官方样本，与 Trail 改动无关：
+
+1. `Loop Subdivision`：加载 `../input/geometry/cube.obj` 失败；
+2. `Rasterizer Renderer`：找不到 `../input/rendering` 样本；
+3. `Whitted Renderer`：找不到 `../input/rendering` 样本。
+
+核对 Git 跟踪文件后确认 `input/`、`ans/` 目录不存在（`.gitignore` 也忽略 `test/input/`、`test/ans/`）。测试源码与失败输出均如实保留，未修改测试或伪造样本；因此**不能声称全量测试通过**。若课程提供官方样本，将其放到仓库根目录 `input/`、`ans/` 后按原路径重测即可。
+
+其他限制：
+
+- 仅验证 Windows / MSVC x64 工具链；未验证 Linux/macOS。
+- 物体物理为最小固定步运动学（常量加速度积分，无碰撞检测/动量响应）；`Use BVH` 目前不改变碰撞行为。
+- Object 无角速度字段；Attach Offset 为零时物体仅自转不会发射拖尾。
+- 星星/圆点 PNG 的原始素材授权信息尚待提供者补充，公开发布前需核实。
+- 程序默认不限帧；核显在 OBS 录屏与硬件加速视频同时运行的高负载下曾触发驱动 TDR，重启后恢复，未通过修改渲染器绕过，详见 [Trail Source 指南](TRAIL_SOURCE_GUIDE.md#附录驱动故障记录与恢复说明)。

@@ -1,6 +1,6 @@
 # Dandelion Trail Effects
 
-基于 [XJTU-Graphics Dandelion](https://github.com/XJTU-Graphics/dandelion) 的计算机图形学课程项目。`feature/trail-final` 将条带拖尾、三种粒子拖尾、实时渲染和演示控制整合进同一个 Dandelion 主程序。
+基于 [XJTU-Graphics Dandelion](https://github.com/XJTU-Graphics/dandelion) 的计算机图形学课程项目。`feature/trail-final` 将条带拖尾、三种粒子拖尾、场景物体/鼠标交互拖尾、实时渲染与紧凑的图形化编辑控制整合进同一个 Dandelion 主程序。
 
 ## 快速开始（Windows）
 
@@ -16,26 +16,110 @@ cmake --build build --config Release --target dandelion --parallel 4
 
 启动脚本将工作目录设为 `build`；CMake 配置时复制 `resources/` 到 `build/resources/`。新增或更新资源后重新执行 Configure。完整命令、测试与常见问题见 [构建指南](docs/BUILDING.md)。
 
-## 演示
+## 功能清单
 
-进入 **Simulate → Trail Lab → Showcase Presets**，选择预设后点击 **Play Selected Preset**。演示预设会同时设置运动、算法、显示模式、视觉风格和渲染参数，并恢复演示相机。
+- **六套展示预设**：Energy、Fire、Smoke、Star & Glow、Digital Dissolve（3D Cube）、Stardust（Hybrid Trail），完整设置运动轨迹、拖尾参数、显示模式、视觉风格与渲染参数。
+- **三种拖尾数据源**：`Motion Emitter`（原有预设轨迹）、`Scene Object`（任意场景物体）、`Mouse Cursor`（视口光标）。
+- **鼠标交互**：`Scene Object + Mouse Drag` 可在视口中左键直接拖动目标物体并生成拖尾；`Mouse Cursor` 可在视口中移动光标绘制拖尾，静止、悬停 GUI、离开视口时停发，重入不产生跨屏连线。
+- **条带与粒子**：Ribbon / Particle / Both 三种显示模式；Billboard、Star & Glow、3D Cube 三种粒子类型；Energy / Fire / Natural (Smoke) 三种视觉风格；Smoke Detail、Cube Material、Stardust Blend 等 Basic/Enhanced 材质参数。
+- **场景物理运动**：补齐最小固定步运动学（Forward Euler / RK4 / Backward Euler / Symplectic Euler，Simulation FPS 可调），通过 Scene 子页的 Physical Properties 设置 Velocity / Force 驱动物体，供 Scene Object 拖尾跟随真实物理运动。
+- **视口与界面**：紧凑石墨风格 GUI，Tools 左侧固定标签（Layout / Model / Render / Simulate）、Simulate 下 Trail / Scene 子页、属性表、固定播放控制区；Simulate 视口工具栏提供 `Workspace | Showcase | Grid | Axes | Restore Camera`，Workspace 使用有限范围细网格与暗色坐标轴，Showcase 隐藏网格与坐标轴且不重置拖尾。
+- **交付与验证**：`examples/cube.obj` 示例模型、`run_dandelion.bat` 启动脚本、Trail 专项 Catch2 自动化测试与 GitHub Actions Windows 构建测试。
 
-| 预设 | 主要展示 | 截图 |
-| --- | --- | --- |
-| Energy Trail | 连续蓝青能量条带、柔和脉动与 Billboard 粒子 | [查看](docs/images/trail_showcase_final/final_energy.png) |
-| Fire Trail | 噪声扰动的火焰条带、暖色火星与上升弧线 | [查看](docs/images/trail_showcase_final/final_fire.png) |
-| Smoke Trail | 复用 ParticleTrail 的扩张与自然淡出；多尺度噪声形成灰白烟雾纹理 | [查看](docs/images/trail_material_final/smoke_enhanced_same_view.png) |
-| Star & Glow | 星星/圆点双纹理、形状相关光晕与金色发射球 | [查看](docs/images/trail_showcase_final/final_star.png) |
-| Digital Dissolve (3D Cube) | 随机尺寸和朝向、实例化立方体；深蓝/银蓝/青蓝数字碎片拖尾，Blinn–Phong 高光、Fresnel 与青蓝发射球 | [查看](docs/images/trail_stardust_digital/cube_after_same_camera.png) |
-| Hybrid Trail | 青蓝外缘/浅青白核心的 Energy Ribbon 与围绕条带分布的浅金–冰青星尘（Stardust Trail） | [查看](docs/images/trail_stardust_digital/hybrid_combined.png) |
+## 界面与演示操作
 
-[完整控制界面](docs/images/trail_showcase/gui_overview.png) · [演示操作和录屏顺序](docs/TRAIL_SHOWCASE_GUIDE.md) · [Hybrid / Cube 优化前后对照与正式截图](docs/TRAIL_SHOWCASE_GUIDE.md#星尘能量拖尾与数字碎片拖尾)
+启动后左侧 **Tools** 面板顶部为 `Layout`、`Model`、`Render`、`Simulate` 四个主标签。拖尾编辑位于 **Simulate → Trail**（默认子页）；**Simulate → Scene** 负责场景物理模拟。原有 Layout / Model / Render 页面的背景、范围 ±1000 的全尺寸地面网格与操作保持不变。
 
-[Smoke / Cube 同一时刻的 Basic 与 Enhanced 对照、暂停和旋转验收](docs/TRAIL_MATERIAL_FINISH.md)。在 **Rendering Settings** 中调节 **Smoke Detail**、**Cube Material** 或 **Hybrid Trail 的 Stardust Blend**，`0` 是此前的基础外观，`1` 是最终增强材质；三套预设默认使用 `1`。Cube 的 Particle Type 仍为 `3D Cube`，Basic 保持原始 Lambert 银灰外观。
+### 1. Effect Presets（预设选择）
 
-**Display & Style** 可切换 Ribbon Only、Particle Only、Combined。Particle Type 有 Billboard、Star & Glow、3D Cube；Smoke 是 Billboard 的 Natural 视觉预设，没有新增数据层。Energy / Fire 作用于 Ribbon 和 Billboard，星光及立方体各自使用独立材质。**Motion / Ribbon / Particle Settings** 的算法参数修改后点击 **Apply & Restart**；显示和渲染参数可实时观察。**Stop / Start / Reset / Restart Trajectory / Auto Replay** 位于播放控制区。关闭 **Emit New Trail** 可观察旧拖尾自然消散；暂停时可旋转相机查看三维立方体。
+- 2×3 按钮：`Energy` / `Fire`、`Smoke` / `Star & Glow`、`Digital Dissolve` / `Stardust`。点击按钮选择预设并写入算法草稿参数（含 Auto Replay 与 Cycle Duration）。
+- `More Presets...` 下拉提供 `Module Defaults`、`Integrated Showcase`、`Custom` 三种额外状态。
+- **Play Preset**：应用当前预设的算法、显示与渲染参数，重启拖尾并开始场景模拟；仅 `Motion Emitter` 会恢复展示相机，`Scene Object` 与 `Mouse Cursor` 保持当前相机。
+- **Apply & Restart**（固定底栏主按钮）：应用当前草稿参数、显示模式、粒子类型与渲染设置，并使用当前数据源重启拖尾；修改 Advanced Parameters 后使用。
+- **Restart Trajectory**：按上一次已应用的算法参数重播拖尾，不重置数据源配置。
 
-**Trail Source（场景物体与鼠标交互拖尾）**：在 **Simulate → Trail Lab → Trail Source** 中，Source Type 支持 `Motion Emitter`（默认，原有预设轨迹）、`Scene Object` 与 `Mouse Cursor`。`Scene Object` 可按稳定 ID 绑定场景中任意导入物体，设置局部 **Attach Offset (Local)** 与 **Enable Trail**，并勾选 **Mouse Drag** 后在三维视口内左键拖动目标物体（保持初始拾取偏移、自动启动模拟、松手停在原处，拖尾自然淡出；Alt/Ctrl + 左键或中键仍控制相机）。`Mouse Cursor` 将视口内光标位置逆投影到经过相机目标点、垂直于相机前向的参考平面，移动光标即绘制拖尾；静止、悬停 GUI、离开视口/失焦或重入视口时不发射且不产生跨屏连线，发射球隐藏。数据源配置独立于展示预设。操作步骤、数据流和验收截图见 [Trail Source 指南](docs/TRAIL_SOURCE_GUIDE.md)。
+### 2. Trail Source（数据源）
+
+- `Source Type`：`Motion Emitter`（默认）/ `Scene Object` / `Mouse Cursor`。
+- **Motion Emitter**：`Motion Mode` 可选 `Uniform Linear` 或 `Projectile`；`Edit Motion` 按钮跳转到 **Advanced Parameters → Motion**（Start Position / Initial Velocity / Gravity，开启 Auto Replay 时还包含 Cycle Duration）。
+- **Scene Object**：`Target Object` 按稳定 ID 列出场景物体（`名称 (ID: n)`）；`Attach Offset` 为物体局部 XYZ 偏移，经 `Object::model()` 变换到世界坐标；`Enable Trail` 控制是否为运动物体发射；勾选 `Mouse Drag` 后可在三维视口中左键拖动目标物体，保持初始拾取偏移、自动启动模拟，松手后停在原处并让已有拖尾自然淡出。Alt/Ctrl + 左键或中键仍用于相机操作。
+- **Mouse Cursor**：`Enable Trail` 控制是否发射。在视口内移动光标即可绘制，位置逆投影到经过相机目标点、垂直于相机前向的参考平面；静止、悬停 GUI、离开视口/窗口失焦时停止新增发射，重新进入视口后不产生跨屏连线；该模式下隐藏发射球。
+- 数据源配置（Source Type / Target / Offset / Mouse Drag / Mouse Cursor）独立于展示预设，切换预设不会覆盖；切换数据源或目标时立即清空旧拖尾，目标缺失时显示 `Missing object (ID: n)` 并安全停发。
+
+**用示例 Cube 演示 Scene Object 与 Mouse Drag：**
+
+1. `File → Import File as a Group`，选择仓库中的 `examples/cube.obj`（导入后物体显示为 `Cube (ID: 0)`）。
+2. 进入 **Simulate → Trail**，将 `Source Type` 设为 `Scene Object`，`Target Object` 选择 `Cube (ID: 0)`，按需要勾选 `Enable Trail` 与 `Mouse Drag`。
+3. 在三维视口内按住左键拖动 Cube：Cube 跟随鼠标移动并持续生成当前预设的拖尾；松开左键后 Cube 停在原处，旧拖尾按生命周期淡出。
+4. 若改用物理运动：切到 **Simulate → Scene**，在场景树中选中 Cube，在 `Physical Properties` 设置 `Velocity (m/s)`，点击 `Start`（`Stop` 冻结、`Reset` 恢复并清空拖尾）。物理 Start/Stop 与底栏 `Emit New Trail` 相互独立。
+
+详细步骤、数据流与验收截图见 [Trail Source 指南](docs/TRAIL_SOURCE_GUIDE.md)。
+
+### 3. Display（显示）
+
+- `Display Mode`：`Ribbon` / `Particle` / `Both` 三段按钮，实时生效。
+- `Particle Type`：`Billboard` / `Star & Glow` / `3D Cube`；修改后需点击 `Apply & Restart` 应用。
+- `Visual Style`：`Energy` / `Fire` / `Natural (Smoke)`，作用于条带与 Billboard。
+- `Billboard Appearance`：仅 `Particle Type = Billboard` 时显示（`Billboard` / `Glow Sprite`）。
+- `Show Emitter`：显示或隐藏 Motion Emitter / Scene Object 的发射球（Mouse Cursor 模式不显示）。
+
+### 4. Advanced Parameters（高级参数）
+
+四个分组默认折叠：
+
+- **Motion**（仅 Motion Emitter）：Start Position、Initial Velocity、Gravity；`Auto Replay` 开启时显示 Cycle Duration。
+- **Ribbon**：宽度起止、寿命、采样距离/角度、最大样本数、平滑细分、自适应采样、宽度曲线/幂次、Camera Facing、Arc Length UV、渐隐/颜色/透明度等。
+- **Particles**：发射率、寿命、尺寸、透明度、颜色、初速度/方向、重力等（随粒子类型显示对应参数）。
+- **Rendering**：`Show Ribbon`、`Show Particles`（图层开关）、Ribbon Opacity、Ribbon Flow Speed、Particle Opacity、Particle Size Scale、Near/Far Glow Intensity、`Stardust Blend`、Cube Light Intensity、`Smoke Detail`、`Cube Material` 及 `Reset Rendering Parameters`。渲染参数调整可实时观察。
+
+### 5. 固定播放控制区与 Scene 子页
+
+- Trail 子页底部固定两行：`Apply & Restart`、`Restart Trajectory`；`Emit New Trail`（全局停发开关）、`Auto Replay`（仅在 Motion Emitter 数据源显示）。关闭 `Emit New Trail` 可观察旧拖尾自然消散。
+- **Simulate → Scene**：`Kinetic Solver`、`Simulation FPS`、`Use BVH`、`Simulation Control`（`Start` / `Stop` / `Reset`）、场景树与 `Physical Properties`（Mass、Velocity (m/s)、Force (N)）。Reset 同时清空拖尾；该页的 Start/Stop 控制物理模拟，不替代拖尾发射开关。
+
+### 6. 视口模式（Simulate 右上角工具栏）
+
+`Workspace | Showcase | Grid | Axes | Restore Camera` 仅出现在 Simulate 视口，切换不重置拖尾、不修改数据源或相机：
+
+- **Workspace**：背景 `#1C2128`，有限范围（±14）地面网格，颜色 `#272E36`、约 1 个物理像素细线；世界坐标轴使用柔和配色；`Grid` / `Axes` 可分别开关。
+- **Showcase**：背景 `#101217`，隐藏地面网格与世界坐标轴，`Grid` / `Axes` 置灰。
+- **Restore Camera**：将相机恢复到当前预设的展示机位。
+- 视口模式独立于展示预设：选择预设不会自动切换 Workspace/Showcase 或覆盖 Grid/Axes 开关。
+
+## 六套预设
+
+六套预设共用 Motion Emitter 与固定步进时钟；按钮名与完整名称对应关系见下表。下图为最终 Release 构建在 Showcase 视口下逐套点击 `Play Preset` 的实机截图（约 1.5 秒模拟时刻）。
+
+| 预设按钮 / 名称 | 显示 / 类型 / 风格 | 主要参数 | 最终实机截图 |
+| --- | --- | --- | --- |
+| `Energy` / Energy Trail | Both / Billboard / Energy | 原抛物线，3.2 秒循环；Ribbon 宽 0.28、寿命 2.1 秒；粒子 115/s；UV 流速 0.28 | [查看](docs/images/final_delivery/preset_energy.png) |
+| `Fire` / Fire Trail | Both / Billboard / Fire | 较陡上升抛物线，3.3 秒循环；Ribbon 宽 0.35；暖色火星 78/s、寿命 1.45 秒；UV 流速 0.42 | [查看](docs/images/final_delivery/preset_fire.png) |
+| `Smoke` / Smoke Trail | Particle / Billboard / Natural (Smoke) | 400/s、寿命 2 秒、初始尺寸 0.17、末端扩大 1.55 倍；多尺度噪声、普通 Alpha 混合 | [查看](docs/images/final_delivery/preset_smoke.png) |
+| `Star & Glow` | Particle / Star & Glow / Energy | 斜向抛物线，3.1 秒循环；星 12/s、圆点 24/s；近/远光晕 0.22 / 0.055；金色发射球 | [查看](docs/images/final_delivery/preset_star_glow.png) |
+| `Digital Dissolve` / Digital Dissolve (3D Cube) | Particle / 3D Cube | 纵深抛物线，2.8 秒循环；立方体 78/s、寿命 1.7 秒、尺寸 0.10–0.25、淡出起点 0.55；深蓝/银蓝/青蓝 Enhanced 材质（Cube Material = 1） | [查看](docs/images/final_delivery/preset_digital_dissolve.png) |
+| `Stardust` / Hybrid Trail | Both / Star & Glow / Energy | 匀速直线，3.4 秒循环；Ribbon 宽 0.33、青蓝外缘与浅青白核心；星 16/s（尺寸 0.10–0.15）、圆点 32/s；近/远光晕 0.15 / 0.028；Stardust Blend = 1 | [查看](docs/images/final_delivery/preset_stardust.png) |
+
+技术说明：Smoke 复用成员 B 的 ParticleTrail，在 Billboard Shader 中加入连续噪声、UV 翻滚与年龄明暗变化，并非流体模拟；Star & Glow 复用 B2 的双纹理与形状相关近/远光晕（倍率 1.8 / 2.6，模糊半径 0.09，加法混合）；Digital Dissolve 复用 B3 的实例化立方体与方向光，在 C 侧 Shader 实现深蓝/银蓝/青蓝数字碎片材质、Blinn–Phong 高光与 Fresnel，它属于视觉材质风格而非真实网格分解算法；Hybrid Trail 将青蓝外缘/浅青白核心的 Energy Ribbon 与浅金–冰青星尘结合，`Stardust Blend`（Advanced → Rendering）可从 `0` 的原始配色连续过渡到 `1` 的最终配色。Basic/Enhanced 同帧对照、暂停旋转与自然消散见 [材质验收说明](docs/TRAIL_MATERIAL_FINISH.md) 与 [演示指南](docs/TRAIL_SHOWCASE_GUIDE.md)。
+
+## 最终界面截图
+
+以下截图位于 `docs/images/ui_review_after/`，为最终 GUI 设计验收截图；`docs/images/final_delivery/` 为最终 Release 构建的六套预设截图。
+
+| 画面 | 截图 | 画面 | 截图 |
+| --- | --- | --- | --- |
+| Trail 默认页（Workspace） | [01](docs/images/ui_review_after/01_trail_default.png) | Workspace 运行 Energy | [02](docs/images/ui_review_after/02_workspace_energy.png) |
+| Workspace 运行 Stardust | [03](docs/images/ui_review_after/03_workspace_stardust.png) | Showcase 运行 Stardust | [04](docs/images/ui_review_after/04_showcase_stardust.png) |
+| Scene Object + Mouse Drag | [05](docs/images/ui_review_after/05_scene_object_drag.png) | Mouse Cursor 轨迹 | [06](docs/images/ui_review_after/06_mouse_cursor.png) |
+| Advanced → Motion | [07](docs/images/ui_review_after/07_advanced_motion.png) | Advanced → Ribbon | [08](docs/images/ui_review_after/08_advanced_ribbon.png) |
+| Advanced → Particles | [09](docs/images/ui_review_after/09_advanced_particles.png) | Advanced → Rendering | [10](docs/images/ui_review_after/10_advanced_rendering.png) |
+| Scene 子页与物理属性 | [11](docs/images/ui_review_after/11_scene_subpage.png) | Layout 页面（原网格） | [12](docs/images/ui_review_after/12_layout_normal.png) |
+| Render → Trail Effects | [13](docs/images/ui_review_after/13_render_tab_trail_effects.png) | 缩小窗口布局 | [14](docs/images/ui_review_after/14_resized_window.png) |
+
+`docs/images/ui_review/` 保存 GUI 改造前的 26 张设计审查截图，作为历史记录保留；`docs/images/trail_*` 保存各阶段视觉与交互验收截图。
+
+## 示例模型
+
+仓库提供 [examples/cube.obj](examples/cube.obj)：`o Cube`，24 个顶点（每面独立 4 顶点）、12 个三角面，边长 0.8，无纹理/法线依赖，可被 Assimp 直接导入，适合演示 Scene Object、Mouse Drag 与物理运动。`.gitignore` 默认忽略 `*.obj`（编译产物），本项目以 `!examples/cube.obj` 显式保留该示例模型并纳入 Git 跟踪。导入方式见上文 [Trail Source](#2-trail-source数据源)。
 
 ## 实现和分工
 
@@ -43,14 +127,31 @@ cmake --build build --config Release --target dandelion --parallel 4
 | --- | --- |
 | A | `src/trail/ribbon/`：轨迹采样、条带网格、生命周期、相机朝向 |
 | B | `src/trail/particle/`、`src/trail/motion/`：普通粒子、星圆混合粒子、立方体粒子和运动发射源；`demo/trail_demo_B*` 为独立验证程序，默认不构建 |
-| C | 公共接口、`src/trail/effects/` GPU 渲染、`src/trail/source/` 数据源与鼠标拖拽/光标交互、`src/render/preview_renderer.*` 主程序接入、`src/ui/toolbar.*` / `controller.*` GUI 与输入、Shader/资源管理、预设、集成测试和交付 |
+| C | 公共接口、`src/trail/effects/` GPU 渲染、`src/trail/source/` 数据源与鼠标拖拽/光标交互、`src/render/preview_renderer.*` 主程序接入、`src/ui/toolbar.*` / `controller.*` GUI 与输入、Shader/资源管理、预设、集成测试和最终交付 |
 
-`MotionEmitter` 或 `ObjectTrailSource` 产生统一发射位置；`TrailFixedStepClock` 在固定子步更新 Ribbon 和当前粒子数据层。`TrailRenderer` 使用动态缓冲与批量绘制渲染条带/Billboard、双纹理星光；立方体使用静态面法线网格和实例化绘制。渲染器保存并恢复修改过的 OpenGL 状态。目录详见 [接口文档](docs/INTERFACE.md) 和各模块 README。
+`MotionEmitter`、`ObjectTrailSource` 或 `MouseTrailSource` 产生统一发射位置；`TrailFixedStepClock` 在固定子步更新 Ribbon 和当前粒子数据层。`TrailRenderer` 使用动态缓冲与批量绘制渲染条带/Billboard、双纹理星光；立方体使用静态面法线网格和实例化绘制；渲染器保存并恢复修改过的 OpenGL 状态。目录与接口详见 [接口文档](docs/INTERFACE.md)、[开发说明](docs/DEVELOPMENT.md) 和各模块 README。
 
 ## 验证与限制
 
-在 Windows + VS 2022 上完成干净源码 Release 构建。Trail Source 第二阶段（Mouse Drag + Mouse Cursor）重新构建 Release 主程序与测试目标：Trail 专项（含新增 `[mouse-input]` 6 例 / 668 条断言）**44 例 / 3553 条断言通过**，`[basic]` 2 例 / 15 条断言通过；实机 GUI 验证了 Cube Mouse Drag + Energy 拖尾与松手淡出、Cow Mouse Drag + Hybrid Trail 预设（数据源配置跨预设保留）与松手淡出、Mouse Cursor 直线/圆形/波浪轨迹及发射球隐藏、Ribbon Only / Particle Only / Combined、GUI 悬停/离窗重入无连线/切源与 GUI 点击无异常发射、Alt/Ctrl/中键相机冲突，以及 Scene Object 物理运动与六套预设 + MotionEmitter 逐套回归。此前第一阶段完成了 Cube/Cow 绑定、旋转 Attach Offset、切换目标、停止淡出、Enable Trail 与 MotionEmitter 三种显示模式回归。原 Dandelion 的三个通用几何/渲染测试依赖仓库未提供的 `input/`、`ans/` 样本，保留测试并在 [构建指南](docs/BUILDING.md#验证结果与已知限制) 中说明。验收中途本机 Intel Arc 核显驱动曾因 OBS 录屏 + 浏览器直播视频负载出现 TDR（重启后恢复），已如实记录于 [Trail Source 指南](docs/TRAIL_SOURCE_GUIDE.md) 第 5.5 节。仅验证 Windows/MSVC。
+2026-12-19 从最终 Git 跟踪文件导出的干净副本（`git archive`，不含 `build/` 等未跟踪内容）重新完成 Release 主程序与测试目标构建；`run_dandelion.bat` 正常检查资源并从 `build/Release` 启动，`resources/`（Shader、纹理、字体、图标）加载正常；实际导入 `examples/cube.obj` 验证 Scene Object + Mouse Drag 基本演示与六套预设显示。自动化测试结果：
+
+- Trail 专项（`[trail],[ribbon],[trail-integration],[trail-clock],[trail-lab],[trail-modes],[trail-source],[mouse-input]`）：**44 例 / 3560 条断言全部通过**，其中 `[trail-source]` 6 例 / 382 条、`[mouse-input]` 6 例 / 668 条。
+- `[basic]`：2 例 / 15 条断言通过。
+- 全量测试：**49 例中 46 例通过、3 例失败；3578 条断言中 3575 条通过、3 条失败**。三个既有失败均为原 Dandelion 用例缺少仓库未提供的官方样本：`Loop Subdivision` 加载 `../input/geometry/cube.obj` 失败，`Rasterizer Renderer` 与 `Whitted Renderer` 找不到 `../input/rendering`。样本目录不在 Git 跟踪文件中，未修改测试、未伪造样本，也不声称全量通过；如课程提供 `input/`、`ans/` 可按原路径重测。详见 [构建指南](docs/BUILDING.md#测试结果与已知限制)。
+
+GitHub Actions（`.github/workflows/windows-build-test.yml`）在 `windows-2022` 上从源码构建主程序与测试，已移除不需要的官方预编译 Dandelion 库下载步骤，并运行上述全部 Trail 专项过滤与 `[basic]` 测试。
+
+其他已知限制：仅验证 Windows + MSVC x64；物体物理为最小固定步运动学，不含碰撞检测/动量响应，`Use BVH` 目前不影响碰撞；Object 没有角速度字段，自转需在 Layout 页调整旋转或由单元测试验证，且 Attach Offset 为零时物体仅自转不发射；不支持骨骼/蒙皮附着点、父子层级或子节点局部偏移，多 mesh 文件导入后每个 mesh 是独立 Object；目标被删除/场景重置时旧拖尾按既有生命周期淡出（切换数据源/目标则立即清空）；星星/圆点 PNG 的更早原始素材作者与授权信息尚未取得，公开再分发前需由提供者补充；程序默认不限帧，核显在 OBS 录屏与硬件加速视频同时运行的高负载下曾出现驱动 TDR，重启后恢复且未修改渲染器绕过，详见 [Trail Source 指南](docs/TRAIL_SOURCE_GUIDE.md) 附录。
+
+## 文档导航
+
+- [构建、启动与验证](docs/BUILDING.md)
+- [最终演示指南](docs/TRAIL_SHOWCASE_GUIDE.md)
+- [Trail Source（场景物体与鼠标交互）指南](docs/TRAIL_SOURCE_GUIDE.md)
+- [Smoke 与 Cube 最终材质验收](docs/TRAIL_MATERIAL_FINISH.md)
+- [Trail Lab 旧入口](docs/TRAIL_LAB_GUIDE.md)（重定向）
+- [接口文档](docs/INTERFACE.md) · [开发说明](docs/DEVELOPMENT.md) · [成员 B 贡献记录](docs/logB/.README.md)
 
 ## 许可与素材
 
-保留原始 Dandelion 的 [MPL-2.0 许可](LICENSE)、原始源码与第三方 `deps/` 中的许可证；原框架及贡献者信息见 [上游仓库](https://github.com/XJTU-Graphics/dandelion)。星星和圆点 PNG 位于 `resources/trail/textures/`，由组内集成提交提供；其更早的原始素材作者/授权信息尚未取得，若公开再分发需由提供者补充来源。其他新增 Shader 和渲染代码为本组课程实现。
+保留原始 Dandelion 的 [MPL-2.0 许可](LICENSE)、原始源码与第三方 `deps/` 中的许可证；原框架及贡献者信息见 [上游仓库](https://github.com/XJTU-Graphics/dandelion)。星星和圆点 PNG 位于 `resources/trail/textures/`，由组内集成提交提供；其更早的原始素材作者/授权信息尚未取得，若公开再分发需由提供者补充来源。其他新增 Shader 和渲染代码、`examples/cube.obj` 为本组课程实现。

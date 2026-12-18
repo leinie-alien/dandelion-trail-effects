@@ -1,6 +1,6 @@
 # Smoke 与 Cube 最终材质验收
 
-在 `feature/trail-final` 的 **Simulate → Trail Lab → Showcase Presets** 中选择 Smoke Trail 或 Digital Dissolve (3D Cube)，点击 **Play Selected Preset**。展开 **Rendering Settings**，用 **Smoke Detail** 或 **Cube Material** 实时比较：`0` 为原始 Basic，`1` 为最终 Enhanced。两套预设默认选用 Enhanced；修改滑块不重置粒子算法和轨迹。
+在 `feature/trail-final` 的 **Simulate → Trail → Effect Presets** 中选择 `Smoke` 或 `Digital Dissolve`，点击 **Play Preset**。展开 **Advanced Parameters → Rendering**，用 **Smoke Detail** 或 **Cube Material** 实时比较：`0` 为原始 Basic，`1` 为最终 Enhanced。两套预设默认选用 Enhanced；修改滑块不重置粒子算法和轨迹（早期截图使用旧界面布局，参数与效果相同）。
 
 | 效果 | Basic，同一暂停时刻 | Enhanced，同一暂停时刻 |
 | --- | --- | --- |

@@ -8,6 +8,8 @@ build-test/
 *.lo
 *.o
 *.obj
+# Tracked example mesh for Scene Object / Mouse Drag demos
+!examples/cube.obj
 *.pdb
 # Precompiled Headers
 *.gch
