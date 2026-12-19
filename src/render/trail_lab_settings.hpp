@@ -217,7 +217,7 @@ struct TrailLabSettings
             motion.start_position = Eigen::Vector3f(0.0f, 0.25f, 0.0f);
             motion.wave_span = 1.25f;
             motion.wave_amplitude = 0.55f;
-            motion.wave_depth = 0.45f;
+            motion.wave_depth = 0.35f;
             motion.wave_frequency = 1.5f;
             cycle_duration = 4.2f;
             ribbon.lifetime = 3.9f;
@@ -225,9 +225,9 @@ struct TrailLabSettings
             ribbon.sample_distance = 0.035f;
             ribbon.sample_angle = 0.10f;
             ribbon.adaptive_sampling = true;
-            ribbon.width_start = 0.40f;
-            ribbon.width_end = 0.0f;
-            ribbon.width_curve = RibbonWidthCurve::Sine;
+            ribbon.width_start = 0.30f;
+            ribbon.width_end = 0.04f;
+            ribbon.width_curve = RibbonWidthCurve::Linear;
             ribbon.width_power = 1.0f;
             ribbon.camera_facing = false;
             ribbon.up = Eigen::Vector3f(0.0f, 1.0f, 0.0f);
@@ -335,8 +335,8 @@ struct TrailLabSettings
         if (preset == TrailLabPreset::SmokeTrail) return Eigen::Vector3f(0.0f, 1.45f, 7.8f);
         if (preset == TrailLabPreset::Cube) return Eigen::Vector3f(1.25f, 1.75f, 7.6f);
         if (preset == TrailLabPreset::HybridTrail) return Eigen::Vector3f(-0.45f, 1.55f, 6.4f);
-        if (preset == TrailLabPreset::SilkRibbon) return Eigen::Vector3f(0.0f, 1.30f, 7.1f);
-        if (preset == TrailLabPreset::HelixTrail) return Eigen::Vector3f(2.2f, 1.05f, 6.4f);
+        if (preset == TrailLabPreset::SilkRibbon) return Eigen::Vector3f(-1.30f, 4.0f, 5.8f);
+        if (preset == TrailLabPreset::HelixTrail) return Eigen::Vector3f(0.75f, 0.75f, 5.12f);
         return Eigen::Vector3f(0.0f, 1.35f, 7.8f);
     }
 
@@ -345,8 +345,8 @@ struct TrailLabSettings
         if (preset == TrailLabPreset::SmokeTrail) return Eigen::Vector3f(0.0f, 0.15f, 0.0f);
         if (preset == TrailLabPreset::Cube) return Eigen::Vector3f(-0.15f, 0.25f, 0.0f);
         if (preset == TrailLabPreset::HybridTrail) return Eigen::Vector3f(-0.95f, 0.20f, 0.0f);
-        if (preset == TrailLabPreset::SilkRibbon) return Eigen::Vector3f(0.0f, 0.12f, 0.0f);
-        if (preset == TrailLabPreset::HelixTrail) return Eigen::Vector3f(-0.05f, -0.12f, 0.0f);
+        if (preset == TrailLabPreset::SilkRibbon) return Eigen::Vector3f(-1.30f, 0.15f, -0.35f);
+        if (preset == TrailLabPreset::HelixTrail) return Eigen::Vector3f(-0.95f, -0.12f, 0.32f);
         return Eigen::Vector3f(0.0f, 0.5f, 0.0f);
     }
 

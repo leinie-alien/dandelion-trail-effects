@@ -15,9 +15,9 @@ Render 页的 **Trail Effects → Rendering Settings** 与 Simulate 页使用同
 
 **Trail Source** 位于 Effect Presets 下方：默认 `Motion Emitter`；切换为 `Scene Object` 后可绑定任意导入物体（例如仓库自带的 `examples/cube.obj`），设置局部 `Attach Offset` 与 `Enable Trail`，勾选 **Mouse Drag** 后可在三维视口内左键直接拖动目标物体（松手停止、拖尾自然淡出）；切换为 `Mouse Cursor` 后移动鼠标即可在视口中绘制拖尾（静止/悬停 GUI/离开视口停发，重入不连线，发射球隐藏）。数据源及 Mouse Drag / Mouse Cursor 配置独立于预设，切换预设不会覆盖。详细步骤见 [Trail Source 指南](TRAIL_SOURCE_GUIDE.md)。
 
-## 六套预设
+## 展示预设
 
-六套预设共用 Motion Emitter 与固定步进时钟，均开启 Auto Replay（周期随预设变化），各自定义轨迹、算法、显示模式与渲染参数。预设不会自动切换 Workspace/Showcase 或覆盖 Grid/Axes 开关。下图为最终 Release 构建在 Showcase 视口下逐套点击 `Play Preset` 的实机截图（约 1.5 秒模拟时刻）。
+原六套预设共用 Motion Emitter 与固定步进时钟，均开启 Auto Replay（周期随预设变化），各自定义轨迹、算法、显示模式与渲染参数；两套新增纯 Ribbon 预设（Silk Ribbon、Helix Trail）分别由 Wave / Helix 解析轨迹驱动 Motion Emitter，再经 RibbonTrail 采样与动态网格生成。预设不会自动切换 Workspace/Showcase 或覆盖 Grid/Axes 开关。下图为 Release 构建在 Showcase 视口下逐套点击 `Play Preset` 的实机截图（约 1.5–3 秒模拟时刻）。
 
 | 预设（按钮 / 完整名） | 显示 / 类型 / 风格 | 主要参数 | 最终实机截图 |
 | --- | --- | --- | --- |
@@ -27,8 +27,8 @@ Render 页的 **Trail Effects → Rendering Settings** 与 Simulate 页使用同
 | Star & Glow（`Star & Glow`） | Particle / Star & Glow / Energy | 斜向抛物线，3.1 秒循环；星 20/s（尺寸 0.09–0.18）、圆点 36/s（尺寸 0.025–0.06）；近/远光晕 0.12 / 0.025；暖金白色发光光点发射体（无星形/球体轮廓） | [截图](images/visual_polish_final/04_star_glow.png) |
 | Digital Dissolve (3D Cube)（`Digital Dissolve`） | Particle / 3D Cube | 纵深抛物线，2.8 秒循环；立方体 90/s、寿命 1.4 秒、尺寸 0.035–0.10、初速 0.10 / 扩散 0.22、重力 (0, -0.20, 0)、淡出起点 0.40；Enhanced 数字碎片材质（Cube Material = 1）；缓慢自转的银蓝 3D 立方体发射体 | [截图](images/visual_polish_final/05_digital_dissolve.png) |
 | Hybrid Trail（`Stardust`） | Both / Star & Glow / Energy | 匀速直线，3.4 秒循环；Ribbon 宽 0.20、青蓝外缘与浅青白核心；星 16/s（尺寸 0.10–0.15）、圆点 32/s；近/远光晕 0.15 / 0.028；Stardust Blend = 1；冰青发光球发射体 | [截图](images/visual_polish_final/06_stardust.png) |
-| Silk Ribbon（`Silk Ribbon`） | Ribbon Only / Billboard / Silk | Wave 三维波浪，4.2 秒循环；Ribbon 宽 0.40、寿命 3.9 秒、固定 Up、Catmull-Rom 细分 3、自适应采样、Arc Length UV；淡紫→青蓝；默认隐藏发射体 | [截图](images/ribbon_showcase/01_silk_ribbon.png) |
-| Helix Trail（`Helix Trail`） | Ribbon Only / Billboard / Energy | Helix 三维螺旋，4.4 秒循环；Ribbon 宽 0.13、寿命 4.1 秒（约 2.3 圈）、Camera Facing 开启、Catmull-Rom 细分 3、自适应采样、Arc Length UV；青蓝→蓝紫；青白色小光点发射体 | [截图](images/ribbon_showcase/02_helix_trail.png) |
+| Silk Ribbon（`Silk Ribbon`） | Ribbon Only / Billboard / Silk | Wave 非平面三维波段，4.2 秒循环；Ribbon 宽 0.30→0.04、寿命 3.9 秒、Linear 曲线、Width Power 1.0、固定 Up、Catmull-Rom 细分 3、自适应采样、Arc Length UV；淡紫→青蓝；默认隐藏发射体；Showcase 相机 (-1.30, 4.0, 5.8) → (-1.30, 0.15, -0.35) | [截图](images/ribbon_showcase/silk_ribbon_final.png) |
+| Helix Trail（`Helix Trail`） | Ribbon Only / Billboard / Energy | Helix 三维螺旋，4.4 秒循环；Ribbon 宽 0.13、寿命 4.1 秒（约 2.3 圈）、Camera Facing 开启、Catmull-Rom 细分 3、自适应采样、Arc Length UV；青蓝→蓝紫；青白色小光点发射体；Showcase 相机 (0.75, 0.75, 5.12) → (-0.95, -0.12, 0.32) | [截图](images/ribbon_showcase/helix_trail_final.png) |
 
 `More Presets...` 下拉提供 `Module Defaults`（保留 A/B 模块原始配置，关闭 Auto Replay）、`Integrated Showcase`（原集成场景演示轨迹）与 `Custom`（调参后由界面标记为自定义）。
 
@@ -38,7 +38,10 @@ Render 页的 **Trail Effects → Rendering Settings** 与 Simulate 页使用同
 - **Star & Glow** 复用 B2 的双纹理与形状相关近远光晕，倍率仍为 1.8 / 2.6，模糊半径 0.09，光晕采用加法混合。B2 的圆周运动不属于公共 `MotionEmitter`，正式预设沿用抛物线。
 - **Digital Dissolve** 复用 B3 的实例化立方体和方向光，在 C 侧 Shader 中实现深蓝 / 银蓝 / 青蓝数字碎片材质，在 Lambert 漫反射之上加入 Blinn–Phong 高光、适度 Fresnel 与克制的青色边缘提亮。它不包含真实网格分解算法。
 - **Hybrid Trail（Stardust）** 在 Energy Ribbon 路径上加入青蓝外缘、浅青白核心与围绕条带分布的浅金–冰青星尘，由 `Stardust Blend` 控制最终配色混合权重。
-- **Silk Ribbon** 使用独立轻量 `Silk` 材质分支（柔和半透明丝带、无中心强发光/噪声/火焰），Camera Facing 关闭、由固定 Up 构建真实空间条带；**Helix Trail** 由 Helix 解析轨迹驱动发射点，通过 RibbonTrail 历史采样与动态网格生成（非静态螺旋网格）。两套预设的 Geometry Debug 与算法对照截图见 `docs/images/ribbon_showcase/`。
+- **Silk Ribbon** 使用独立轻量 `Silk` 材质分支（柔和半透明丝带、无中心强发光/噪声/火焰），Camera Facing 关闭、由固定 Up 构建真实空间条带；**Helix Trail** 由 Helix 解析轨迹驱动发射点，通过 RibbonTrail 历史采样与动态网格生成（非静态螺旋网格）。
+- **Wave 轨迹**（MotionEmitter）：`p(t) = start + (span·sin(ωt), amplitude·sin(2ωt), depth·(cos(ωt) − 1))`，`v(t) = (span·ω·cos(ωt), 2·amplitude·ω·cos(2ωt), −depth·ω·sin(ωt))`；Silk 预设 `start = (0, 0.25, 0)`、`span = 1.25`、`amplitude = 0.55`、`depth = 0.35`、`ω = 1.5 rad/s`。Z 项使用 `cos(ωt) − 1` 以避免 `ωt = π/2` 处切线竖直导致固定 Up 条带叉乘退化；`reset()` 回到起点并归零速度/计时，`Auto Replay` 轮转时清空旧条带后从新起点开始。
+- **展示相机**：Silk Ribbon 采用约 32° 俯角正面机位 `(-1.30, 4.0, 5.8) → (-1.30, 0.15, -0.35)`，使固定 Up 条带大部分带面可见并居中于右侧视口；Helix Trail 相机 `(0.75, 0.75, 5.12) → (-0.95, -0.12, 0.32)` 距目标约 5.22（原机位约 6.88，缩短约 24%），完整螺旋居中于右侧视口。仅修改默认展示机位，不改变轨迹、宽度、材质、寿命或发射体尺寸。
+- **展示与对照截图**见 `docs/images/ribbon_showcase/`：Silk 前后对照（相同相机与固定脚本模拟时刻；修改前由 `7c89f74` 构建且仅替换展示相机常量）[silk_before.png](images/ribbon_showcase/silk_before.png) → [silk_after.png](images/ribbon_showcase/silk_after.png)；最终展示 [silk_ribbon_final.png](images/ribbon_showcase/silk_ribbon_final.png)、[silk_ribbon_rotated_camera.png](images/ribbon_showcase/silk_ribbon_rotated_camera.png)、[helix_trail_final.png](images/ribbon_showcase/helix_trail_final.png)。Wave 自适应采样对照（同一轨迹、相机、时刻、Sample Distance = 0.10、Sample Angle = 0.05、Smoothing = 0、寿命 3.9 s）：[wave_adaptive_off.png](images/ribbon_showcase/wave_adaptive_off.png)（Raw 58 / Centerline 58 / Vertices 116 / Triangles 114）与 [wave_adaptive_on.png](images/ribbon_showcase/wave_adaptive_on.png)（Raw 150 / Centerline 150 / Vertices 300 / Triangles 298）；高曲率区采样密度约由 8.81 提升至 43.17 样本/单位、低曲率区保持 8.41 样本/单位，采样折线对解析 Wave 的总体平均/最大误差由 0.001650 / 0.004584 降至 0.000249 / 0.001086（详细数据见 README）。Camera Facing 对照 [on](images/ribbon_showcase/11_camera_facing_on.png) / [off](images/ribbon_showcase/12_camera_facing_off.png) 使用相同 Helix 状态、相机与模拟时刻，仅该开关不同。
 
 ## 星尘能量拖尾与数字碎片拖尾
 

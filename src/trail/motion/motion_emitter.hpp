@@ -60,12 +60,12 @@ struct MotionConfig
     /*! \~chinese 重力加速度（世界单位/秒²）；仅抛物线模式生效，设为 (0,0,0) 可退化为匀速。 */
     Eigen::Vector3f gravity = Eigen::Vector3f(0.0f, -9.8f, 0.0f);
 
-    // ---- Wave：p(t) = start_position + (span·sin(ωt), amplitude·sin(2ωt), depth·sin(2ωt)) ----
+    // ---- Wave：p(t) = start_position + (span·sin(ωt), amplitude·sin(2ωt), depth·(cos(ωt) - 1)) ----
     /*! \~chinese Wave 模式：沿 X 方向的波浪半跨度。 */
     float wave_span = 1.15f;
     /*! \~chinese Wave 模式：Y 方向起伏振幅。 */
     float wave_amplitude = 0.45f;
-    /*! \~chinese Wave 模式：Z 方向的纵深摆动幅度（与 Y 同相，形成倾向相机的三维“8”字波段）。 */
+    /*! \~chinese Wave 模式：Z 方向的纵深摆动幅度（与 Y 相差 90°，形成真正非平面三维曲线）。 */
     float wave_depth = 0.42f;
     /*! \~chinese Wave 模式：角频率（弧度/秒）。 */
     float wave_frequency = 1.5f;

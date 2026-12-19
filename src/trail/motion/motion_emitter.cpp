@@ -118,7 +118,7 @@ Eigen::Vector3f MotionEmitter::analytic_position(float t) const
         return m_config.start_position +
                Eigen::Vector3f(m_config.wave_span * std::sin(phase),
                                m_config.wave_amplitude * std::sin(2.0f * phase),
-                               m_config.wave_depth * std::sin(2.0f * phase));
+                               m_config.wave_depth * (std::cos(phase) - 1.0f));
     }
     if (m_config.mode == MotionMode::Helix) {
         const float angle = m_config.helix_angular_speed * t;
@@ -137,7 +137,7 @@ Eigen::Vector3f MotionEmitter::analytic_velocity(float t) const
         const float omega = m_config.wave_frequency;
         return Eigen::Vector3f(m_config.wave_span * omega * std::cos(phase),
                                2.0f * m_config.wave_amplitude * omega * std::cos(2.0f * phase),
-                               2.0f * m_config.wave_depth * omega * std::cos(2.0f * phase));
+                               -m_config.wave_depth * omega * std::sin(phase));
     }
     if (m_config.mode == MotionMode::Helix) {
         const float angle = m_config.helix_angular_speed * t;

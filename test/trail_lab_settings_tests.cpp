@@ -201,7 +201,8 @@ TEST_CASE("Ribbon showcase presets configure Silk Ribbon and Helix Trail", "[tra
     CHECK(lab.ribbon.smoothing_subdivisions > 0);
     CHECK(lab.ribbon.lifetime >= 3.0f);
     CHECK(lab.ribbon.lifetime <= 4.0f);
-    CHECK(lab.ribbon.width_curve == RibbonWidthCurve::Sine);
+    CHECK(lab.ribbon.width_end == Catch::Approx(0.04f));
+    CHECK(lab.ribbon.width_curve == RibbonWidthCurve::Linear);
     CHECK(visual.trail_display == TrailDisplayMode::RibbonOnly);
     CHECK(visual.trail_visual_style == TrailVisualStyle::Silk);
     CHECK_FALSE(visual.trail_show_emitter);

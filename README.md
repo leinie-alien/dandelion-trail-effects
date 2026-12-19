@@ -101,8 +101,8 @@ cmake --build build --config Release --target dandelion --parallel 4
 | `Star & Glow` | Particle / Star & Glow / Energy | 斜向抛物线，3.1 秒循环；星 20/s（尺寸 0.09–0.18）、圆点 36/s（尺寸 0.025–0.06）；近/远光晕 0.12 / 0.025；暖金白色发光光点发射体（无星形/球体轮廓） | [查看](docs/images/visual_polish_final/04_star_glow.png) |
 | `Digital Dissolve` / Digital Dissolve (3D Cube) | Particle / 3D Cube | 纵深抛物线，2.8 秒循环；立方体 90/s、寿命 1.4 秒、尺寸 0.035–0.10、初速 0.10 / 扩散 0.22、重力 (0, -0.20, 0)、淡出起点 0.40；深蓝/银蓝/青蓝 Enhanced 材质（Cube Material = 1）；缓慢自转的银蓝 3D 立方体发射体 | [查看](docs/images/visual_polish_final/05_digital_dissolve.png) |
 | `Stardust` / Hybrid Trail | Both / Star & Glow / Energy | 匀速直线，3.4 秒循环；Ribbon 宽 0.20、青蓝外缘与浅青白核心；星 16/s（尺寸 0.10–0.15）、圆点 32/s；近/远光晕 0.15 / 0.028；Stardust Blend = 1；冰青发光球发射体 | [查看](docs/images/visual_polish_final/06_stardust.png) |
-| `Silk Ribbon` | Ribbon Only / Billboard / Silk | Wave 解析三维“8”字波段，4.2 秒循环；Ribbon 宽 0.40、寿命 3.9 秒、Sine 曲线；Camera Facing 关闭（固定 Up = (0,1,0)）、Catmull-Rom 细分 3、自适应采样、Arc Length UV；淡紫→青蓝渐变；默认隐藏发射体 | [查看](docs/images/ribbon_showcase/01_silk_ribbon.png) |
-| `Helix Trail` | Ribbon Only / Billboard / Energy | Helix 三维螺旋，4.4 秒循环；Ribbon 宽 0.13、寿命 4.1 秒（约 2.3 圈完整螺旋）、Sine 曲线；Camera Facing 开启、Catmull-Rom 细分 3、自适应采样、Arc Length UV；青蓝→蓝紫渐变；小型青白色发光光点发射体 | [查看](docs/images/ribbon_showcase/02_helix_trail.png) |
+| `Silk Ribbon` | Ribbon Only / Billboard / Silk | Wave 非平面三维波段，4.2 秒循环；Ribbon 宽 0.30→0.04、寿命 3.9 秒、Linear 曲线、Width Power 1.0；Camera Facing 关闭（固定 Up = (0,1,0)）、Catmull-Rom 细分 3、自适应采样、Arc Length UV；淡紫→青蓝渐变；默认隐藏发射体；Showcase 相机 (-1.30, 4.0, 5.8) → 目标 (-1.30, 0.15, -0.35) | [查看](docs/images/ribbon_showcase/silk_ribbon_final.png) |
+| `Helix Trail` | Ribbon Only / Billboard / Energy | Helix 三维螺旋，4.4 秒循环；Ribbon 宽 0.13、寿命 4.1 秒（约 2.3 圈完整螺旋）、Sine 曲线；Camera Facing 开启、Catmull-Rom 细分 3、自适应采样、Arc Length UV；青蓝→蓝紫渐变；小型青白色发光光点发射体；Showcase 相机 (0.75, 0.75, 5.12) → 目标 (-0.95, -0.12, 0.32)（距目标约 5.22，较原机位缩短约 24%） | [查看](docs/images/ribbon_showcase/helix_trail_final.png) |
 
 技术说明：Smoke 复用成员 B 的 ParticleTrail，在 Billboard Shader 中加入连续噪声、UV 翻滚与年龄明暗变化，并非流体模拟；Star & Glow 复用 B2 的双纹理与形状相关近/远光晕（倍率 1.8 / 2.6，模糊半径 0.09，加法混合）；Digital Dissolve 复用 B3 的实例化立方体与方向光，在 C 侧 Shader 实现深蓝/银蓝/青蓝数字碎片材质、Blinn–Phong 高光与 Fresnel，它属于视觉材质风格而非真实网格分解算法；Hybrid Trail 将青蓝外缘/浅青白核心的 Energy Ribbon 与浅金–冰青星尘结合，`Stardust Blend`（Advanced → Rendering）可从 `0` 的原始配色连续过渡到 `1` 的最终配色。Basic/Enhanced 同帧对照、暂停旋转与自然消散见 [材质验收说明](docs/TRAIL_MATERIAL_FINISH.md) 与 [演示指南](docs/TRAIL_SHOWCASE_GUIDE.md)。
 
@@ -115,14 +115,26 @@ cmake --build build --config Release --target dandelion --parallel 4
 
 ### Ribbon 展示与几何算法调试
 
-`docs/images/ribbon_showcase/` 保存新增两套纯 Ribbon 预设及 Geometry Debug 的真实 Release 界面截图：
+`docs/images/ribbon_showcase/` 保存两套纯 Ribbon 预设及 Geometry Debug 的真实 Release 界面截图：
 
-- 最终展示：[Silk Ribbon](docs/images/ribbon_showcase/01_silk_ribbon.png)、[Helix Trail](docs/images/ribbon_showcase/02_helix_trail.png)、[Helix Trail 旋转相机](docs/images/ribbon_showcase/03_helix_rotated_camera.png)
+- 最终展示：[Silk Ribbon（最终展示相机）](docs/images/ribbon_showcase/silk_ribbon_final.png)、[Silk Ribbon 旋转相机](docs/images/ribbon_showcase/silk_ribbon_rotated_camera.png)、[Helix Trail（最终展示相机）](docs/images/ribbon_showcase/helix_trail_final.png)、[Helix Trail 旋转相机](docs/images/ribbon_showcase/03_helix_rotated_camera.png)
+- Silk 修改前后对照（相同相机、相同脚本与固定步进模拟时刻）：[修改前](docs/images/ribbon_showcase/silk_before.png) → [修改后](docs/images/ribbon_showcase/silk_after.png)。修改前截图由 `7c89f74` 源构建，仅将 Silk Ribbon 的默认展示相机常量替换为最终相机；轨迹、参数与材质未改动。修改后采用新 Wave 轨迹与最终 Silk 参数。
 - 调试层：[网格线框](docs/images/ribbon_showcase/04_ribbon_wireframe.png)、[原始采样点](docs/images/ribbon_showcase/05_sample_points.png)、[平滑中心线](docs/images/ribbon_showcase/06_centerline.png)
-- 算法对照：[Smoothing = 0](docs/images/ribbon_showcase/07_smoothing_off.png) / [Smoothing = 4](docs/images/ribbon_showcase/08_smoothing_on.png)；[Adaptive Off](docs/images/ribbon_showcase/09_adaptive_off.png) / [Adaptive On](docs/images/ribbon_showcase/10_adaptive_on.png)；[Camera Facing On](docs/images/ribbon_showcase/11_camera_facing_on.png) / [Off](docs/images/ribbon_showcase/12_camera_facing_off.png)；宽度曲线 [Linear](docs/images/ribbon_showcase/13_width_linear.png)、[Sine](docs/images/ribbon_showcase/14_width_sine.png)、[Ease In](docs/images/ribbon_showcase/15_width_ease_in.png)、[Ease Out](docs/images/ribbon_showcase/16_width_ease_out.png)、[Triangle](docs/images/ribbon_showcase/17_width_triangle.png)
+- 算法对照：[Smoothing = 0](docs/images/ribbon_showcase/07_smoothing_off.png) / [Smoothing = 4](docs/images/ribbon_showcase/08_smoothing_on.png)；原 Helix 曲率自适应 [Adaptive Off](docs/images/ribbon_showcase/09_adaptive_off.png) / [Adaptive On](docs/images/ribbon_showcase/10_adaptive_on.png)；Wave 曲率自适应 [Adaptive Off](docs/images/ribbon_showcase/wave_adaptive_off.png) / [Adaptive On](docs/images/ribbon_showcase/wave_adaptive_on.png)；[Camera Facing On](docs/images/ribbon_showcase/11_camera_facing_on.png) / [Off](docs/images/ribbon_showcase/12_camera_facing_off.png)；宽度曲线 [Linear](docs/images/ribbon_showcase/13_width_linear.png)、[Sine](docs/images/ribbon_showcase/14_width_sine.png)、[Ease In](docs/images/ribbon_showcase/15_width_ease_in.png)、[Ease Out](docs/images/ribbon_showcase/16_width_ease_out.png)、[Triangle](docs/images/ribbon_showcase/17_width_triangle.png)
 - 生命周期：[关闭 Emit New Trail](docs/images/ribbon_showcase/18_lifecycle_emit_off.png) → [逐渐缩短/淡出](docs/images/ribbon_showcase/19_lifecycle_fading.png) → [动态网格清空](docs/images/ribbon_showcase/20_lifecycle_empty.png)
 
-实际 GUI 记录的统计（Geometry Debug 面板真实值）：Catmull-Rom 对照（同轨迹，Sample Distance = 0.10，Raw Samples = 109）：Smoothing 0 → Centerline 109 / Vertices 218 / Triangles 216；Smoothing 4 → Centerline 433 / Vertices 866 / Triangles 864。曲率自适应对照（Helix，Sample Distance = 0.10、Sample Angle = 0.04）：Adaptive Off → Raw Samples 73 / Vertices 434；Adaptive On → Raw Samples 216 / Vertices 1292。生命周期对照（Silk Ribbon，停发后）：Raw Samples 151 → 39 → 0，网格最终清空。
+Wave 轨迹在 `MotionEmitter` 中的解析公式（`start_position = (0, 0.25, 0)`，Silk 预设 `span = 1.25`、`amplitude = 0.55`、`depth = 0.35`、`ω = 1.5 rad/s`）：
+
+- 位置：`p(t) = start + (span·sin(ωt), amplitude·sin(2ωt), depth·(cos(ωt) − 1))`
+- 速度：`v(t) = (span·ω·cos(ωt), 2·amplitude·ω·cos(2ωt), −depth·ω·sin(ωt))`
+
+Z 项采用 `cos(ωt) − 1` 而非建议示例中的 `cos(2ωt) − 1`：后者在 `ωt = π/2` 处 `x' = z' = 0`，切线竖直，固定 Up 条带的 `切线 × up` 退化并出现翻面/细线；当前公式保持独立深度变化与闭合非平面曲线，同时避免竖直切线。`t = 0` 时位置回到 `start_position`；`Auto Replay` 触发 `MotionEmitter::reset()` 后从起点重新开始。Wave/Helix 解析位置、速度、`dt = 0`、`reset` 与非法参数稳定性由 `MotionEmitter Wave and Helix analytic trajectories` 测试覆盖。
+
+实际 GUI 记录的统计（Geometry Debug 面板真实值）：Catmull-Rom 对照（同轨迹，Sample Distance = 0.10，Raw Samples = 109）：Smoothing 0 → Centerline 109 / Vertices 218 / Triangles 216；Smoothing 4 → Centerline 433 / Vertices 866 / Triangles 864。原 Helix 曲率自适应对照（Sample Distance = 0.10、Sample Angle = 0.04）：Adaptive Off → Raw Samples 73 / Vertices 434；Adaptive On → Raw Samples 216 / Vertices 1292。生命周期对照（Silk Ribbon，停发后）：Raw Samples 151 → 39 → 0，网格最终清空。
+
+Wave 曲率自适应对照（Silk Ribbon，Wave 轨迹、同一相机、模拟时间、固定步进 1/60 s、寿命 3.9 s、Smoothing = 0、Sample Distance = 0.10、Sample Angle = 0.05、Auto Replay 关闭并暂停；唯一变量为 Adaptive Sampling，开启 Show Sample Points）：GUI 面板读数 Adaptive Off → Raw Samples 58 / Centerline 58 / Vertices 116 / Triangles 114；Adaptive On → Raw Samples 150 / Centerline 150 / Vertices 300 / Triangles 298。使用相同 `RibbonTrail` 实现与解析 Wave 的离线复核（固定步进 230–232 步，约 3.83–3.87 s 时与 GUI 统计完全一致）表明：高曲率区（解析曲率 κ > 2.0）平均采样间距由 0.1135 降至 0.0232（约 8.81 → 43.17 样本/世界单位，约 4.9 倍），低曲率区（κ < 0.5）保持 0.1189（约 8.41 样本/单位）不变；关闭样条平滑时采样折线相对解析 Wave 的距离误差总体均值由 0.001650 降至 0.000249、最大误差由 0.004584 降至 0.001086（高曲率区均值 0.002862 → 0.000134，约降至 4.7%；低曲率区保持 0.000297 / 0.000724）。代价是总体样本/顶点/三角形数增至约 2.6 倍，该结果仅说明高曲率处几何拟合误差降低，不构成性能提升结论。
+
+Camera Facing 对照（`11` / `12`）使用 Helix Trail：同一预设、同一暂停模拟时刻、同一相机旋转操作，仅 `Camera Facing` 开关不同；`Auto Replay` 均关闭，`Apply & Restart` 前对 Camera Facing 复选框做对称切换使两边预设状态一致。
 
 ## 最终界面截图
 
@@ -156,11 +168,11 @@ cmake --build build --config Release --target dandelion --parallel 4
 
 ## 验证与限制
 
-此前已从最终交付 Git 跟踪文件导出的干净副本完成 Release 构建、启动与资源加载验证。新增 Silk Ribbon / Helix Trail 预设、Wave / Helix 运动模式与 Ribbon Geometry Debug 后，在当前 `feature/trail-final` 工作区重新完成 Release 主程序与测试目标构建，并实际启动 GUI 验证原六套预设回归、两套纯 Ribbon 预设、Geometry Debug、Scene Object 与 Mouse Cursor 兼容性。自动化测试结果：
+此前已从最终交付 Git 跟踪文件导出的干净副本完成 Release 构建、启动与资源加载验证。新增 Silk Ribbon / Helix Trail 预设、Wave / Helix 运动模式与 Ribbon Geometry Debug 后，在当前 `feature/trail-final` 工作区完成 Release 主程序与测试目标构建，并实际启动 GUI 验证原六套预设回归、两套纯 Ribbon 预设、Geometry Debug、Scene Object 与 Mouse Cursor 兼容性；本轮调整 Wave 轨迹、Silk 参数与两套预设展示相机后重新构建 Release 主程序与测试目标，并重新采集展示与对照截图。自动化测试结果：
 
-- Trail 专项（`[trail],[ribbon],[trail-integration],[trail-clock],[trail-lab],[trail-modes],[trail-source],[mouse-input]`）：**48 例 / 7285 条断言全部通过**（新增 Wave/Helix 轨迹、Ribbon Geometry Debug、曲率自适应采样与两套纯 Ribbon 预设参数测试）。
+- Trail 专项（`[trail],[ribbon],[trail-integration],[trail-clock],[trail-lab],[trail-modes],[trail-source],[mouse-input]`）：**48 例 / 7286 条断言全部通过**（含更新后的 Wave 解析位置/速度断言、Wave/Helix 轨迹、Ribbon Geometry Debug、曲率自适应采样与两套纯 Ribbon 预设参数测试）。
 - `[basic]`：2 例 / 15 条断言通过。
-- 全量测试：**53 例中 50 例通过、3 例失败；7303 条断言中 7300 条通过、3 条失败**。三个既有失败均为原 Dandelion 用例缺少仓库未提供的官方样本：`Loop Subdivision` 加载 `../input/geometry/cube.obj` 失败，`Rasterizer Renderer` 与 `Whitted Renderer` 找不到 `../input/rendering`。样本目录不在 Git 跟踪文件中，未修改测试、未伪造样本，也不声称全量通过；如课程提供 `input/`、`ans/` 可按原路径重测。详见 [构建指南](docs/BUILDING.md#测试结果与已知限制)。
+- 全量测试：**53 例中 50 例通过、3 例失败；7304 条断言中 7301 条通过、3 条失败**。三个既有失败均为原 Dandelion 用例缺少仓库未提供的官方样本：`Loop Subdivision` 加载 `../input/geometry/cube.obj` 失败，`Rasterizer Renderer` 与 `Whitted Renderer` 找不到 `../input/rendering`。样本目录不在 Git 跟踪文件中，未修改测试、未伪造样本，也不声称全量通过；如课程提供 `input/`、`ans/` 可按原路径重测。详见 [构建指南](docs/BUILDING.md#测试结果与已知限制)。
 
 GitHub Actions（`.github/workflows/windows-build-test.yml`）在 `windows-2022` 上从源码构建主程序与测试，已移除不需要的官方预编译 Dandelion 库下载步骤，并运行上述全部 Trail 专项过滤与 `[basic]` 测试。
 

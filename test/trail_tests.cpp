@@ -398,12 +398,12 @@ TEST_CASE("MotionEmitter Wave and Helix analytic trajectories", "[trail]")
         const Vector3f expected =
             config.start_position + Vector3f(config.wave_span * std::sin(phase),
                                              config.wave_amplitude * std::sin(2.0f * phase),
-                                             config.wave_depth * std::sin(2.0f * phase));
+                                             config.wave_depth * (std::cos(phase) - 1.0f));
         CHECK((emitter.current_position() - expected).norm() < 1e-3f);
         const Vector3f expected_velocity(
             config.wave_span * config.wave_frequency * std::cos(phase),
             2.0f * config.wave_amplitude * config.wave_frequency * std::cos(2.0f * phase),
-            2.0f * config.wave_depth * config.wave_frequency * std::cos(2.0f * phase));
+            -config.wave_depth * config.wave_frequency * std::sin(phase));
         CHECK((emitter.current_velocity() - expected_velocity).norm() < 1e-3f);
         CHECK(emitter.current_position().allFinite());
 
@@ -414,7 +414,7 @@ TEST_CASE("MotionEmitter Wave and Helix analytic trajectories", "[trail]")
         const Vector3f start_velocity(
             config.wave_span * config.wave_frequency,
             2.0f * config.wave_amplitude * config.wave_frequency,
-            2.0f * config.wave_depth * config.wave_frequency);
+            0.0f);
         emitter.reset();
         CHECK((emitter.current_position() - at_zero).norm() < 1e-5f);
         CHECK((emitter.current_velocity() - start_velocity).norm() < 1e-3f);

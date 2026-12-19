@@ -48,15 +48,15 @@ Pop-Location
 
 ## 测试结果与已知限制
 
-2026-12-19 最终交付阶段曾用 `git archive HEAD` 导出仅含 Git 跟踪文件的干净目录，重新 Configure 并构建 Release 主程序与测试目标，使用 `run_dandelion.bat` 启动并验证资源加载与 `examples/cube.obj` 演示。新增 Silk Ribbon / Helix Trail 预设、Wave / Helix 运动模式与 Ribbon Geometry Debug 后，在当前 `feature/trail-final` 工作区重新构建 Release 主程序与测试目标并运行下表测试（本轮未重新导出干净副本）：
+2026-12-19 最终交付阶段曾用 `git archive HEAD` 导出仅含 Git 跟踪文件的干净目录，重新 Configure 并构建 Release 主程序与测试目标，使用 `run_dandelion.bat` 启动并验证资源加载与 `examples/cube.obj` 演示。新增 Silk Ribbon / Helix Trail 预设、Wave / Helix 运动模式与 Ribbon Geometry Debug 后，在当前 `feature/trail-final` 工作区重新构建 Release 主程序与测试目标并运行下表测试；随后调整 Wave 非平面轨迹、Silk 参数/展示相机与 Helix 展示相机（并更新 Wave 解析位置/速度测试断言），再次重新构建 Release 主程序与测试目标后重新运行测试（本轮未重新导出干净副本）：
 
 | 范围 | 用例 | 断言 | 结果 |
 | --- | --- | --- | --- |
-| Trail 专项（`[trail],[ribbon],[trail-integration],[trail-clock],[trail-lab],[trail-modes],[trail-source],[mouse-input]`） | 48 | 7285 | 全部通过 |
+| Trail 专项（`[trail],[ribbon],[trail-integration],[trail-clock],[trail-lab],[trail-modes],[trail-source],[mouse-input]`） | 48 | 7286 | 全部通过 |
 | 其中 `[trail-source]` | 6 | 382 | 全部通过 |
 | 其中 `[mouse-input]` | 6 | 668 | 全部通过 |
 | `[basic]` | 2 | 15 | 全部通过 |
-| 全量测试 | 53 | 7303 | 50 例通过 / 3 例失败；7300 条断言通过 / 3 条失败 |
+| 全量测试 | 53 | 7304 | 50 例通过 / 3 例失败；7301 条断言通过 / 3 条失败 |
 
 三个既有失败均源于原 Dandelion 测试缺少仓库未提供的官方样本，与 Trail 改动无关：
 
