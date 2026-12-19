@@ -94,6 +94,54 @@ cmake --build build --config Release --target dandelion --parallel 4
 - 视口模式独立于展示预设：选择预设不会自动切换 Workspace/Showcase 或覆盖 Grid/Axes 开关。
 - 切换 Workspace / Showcase 不会重置拖尾、改变物体位置或停止模拟。
 
+## 动态展示（GIF）
+
+以下 GIF 均由最新 Release 构建真实运行录制（无 AI 生成动画或静态拼接）：纯视觉预设统一为 960×640 / 20 FPS 的 Showcase 视口画面；交互、算法与相机环绕演示为 1280×726 / 20 FPS 的完整 GUI 画面。GIF 位于 `docs/images/gifs/`，原始 1922×1090 / 30 FPS H.264 MP4 保存在本地 `build/showcase_recordings/`（未纳入 Git）。
+
+### 八套视觉预设（Motion Emitter · Showcase）
+
+| Energy | Fire |
+| --- | --- |
+| ![Energy](docs/images/gifs/01_energy.gif) | ![Fire](docs/images/gifs/02_fire.gif) |
+
+| Smoke | Star & Glow |
+| --- | --- |
+| ![Smoke](docs/images/gifs/03_smoke.gif) | ![Star & Glow](docs/images/gifs/04_star_glow.gif) |
+
+| Digital Dissolve | Stardust |
+| --- | --- |
+| ![Digital Dissolve](docs/images/gifs/05_digital_dissolve.gif) | ![Stardust](docs/images/gifs/06_stardust.gif) |
+
+| Silk Ribbon（Wave） | Helix Trail（Helix） |
+| --- | --- |
+| ![Silk Ribbon](docs/images/gifs/07_silk_ribbon.gif) | ![Helix Trail](docs/images/gifs/08_helix_trail.gif) |
+
+### Object Trail（Bunny）
+
+| Energy · 自主运动（Workspace） | Stardust · Mouse Drag 与自动转向（Showcase） |
+| --- | --- |
+| ![Bunny autonomous motion](docs/images/gifs/09_bunny_autonomous_motion.gif) | ![Bunny Stardust mouse drag](docs/images/gifs/10_bunny_mouse_drag_stardust.gif) |
+| **Silk Ribbon · 连续弧线拖动（Trail Scale 1.5）** | **Digital Dissolve · 拖动后自然淡出** |
+| ![Bunny Silk Ribbon drag](docs/images/gifs/11_bunny_silk_ribbon.gif) | ![Bunny Digital Dissolve fade](docs/images/gifs/12_bunny_digital_dissolve_fade.gif) |
+
+### Mouse Interaction
+
+| Star & Glow · Mouse Cursor（Showcase） | Energy · Mouse Cursor（Workspace） |
+| --- | --- |
+| ![Mouse Cursor Star & Glow](docs/images/gifs/13_mouse_cursor_star_glow.gif) | ![Mouse Cursor Energy](docs/images/gifs/14_mouse_cursor_energy.gif) |
+
+### Ribbon 核心算法：Adaptive Sampling 与 Geometry Debug（Workspace）
+
+| Adaptive Sampling OFF → ON（真实读数 Raw 58 / 150） | Ribbon Geometry Debug（Wireframe / Sample Points / Centerline） |
+| --- | --- |
+| ![Adaptive Sampling](docs/images/gifs/15_adaptive_sampling.gif) | ![Ribbon Geometry Debug](docs/images/gifs/16_ribbon_geometry_debug.gif) |
+
+### 三维条带多视角展示
+
+| Helix Trail · 暂停后相机环绕（Workspace） | Silk Ribbon · 暂停后相机环绕（Showcase，Camera Facing 关闭） |
+| --- | --- |
+| ![Helix camera orbit](docs/images/gifs/17_helix_camera_orbit.gif) | ![Silk Ribbon camera orbit](docs/images/gifs/18_silk_ribbon_camera_orbit.gif) |
+
 ## 展示预设
 
 原六套预设共用 Motion Emitter 与固定步进时钟；按钮名与完整名称对应关系见下表。两套新增纯 Ribbon 预设（Silk Ribbon、Helix Trail）分别使用 Wave / Helix 运动模式，由 Motion Emitter 持续移动发射点、经 RibbonTrail 历史采样与动态网格生成，不使用静态螺旋/丝带网格。下图为 Release 构建在 Showcase 视口下逐套运行时的实机截图（约 1.5–3 秒模拟时刻）。
