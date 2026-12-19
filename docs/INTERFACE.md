@@ -306,6 +306,13 @@ trail_renderer.shutdown();
 - `PreviewRenderer::update_trail_effects` 增加 `const MouseViewportInput&` 参数：Mouse Cursor 模式下拖尾时钟独立推进、交互源按 0.10 世界单位最多 8 段插值补采样、重入/相机变化时清空 Ribbon；`Controller::process_input()` 在 ImGui 之后接管 Scene Object + Mouse Drag 的左键拖拽并屏蔽相机冲突；`Controller::render()` 构造 `MouseViewportInput`。
 - `TrailUpdateContext`、A/B 模块、`TrailRenderer`、Shader 与纹理均未改动。
 
+## 五（续三）、Scene Object 朝向与展示扩展（C 扩展，第三阶段）
+
+- `ObjectTrailSourceConfig` 增加 `bool orient_to_motion = false` 与 `float trail_scale = 2.0f`（夹取范围 0.25–5.0；仅 Scene Object 生效，缩放基于基准配置副本，不累积）。
+- 新增 `src/trail/source/object_motion_orientation.hpp`（纯数学、header-only）：`object_motion_orientation::YawFollowState::update(rotation, center, dt, velocity)` 以相邻固定步世界 XZ 位移方向（位移不足时回退到物体自身水平速度）平滑更新物体绕世界 Y 轴的 yaw，局部 +X 为默认正前方；使用最短角差、指数平滑（10/s）、最大角速度（8 rad/s）与静止阈值（5e-4），以世界 Y 轴增量左乘四元数并归一化，不改变俯仰/滚转。`PreviewRenderer` 在每个固定步、`ObjectTrailSource::build_context` 之前调用，使附着点随旋转更新；关闭功能或重置时仅复位跟踪状态，不修改当前旋转。
+- `PreviewRenderer::render` 在 `SIMULATE + trail_viewport_showcase` 下启用 `showcase_clean`：隐藏网格/坐标轴/半网格箭头/picking ray、BVH、选中线框与选择叠加、`scene.arrows` 及 Scene Object 附着点辅助球，但不改变场景选中状态、输入或物理属性；`render_ribbon_debug` 保持独立，用户开启的 Geometry Debug 在 Showcase 仍显示。
+- `TrailUpdateContext`、A/B 核心 Ribbon/Particle 算法、`TrailRenderer`、Shader 与纹理均未改动。
+
 ## 六、接口变更规则
 
 1. `src/trail/common/` 的任何改动 = 公共接口变更，**必须先与三方沟通**。

@@ -16,7 +16,7 @@ cmake --build build --config Release --target dandelion --parallel 4
 
 `demo/trail_demo_B`、`demo/trail_demo_B2`、`demo/trail_demo_B3` 是成员 B 的独立验证程序，在主 `CMakeLists.txt` 中默认注释关闭；正式 Trail Lab 功能完整集成在 `dandelion` 主程序中，无需构建这些 demo。
 
-示例模型 `examples/cube.obj` 与 `examples/bunny.obj` 随仓库跟踪（`.gitignore` 的 `*.obj` 规则带 `!examples/cube.obj`、`!examples/bunny.obj` 例外；Bunny 已调整为面向 +X 并水平居中），可直接通过 `File → Import File as a Group` 导入用于 Scene Object / Mouse Drag 演示。
+示例模型 `examples/cube.obj` 与 `examples/bunny.obj` 随仓库跟踪（`.gitignore` 的 `*.obj` 规则带 `!examples/cube.obj`、`!examples/bunny.obj` 例外；Bunny 已调整为面向 +X 并水平居中），可直接通过 `File → Import File as a Group` 导入用于 Scene Object / Mouse Drag 演示。Scene Object 通用 `Trail Scale` 默认为 2.0（Cube 推荐 2.0）；演示 Bunny 时在 GUI 中手动设置 `Attach Offset = (-0.72, 0.30, -0.12)`、`Trail Scale = 4.0`、`Orient to Motion = ON`（Mouse Drag 演示再勾选 `Mouse Drag`），不对文件名或包围盒做特殊缩放/偏移逻辑。
 
 ## 自动化测试
 
@@ -49,15 +49,15 @@ Pop-Location
 
 ## 测试结果与已知限制
 
-2026-12-19 最终交付阶段（v1.0.0）与 v1.1.0 阶段均用 `git archive HEAD` 导出仅含 Git 跟踪文件的干净目录，重新 Configure 并构建 Release 主程序与测试目标；在干净构建上启动 GUI 验证了八套预设、Scene Object 自主运动、Mouse Drag、Mouse Cursor、Geometry Debug 与参数修改功能，并验证 `tools/wave_adaptive_analysis/` 可复现预期输出。随后完成 Physical Properties 始终显示/运行时只读与 Scene Object Trail Scale 修复，在当前 `feature/trail-final` 工作区重新构建 Release 主程序与测试目标并运行下表测试：
+2026-12-19 最终交付阶段（v1.0.0）与 v1.1.0 阶段均用 `git archive HEAD` 导出仅含 Git 跟踪文件的干净目录，重新 Configure 并构建 Release 主程序与测试目标；在干净构建上启动 GUI 验证了八套预设、Scene Object 自主运动、Mouse Drag、Mouse Cursor、Geometry Debug 与参数修改功能，并验证 `tools/wave_adaptive_analysis/` 可复现预期输出。随后完成 Physical Properties 始终显示/运行时只读、Scene Object Trail Scale 修复，以及最新一轮 Bunny 尾部附件偏移、`Orient to Motion`、Showcase 编辑辅助隐藏与通用 Trail Scale 默认值恢复（2.0）。在当前 `feature/trail-final` 工作区重新构建 Release 主程序与测试目标，运行下表测试，并在真实 Release GUI 中验收 Bunny 八套预设配对、Mouse Drag S 形路径、自动转向/停止淡出、Workspace/Showcase 对比、Velocity/Force 自主运动、Cube 默认 2.0、Motion Emitter 八套预设与 Mouse Cursor：
 
 | 范围 | 用例 | 断言 | 结果 |
 | --- | --- | --- | --- |
-| Trail 专项（`[trail],[ribbon],[trail-integration],[trail-clock],[trail-lab],[trail-modes],[trail-source],[mouse-input]`） | 49 | 7326 | 全部通过 |
+| Trail 专项（`[trail],[ribbon],[trail-integration],[trail-clock],[trail-lab],[trail-modes],[trail-source],[mouse-input]`） | 50 | 7624 | 全部通过 |
 | 其中 `[trail-source]` | 6 | 382 | 全部通过 |
 | 其中 `[mouse-input]` | 6 | 668 | 全部通过 |
 | `[basic]` | 2 | 15 | 全部通过 |
-| 全量测试 | 54 | 7344 | 51 例通过 / 3 例失败；7341 条断言通过 / 3 条失败 |
+| 全量测试 | 55 | 7642 | 52 例通过 / 3 例失败；7639 条断言通过 / 3 条失败 |
 
 三个既有失败均源于原 Dandelion 测试缺少仓库未提供的官方样本，与 Trail 改动无关：
 
@@ -71,6 +71,7 @@ Pop-Location
 
 - 仅验证 Windows / MSVC x64 工具链；未验证 Linux/macOS。
 - 物体物理为最小固定步运动学（常量加速度积分，无碰撞检测/动量响应）；`Use BVH` 目前不改变碰撞行为。
-- Object 无角速度字段；Attach Offset 为零时物体仅自转不会发射拖尾。
+- Object 无角速度字段；自转仍通过 Layout 页调整旋转，Scene Object 的 `Orient to Motion` 仅按实际水平位移绕世界 Y 轴平滑转向（不是物理角速度）；Attach Offset 为零时物体仅自转/原地转向不会发射拖尾。
+- `examples/bunny.obj` 文件头仅有 Blender v3.0.1 导出信息，无作者/许可元数据（由使用者在课程工作区提供）；本仓库不推定其许可，公开再分发前需确认来源与授权。
 - 星星/圆点 PNG 的原始素材授权信息尚待提供者补充，公开发布前需核实。
 - 程序默认不限帧；核显在 OBS 录屏与硬件加速视频同时运行的高负载下曾触发驱动 TDR，重启后恢复，未通过修改渲染器绕过，详见 [Trail Source 指南](TRAIL_SOURCE_GUIDE.md#附录驱动故障记录与恢复说明)。

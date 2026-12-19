@@ -39,10 +39,10 @@ enum class TrailSourceType
 inline constexpr std::size_t kInvalidObjectId = std::numeric_limits<std::size_t>::max();
 
 /*! \~chinese Scene Object 拖尾视觉尺寸倍率的默认值与允许范围（仅作用于 Scene Object 数据源）。
- *  默认 4.0 针对约 1.5 单位尺寸的 examples/bunny.obj 调校；较小物体可在面板中调低。 */
+ *  通用默认 2.0；Bunny 推荐 4.0、Cube 推荐 2.0（在面板中手动调整，不做文件名或包围盒特殊处理）。 */
 inline constexpr float kObjectTrailScaleMin     = 0.25f;
 inline constexpr float kObjectTrailScaleMax     = 5.0f;
-inline constexpr float kObjectTrailScaleDefault = 4.0f;
+inline constexpr float kObjectTrailScaleDefault = 2.0f;
 
 /*! \~chinese 对 Trail Scale 做有限性与范围夹取，非法值回退默认值。 */
 inline float sanitize_object_trail_scale(float value)
@@ -68,6 +68,9 @@ struct ObjectTrailSourceConfig
 
     /*! \~chinese Scene Object 模式下允许在三维视口中按住左键拖动目标物体。 */
     bool mouse_drag = false;
+
+    /*! \~chinese Orient to Motion：按实际运动方向（左右）平滑转向，局部 +X 为默认前向。默认关闭。 */
+    bool orient_to_motion = false;
 
     /*! \~chinese Scene Object 拖尾视觉尺寸倍率：仅缩放 Ribbon 宽度与粒子尺寸，不改变物体自身变换/Attach Offset。 */
     float trail_scale = kObjectTrailScaleDefault;

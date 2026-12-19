@@ -18,6 +18,7 @@
 #include "../trail/particle/particle_trail.hpp"
 #include "../trail/ribbon/ribbon_trail.hpp"
 #include "../trail/source/object_trail_source.hpp"
+#include "../trail/source/object_motion_orientation.hpp"
 #include "../trail/source/mouse_trail_source.hpp"
 
 /*!
@@ -107,6 +108,7 @@ private:
     MotionEmitter trail_motion_;
     ObjectTrailSource object_source_;
     MouseTrailSource mouse_source_;
+    object_motion_orientation::YawFollowState trail_orientation_;
     bool has_emitter_sample_position_ = false;
     Eigen::Vector3f last_emitter_sample_position_ = Eigen::Vector3f::Zero();
     TrailSourceType active_source_type_ = TrailSourceType::MotionEmitter;

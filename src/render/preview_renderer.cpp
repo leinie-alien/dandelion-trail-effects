@@ -33,6 +33,16 @@ namespace {
 constexpr float kInteractiveMaxSegment      = 0.10f;
 constexpr int   kInteractiveMaxSubdivisions = 8;
 
+Object* find_object_mutable(Scene& scene, std::size_t object_id)
+{
+    if (object_id == kInvalidObjectId) return nullptr;
+    Object* found = nullptr;
+    scene.for_each_object([&found, object_id](Object& object) -> void {
+        if (object.id == object_id) found = &object;
+    });
+    return found;
+}
+
 void create_trail_emitter_mesh(GL::DrawableMesh& mesh)
 {
     constexpr int slices = 24;
@@ -185,6 +195,9 @@ void PreviewRenderer::render(Scene& scene, WorkingMode mode, const DebugOptions&
     logger->trace("all render data has been transferred to GPU");
 
     const Matrix4f view_projection = scene.main_camera.projection() * scene.main_camera.view();
+    // Showcase 是干净的展示视口：隐藏选中线框、编辑叠加标记、速度箭头与辅助发射球，
+    // 但保留物体实体/材质/光照、全部拖尾效果以及用户主动开启的 Ribbon Geometry Debug。
+    const bool showcase_clean = mode == WorkingMode::SIMULATE && debug_options.trail_viewport_showcase;
 
     // The Phong shader is used to render triangle meshes.
     logger->trace("rendering meshes with Phong material");
@@ -235,6 +248,10 @@ void PreviewRenderer::render(Scene& scene, WorkingMode mode, const DebugOptions&
             filtered_linesets.insert(&scene.y_axis);
             filtered_linesets.insert(&scene.z_axis);
             filtered_linesets.insert(&scene.ground_grid);
+            filtered_linesets.insert(&scene.picking_ray);
+            if (scene.halfedge_mesh) {
+                filtered_linesets.insert(&scene.halfedge_mesh->halfedge_arrows);
+            }
         } else {
             filtered_linesets.insert(&scene.ground_grid);
             if (debug_options.trail_show_grid) filtered_linesets.erase(&scene.workspace_grid);
@@ -246,10 +263,10 @@ void PreviewRenderer::render(Scene& scene, WorkingMode mode, const DebugOptions&
         }
     }
     logger->trace("rendering indicators requiring depth test");
-    scene.for_each_object([this, &debug_options, &filtered_linesets](const Object& object) -> void {
+    scene.for_each_object([this, &debug_options, &filtered_linesets, showcase_clean](const Object& object) -> void {
         const LineSet* boxes = &object.BVH_boxes;
         filtered_linesets.insert(boxes);
-        if (debug_options.show_BVH) {
+        if (debug_options.show_BVH && !showcase_clean) {
             const GL::DrawableLineSet* drawable_lineset = general_linesets[boxes].get();
             primitive_shader->set_uniform("model", object.model());
             drawable_lineset->VAO.bind();
@@ -298,8 +315,8 @@ void PreviewRenderer::render(Scene& scene, WorkingMode mode, const DebugOptions&
         if (thin_grid) glLineWidth(default_line_width);
     }
 
-    const bool highlight_selected_object =
-        mode == WorkingMode::LAYOUT || mode == WorkingMode::SIMULATE || mode == WorkingMode::MODEL;
+    const bool highlight_selected_object = !showcase_clean &&
+        (mode == WorkingMode::LAYOUT || mode == WorkingMode::SIMULATE || mode == WorkingMode::MODEL);
     if (highlight_selected_object) {
         render_selected_object(scene, mode);
     }
@@ -318,46 +335,49 @@ void PreviewRenderer::render(Scene& scene, WorkingMode mode, const DebugOptions&
             glDrawArrays(GL_POINTS, 0, static_cast<GLsizei>(light_indicator->positions.size()));
         }
     }
-    primitive_shader->set_uniform("model", I4f);
-    primitive_shader->set_uniform("color", highlight_face_color);
-    const Mesh*             element      = &scene.highlighted_element;
-    const GL::DrawableMesh* overlay_mesh = overlay_meshes[element].get();
-    if (holds_alternative<const Halfedge*>(scene.selected_element)) {
-        const LineSet* halfedge = &scene.highlighted_halfedge;
-        overlay_linesets[halfedge]->VAO.bind();
+    if (!showcase_clean) {
+        primitive_shader->set_uniform("model", I4f);
+        primitive_shader->set_uniform("color", highlight_face_color);
+        const Mesh*             element      = &scene.highlighted_element;
+        const GL::DrawableMesh* overlay_mesh = overlay_meshes[element].get();
+        if (holds_alternative<const Halfedge*>(scene.selected_element)) {
+            const LineSet* halfedge = &scene.highlighted_halfedge;
+            overlay_linesets[halfedge]->VAO.bind();
+            glDrawElements(
+                GL_LINES, static_cast<GLsizei>(halfedge->n_lines() * 2), GL_UNSIGNED_INT,
+                (void*)0
+            );
+        } else if (holds_alternative<Vertex*>(scene.selected_element)) {
+            overlay_mesh->VAO.bind();
+            glDrawArrays(GL_POINTS, 0, static_cast<GLsizei>(overlay_mesh->positions.count()));
+        } else if (holds_alternative<Light*>(scene.selected_element)) {
+            overlay_mesh->VAO.bind();
+            const Light* light      = std::get<Light*>(scene.selected_element);
+            Matrix4f     model      = Matrix4f::Identity();
+            model.block<3, 1>(0, 3) = light->position;
+            primitive_shader->set_uniform("model", model);
+            overlay_mesh->VAO.bind();
+            glDrawArrays(GL_POINTS, 0, static_cast<GLsizei>(overlay_mesh->positions.count()));
+        } else if (holds_alternative<Edge*>(scene.selected_element)) {
+            overlay_mesh->VAO.bind();
+            overlay_mesh->edges.bind();
+            glDrawElements(
+                GL_LINES, static_cast<GLsizei>(overlay_mesh->edges.data.size()), GL_UNSIGNED_INT,
+                (void*)0
+            );
+        } else if (holds_alternative<Face*>(scene.selected_element)) {
+            overlay_mesh->VAO.bind();
+            glDrawElements(
+                GL_TRIANGLES, static_cast<GLsizei>(overlay_mesh->triangles.data.size()),
+                GL_UNSIGNED_INT, (void*)0
+            );
+        }
+        const LineSet* arrows = &scene.arrows;
+        overlay_linesets[arrows]->VAO.bind();
         glDrawElements(
-            GL_LINES, static_cast<GLsizei>(halfedge->n_lines() * 2), GL_UNSIGNED_INT, (void*)0
-        );
-    } else if (holds_alternative<Vertex*>(scene.selected_element)) {
-        overlay_mesh->VAO.bind();
-        glDrawArrays(GL_POINTS, 0, static_cast<GLsizei>(overlay_mesh->positions.count()));
-    } else if (holds_alternative<Light*>(scene.selected_element)) {
-        overlay_mesh->VAO.bind();
-        const Light* light      = std::get<Light*>(scene.selected_element);
-        Matrix4f     model      = Matrix4f::Identity();
-        model.block<3, 1>(0, 3) = light->position;
-        primitive_shader->set_uniform("model", model);
-        overlay_mesh->VAO.bind();
-        glDrawArrays(GL_POINTS, 0, static_cast<GLsizei>(overlay_mesh->positions.count()));
-    } else if (holds_alternative<Edge*>(scene.selected_element)) {
-        overlay_mesh->VAO.bind();
-        overlay_mesh->edges.bind();
-        glDrawElements(
-            GL_LINES, static_cast<GLsizei>(overlay_mesh->edges.data.size()), GL_UNSIGNED_INT,
-            (void*)0
-        );
-    } else if (holds_alternative<Face*>(scene.selected_element)) {
-        overlay_mesh->VAO.bind();
-        glDrawElements(
-            GL_TRIANGLES, static_cast<GLsizei>(overlay_mesh->triangles.data.size()),
-            GL_UNSIGNED_INT, (void*)0
+            GL_LINES, static_cast<GLsizei>(arrows->n_lines() * 2), GL_UNSIGNED_INT, (void*)0
         );
     }
-    const LineSet* arrows = &scene.arrows;
-    overlay_linesets[arrows]->VAO.bind();
-    glDrawElements(
-        GL_LINES, static_cast<GLsizei>(arrows->n_lines() * 2), GL_UNSIGNED_INT, (void*)0
-    );
     glEnable(GL_DEPTH_TEST);
     // Primitive shader off
 }
@@ -368,9 +388,14 @@ void PreviewRenderer::render_trail_effects(Scene& scene, WorkingMode mode, const
     const Eigen::Matrix4f view = scene.main_camera.view();
     const Eigen::Matrix4f view_projection = scene.main_camera.projection() * view;
     Eigen::Vector3f emitter_position = trail_motion_.current_position();
-    // Mouse Cursor 数据源默认隐藏演示发射体；Scene Object 使用导入物体自身，不替换也不隐藏对象。
+    // Mouse Cursor 数据源默认隐藏演示发射体；Scene Object 使用导入物体自身，Showcase 下同时隐藏
+    // 附着点辅助球；Motion Emitter 的展示发射体属于预设效果，保持不变。
+    const bool showcase_clean = mode == WorkingMode::SIMULATE && debug_options.trail_viewport_showcase;
     bool emitter_visible = debug_options.trail_show_emitter &&
                            active_source_type_ != TrailSourceType::MouseCursor;
+    if (showcase_clean && active_source_type_ == TrailSourceType::SceneObject) {
+        emitter_visible = false;
+    }
     if (emitter_visible && active_source_type_ == TrailSourceType::SceneObject) {
         // 物体数据源：发射球显示在局部偏移经模型变换后的世界位置；目标失效时隐藏。
         Eigen::Vector3f queried_position;
@@ -666,6 +691,10 @@ void PreviewRenderer::update_trail_effects(Scene& scene, WorkingMode mode,
     const bool using_object_source  = active_source_type_ == TrailSourceType::SceneObject;
     const bool using_mouse_cursor   = active_source_type_ == TrailSourceType::MouseCursor;
 
+    if (!using_object_source || !lab.object_source.orient_to_motion) {
+        // 关闭 Orient to Motion 时仅停止朝向跟踪，不重置物体当前旋转。
+        trail_orientation_.reset();
+    }
     if (using_mouse_cursor) {
         // 每渲染帧更新光标有效性/相机变化/离开视口状态，即使本帧没有固定子步。
         mouse_source_.observe(scene.main_camera, mouse_input);
@@ -707,6 +736,14 @@ void PreviewRenderer::update_trail_effects(Scene& scene, WorkingMode mode,
             TrailUpdateContext context;
             bool               restart = false;
             if (using_object_source) {
+                if (lab.object_source.orient_to_motion) {
+                    Object* target = find_object_mutable(scene, lab.object_source.target_object_id);
+                    if (target != nullptr) {
+                        trail_orientation_.update(
+                            target->rotation, target->center, step, target->velocity
+                        );
+                    }
+                }
                 context = object_source_.build_context(step, scene, scene.main_camera.position);
             } else {
                 context = mouse_source_.build_context(step, scene.main_camera, mouse_input);
@@ -802,6 +839,7 @@ void PreviewRenderer::update_trail_effects(Scene& scene, WorkingMode mode,
 void PreviewRenderer::reset_trail_simulation()
 {
     trail_motion_.reset();
+    trail_orientation_.reset();
     object_source_.clear_state();
     mouse_source_.clear_state();
     has_emitter_sample_position_ = false;

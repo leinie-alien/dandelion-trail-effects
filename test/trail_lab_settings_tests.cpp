@@ -1,7 +1,9 @@
 #include <catch2/catch_amalgamated.hpp>
+#include <cmath>
 #include <limits>
 
 #include "../src/render/trail_lab_settings.hpp"
+#include "../src/trail/source/object_motion_orientation.hpp"
 
 TEST_CASE("Trail Lab presets restore module defaults after custom edits", "[trail-lab]")
 {
@@ -152,7 +154,8 @@ TEST_CASE("Trail source defaults to MotionEmitter and is independent of visual p
     CHECK(lab.object_source.enabled);
     CHECK_FALSE(lab.object_source.mouse_drag);
     CHECK(lab.object_source.trail_scale == Catch::Approx(kObjectTrailScaleDefault));
-    CHECK(lab.object_source.trail_scale == Catch::Approx(4.0f));
+    CHECK(lab.object_source.trail_scale == Catch::Approx(2.0f));
+    CHECK_FALSE(lab.object_source.orient_to_motion);
     CHECK(lab.mouse_cursor.enabled);
 
     lab.source_type                    = TrailSourceType::SceneObject;
@@ -160,6 +163,7 @@ TEST_CASE("Trail source defaults to MotionEmitter and is independent of visual p
     lab.object_source.local_offset     = Eigen::Vector3f(0.0f, 0.0f, -2.0f);
     lab.object_source.enabled          = false;
     lab.object_source.mouse_drag       = true;
+    lab.object_source.orient_to_motion = true;
     lab.object_source.trail_scale      = 3.0f;
     lab.mouse_cursor.enabled           = false;
 
@@ -169,6 +173,7 @@ TEST_CASE("Trail source defaults to MotionEmitter and is independent of visual p
     CHECK(lab.object_source.local_offset.isApprox(Eigen::Vector3f(0.0f, 0.0f, -2.0f)));
     CHECK_FALSE(lab.object_source.enabled);
     CHECK(lab.object_source.mouse_drag);
+    CHECK(lab.object_source.orient_to_motion);
     CHECK(lab.object_source.trail_scale == Catch::Approx(3.0f));
     CHECK_FALSE(lab.mouse_cursor.enabled);
 
@@ -251,7 +256,7 @@ TEST_CASE("Ribbon showcase presets configure Silk Ribbon and Helix Trail", "[tra
 TEST_CASE("Scene Object Trail Scale is clamped and scales visual sizes without accumulation", "[trail-lab]")
 {
     // 默认 2.0，范围 0.25–5.0；非 Scene Object 数据源恒为 1.0，不改变现有视觉尺寸。
-    CHECK(kObjectTrailScaleDefault == Catch::Approx(4.0f));
+    CHECK(kObjectTrailScaleDefault == Catch::Approx(2.0f));
     CHECK(kObjectTrailScaleMin == Catch::Approx(0.25f));
     CHECK(kObjectTrailScaleMax == Catch::Approx(5.0f));
     CHECK(effective_object_trail_scale(TrailSourceType::SceneObject, 3.0f) == Catch::Approx(3.0f));
@@ -326,4 +331,105 @@ TEST_CASE("Scene Object Trail Scale is clamped and scales visual sizes without a
     CHECK(unit.cube.size_max == Catch::Approx(base_cube.size_max));
     CHECK(lab.ribbon.width_start == Catch::Approx(base_ribbon.width_start));
     CHECK(lab.particles.size0 == Catch::Approx(base_particles.size0));
+}
+
+TEST_CASE("Scene Object Orient to Motion follows actual displacement around world Y", "[trail-lab]")
+{
+    using namespace object_motion_orientation;
+
+    ObjectTrailSourceConfig default_config;
+    CHECK_FALSE(default_config.orient_to_motion);
+
+    TrailLabSettings lab;
+    DebugOptions visual;
+    lab.select_preset(TrailLabPreset::EnergyTrail, visual);
+    lab.source_type = TrailSourceType::SceneObject;
+    lab.object_source.orient_to_motion = true;
+    lab.select_preset(TrailLabPreset::HybridTrail, visual);
+    CHECK(lab.object_source.orient_to_motion);
+    lab.select_preset(TrailLabPreset::EnergyTrail, visual);
+    CHECK(lab.object_source.orient_to_motion);
+
+    const float dt = 1.0f / 60.0f;
+
+    // 第一固定步只记录中心；沿 +X 运动保持 yaw=0；反向运动平滑转向 -X，且始终保持直立。
+    YawFollowState state;
+    Eigen::Quaternionf rotation = Eigen::Quaternionf::Identity();
+    Eigen::Vector3f center(0.0f, 0.0f, 0.0f);
+    CHECK_FALSE(state.update(rotation, center, dt));
+    center.x() += 0.01f;
+    (void)state.update(rotation, center, dt);
+    CHECK((rotation * Eigen::Vector3f::UnitX()).isApprox(Eigen::Vector3f::UnitX(), 1e-4f));
+
+    float previous_yaw = yaw_from_forward(rotation * Eigen::Vector3f::UnitX());
+    for (int i = 0; i < 120; ++i) {
+        center.x() -= 0.01f;
+        const bool updated = state.update(rotation, center, dt);
+        const Eigen::Vector3f forward = rotation.normalized() * Eigen::Vector3f::UnitX();
+        const Eigen::Vector3f up = rotation.normalized() * Eigen::Vector3f::UnitY();
+        CHECK(up.y() > 0.999f);
+        if (updated) {
+            const float yaw = yaw_from_forward(forward);
+            CHECK(std::abs(wrap_angle(yaw - previous_yaw)) <= kMaxAngularSpeed * dt + 1e-3f);
+            previous_yaw = yaw;
+        }
+    }
+    const Eigen::Vector3f forward_after = rotation * Eigen::Vector3f::UnitX();
+    CHECK(forward_after.x() < -0.99f);
+    CHECK(std::abs(forward_after.z()) < 0.05f);
+
+    // 静止时保持最后朝向，不持续旋转。
+    const Eigen::Quaternionf held = rotation;
+    for (int i = 0; i < 30; ++i) CHECK_FALSE(state.update(rotation, center, dt));
+    CHECK(rotation.coeffs().isApprox(held.coeffs(), 1e-6f));
+
+    // 仅竖直运动 / 低于静止阈值的位移不转向。
+    YawFollowState still_state;
+    Eigen::Quaternionf still_rotation = Eigen::Quaternionf::Identity();
+    Eigen::Vector3f still_center(0.0f, 0.0f, 0.0f);
+    (void)still_state.update(still_rotation, still_center, dt);
+    for (int i = 0; i < 10; ++i) {
+        still_center.y() += 0.02f;
+        CHECK_FALSE(still_state.update(still_rotation, still_center, dt));
+    }
+    still_center.x() -= 0.0001f;
+    CHECK_FALSE(still_state.update(still_rotation, still_center, dt));
+    CHECK(still_rotation.coeffs().isApprox(Eigen::Quaternionf::Identity().coeffs(), 1e-6f));
+
+    // 沿 +Z 运动时局部 +X 前向平滑转到 +Z。
+    YawFollowState z_state;
+    Eigen::Quaternionf z_rotation = Eigen::Quaternionf::Identity();
+    Eigen::Vector3f z_center(0.0f, 0.0f, 0.0f);
+    (void)z_state.update(z_rotation, z_center, dt);
+    for (int i = 0; i < 120; ++i) {
+        z_center.z() += 0.01f;
+        (void)z_state.update(z_rotation, z_center, dt);
+    }
+    const Eigen::Vector3f z_forward = z_rotation * Eigen::Vector3f::UnitX();
+    CHECK(z_forward.z() > 0.99f);
+    CHECK(std::abs(z_forward.x()) < 0.05f);
+
+    // 粗物理步长下相邻拖尾步可能中心不变：使用物体实际速度方向补充。
+    YawFollowState velocity_state;
+    Eigen::Quaternionf velocity_rotation = Eigen::Quaternionf::Identity();
+    Eigen::Vector3f velocity_center(0.0f, 0.0f, 0.0f);
+    (void)velocity_state.update(velocity_rotation, velocity_center, dt);
+    for (int i = 0; i < 120; ++i) {
+        (void)velocity_state.update(
+            velocity_rotation, velocity_center, dt, Eigen::Vector3f(-1.0f, 0.0f, 0.0f)
+        );
+    }
+    CHECK((velocity_rotation * Eigen::Vector3f::UnitX()).x() < -0.99f);
+
+    // reset 后第一固定步只重新记录中心，不因旧中心产生角度跳变。
+    YawFollowState reset_state;
+    Eigen::Quaternionf reset_rotation = Eigen::Quaternionf::Identity();
+    Eigen::Vector3f reset_center(0.0f, 0.0f, 0.0f);
+    (void)reset_state.update(reset_rotation, reset_center, dt);
+    reset_center = Eigen::Vector3f(5.0f, 0.0f, 0.0f);
+    CHECK_FALSE(reset_state.update(reset_rotation, reset_center, dt));
+    reset_state.reset();
+    reset_center = Eigen::Vector3f(9.0f, 0.0f, -5.0f);
+    CHECK_FALSE(reset_state.update(reset_rotation, reset_center, dt));
+    CHECK(reset_rotation.coeffs().isApprox(Eigen::Quaternionf::Identity().coeffs(), 1e-6f));
 }

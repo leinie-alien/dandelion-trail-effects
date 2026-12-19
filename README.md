@@ -21,11 +21,11 @@ cmake --build build --config Release --target dandelion --parallel 4
 - **八套展示预设**：原六套 Energy、Fire、Smoke、Star & Glow、Digital Dissolve（3D Cube）、Stardust（Hybrid Trail），以及两套纯 Ribbon 展示预设 **Silk Ribbon**（固定 Up 的三维波浪丝带）与 **Helix Trail**（三维螺旋能量条带）；完整设置运动轨迹、拖尾参数、显示模式、视觉风格与渲染参数。Motion Emitter 演示发射体随预设切换（Energy 青蓝能量球、Fire 橙黄发光核心、Smoke 默认隐藏、Star & Glow 暖金白色柔和发光光点、Digital Dissolve 缓慢自转的银蓝 3D 立方体、Stardust 冰青发光球、Silk Ribbon 默认隐藏球形发射体、Helix Trail 小型青白色发光光点），自定义参数变为 Custom 时保留当前发射体样式。
 - **Wave / Helix 运动模式**：在原有 Uniform Linear、Projectile 基础上新增解析三维波浪（Wave）与螺旋（Helix）轨迹；与已有粒子系统和固定步进时钟共用同一 `TrailUpdateContext`。
 - **Ribbon Geometry Debug**：Advanced → Ribbon → Geometry Debug 可显示实际三角形网格线框、原始历史采样点、平滑中心线，并实时显示 Raw Samples / Centerline Points / Vertices / Triangles 真实统计。
-- **三种拖尾数据源**：`Motion Emitter`（原有预设轨迹）、`Scene Object`（任意场景物体）、`Mouse Cursor`（视口光标）。Scene Object 面板提供独立 `Trail Scale`（默认 4.0，范围 0.25–5.0；默认值按约 1.5 单位尺寸的 `examples/bunny.obj` 调校，较小物体如 Cube 可调低至 2.0），仅缩放 Scene Object 拖尾视觉尺寸，不影响 Motion Emitter / Mouse Cursor。
+- **三种拖尾数据源**：`Motion Emitter`（原有预设轨迹）、`Scene Object`（任意场景物体）、`Mouse Cursor`（视口光标）。Scene Object 面板提供独立 `Trail Scale`（默认 `2.0`，范围 0.25–5.0；通用默认与 Cube 推荐 2.0，`examples/bunny.obj` 推荐手动设为 4.0，无按文件名/包围盒自动缩放），仅缩放 Scene Object 拖尾视觉尺寸，不影响 Motion Emitter / Mouse Cursor。另提供 `Orient to Motion` 复选框（默认关闭）：按物体真实运动方向平滑绕世界 Y 轴转向，使本地 +X 正前方跟随 Velocity/Force 或 Mouse Drag，保持直立、静止保持朝向、关闭保留当前旋转，不影响 Motion Emitter / Mouse Cursor。
 - **鼠标交互**：`Scene Object + Mouse Drag` 可在视口中左键直接拖动目标物体并生成拖尾；`Mouse Cursor` 可在视口中移动光标绘制拖尾，静止、悬停 GUI、离开视口时停发，重入不产生跨屏连线。
 - **条带与粒子**：Ribbon / Particle / Both 三种显示模式；Billboard、Star & Glow、3D Cube 三种粒子类型；Energy / Fire / Natural (Smoke) / Silk 四种视觉风格；Smoke Detail、Cube Material、Stardust Blend 等 Basic/Enhanced 材质参数。
 - **场景物理运动**：补齐最小固定步运动学（Forward Euler / RK4 / Backward Euler / Symplectic Euler，Simulation FPS 可调），通过 Scene 子页的 Physical Properties 设置 Velocity / Force 驱动物体，供 Scene Object 拖尾跟随真实物理运动；选中有效物体后 Physical Properties 始终显示，模拟运行时只读并提示 `Stop simulation to edit properties.`，点击 Stop 后立即恢复编辑。
-- **视口与界面**：紧凑石墨风格 GUI，Tools 左侧固定标签（Layout / Model / Render / Simulate）、Simulate 下 Trail / Scene 子页、属性表、固定播放控制区；Simulate 视口工具栏提供 `Workspace | Showcase | Grid | Axes | Restore Camera`，Workspace 使用有限范围细网格与暗色坐标轴，Showcase 隐藏网格与坐标轴且不重置拖尾。
+- **视口与界面**：紧凑石墨风格 GUI，Tools 左侧固定标签（Layout / Model / Render / Simulate）、Simulate 下 Trail / Scene 子页、属性表、固定播放控制区；Simulate 视口工具栏提供 `Workspace | Showcase | Grid | Axes | Restore Camera`，Workspace 使用有限范围细网格与暗色坐标轴并保留编辑辅助标记；Showcase 隐藏网格、坐标轴、选中线框、Velocity/Force 箭头与辅助标记且不重置拖尾；切换模式不影响选中、Physical Properties、Mouse Drag 或用户主动开启的 Geometry Debug。
 - **交付与验证**：`examples/cube.obj` 示例模型、`run_dandelion.bat` 启动脚本、Trail 专项 Catch2 自动化测试与 GitHub Actions Windows 构建测试。
 
 ## 界面与演示操作
@@ -44,7 +44,7 @@ cmake --build build --config Release --target dandelion --parallel 4
 
 - `Source Type`：`Motion Emitter`（默认）/ `Scene Object` / `Mouse Cursor`。
 - **Motion Emitter**：`Motion Mode` 可选 `Uniform Linear`、`Projectile`、`Wave`、`Helix`；`Edit Motion` 按钮跳转到 **Advanced Parameters → Motion**。Linear / Projectile 使用 Start Position、Initial Velocity（Projectile 另含 Gravity）；Wave 使用 Center Position、Wave Span、Wave Amplitude、Wave Depth、Wave Frequency；Helix 使用 Center Position、Helix Radius、Angular Speed、Axial Speed；开启 Auto Replay 时均显示 Cycle Duration。Wave / Helix 仅作为 Motion Emitter 轨迹；Scene Object 与 Mouse Cursor 切换两套纯 Ribbon 预设时仍使用各自数据源，不会强制进入 Wave/Helix 运动。
-- **Scene Object**：`Target Object` 按稳定 ID 列出场景物体（`名称 (ID: n)`）；`Attach Offset` 为物体局部 XYZ 偏移，经 `Object::model()` 变换到世界坐标；`Enable Trail` 控制是否为运动物体发射；勾选 `Mouse Drag` 后可在三维视口中左键拖动目标物体，保持初始拾取偏移、自动启动模拟，松手后停在原处并让已有拖尾自然淡出。Alt/Ctrl + 左键或中键仍用于相机操作。`Trail Scale`（默认 `4.0`，范围 `0.25–5.0`）仅作用于 Scene Object 数据源，统一缩放实际应用到拖尾系统的 Ribbon Width Start / Width End、Billboard 粒子尺寸、Star & Glow 星星/圆点尺寸与 3D Cube 碎片尺寸；基础预设参数保持原值，缩放始终基于基准配置计算，多次 Apply & Restart 不累积倍率；切换预设保留 Trail Scale，不改变物体几何/位置/Attach Offset，也不影响 Motion Emitter 与 Mouse Cursor。修改后点击 `Apply & Restart` 生效。
+- **Scene Object**：`Target Object` 按稳定 ID 列出场景物体（`名称 (ID: n)`）；`Attach Offset` 为物体局部 XYZ 偏移，经 `Object::model()` 变换到世界坐标（平移、旋转、缩放均生效；物体旋转或开启 `Orient to Motion` 后附着点随旋转更新）。`Enable Trail` 控制是否为运动物体发射；勾选 `Mouse Drag` 后可在三维视口中左键拖动目标物体，保持初始拾取偏移、自动启动模拟，松手后停在原处并让已有拖尾自然淡出。`Orient to Motion`（默认关闭）根据物体中心在固定步中的实际水平位移方向（支持 Velocity/Force 自主运动与 Mouse Drag）驱动绕世界 Y 轴的 yaw，使物体局部 +X 正前方平滑跟随运动方向；使用最短角差、指数平滑、最大角速度限制与静止阈值，避免抖动、瞬间翻转与翻滚并保持直立；静止时保持上一朝向；关闭时只停止自动转向、不重置当前旋转；拖尾历史保持世界空间，附着点随旋转移动时沿用交互子步插值补采样。Alt/Ctrl + 左键或中键仍用于相机操作。`Trail Scale`（默认 `2.0`，范围 `0.25–5.0`；通用默认与 Cube 推荐 2.0，Bunny 推荐手动设为 4.0）仅作用于 Scene Object 数据源，统一缩放实际应用到拖尾系统的 Ribbon Width Start / Width End、Billboard 粒子尺寸、Star & Glow 星星/圆点尺寸与 3D Cube 碎片尺寸；基础预设参数保持原值，缩放始终基于基准配置计算，多次 Apply & Restart 不累积倍率；切换预设保留 Trail Scale，不改变物体几何/位置/Attach Offset，也不影响 Motion Emitter 与 Mouse Cursor。修改后点击 `Apply & Restart` 生效。Showcase 下隐藏附着点辅助球，Workspace 保留。
 - **Mouse Cursor**：`Enable Trail` 控制是否发射。在视口内移动光标即可绘制，位置逆投影到经过相机目标点、垂直于相机前向的参考平面；静止、悬停 GUI、离开视口/窗口失焦时停止新增发射，重新进入视口后不产生跨屏连线；该模式下隐藏发射球。
 - 数据源配置（Source Type / Target / Offset / Mouse Drag / Mouse Cursor）独立于展示预设，切换预设不会覆盖；切换数据源或目标时立即清空旧拖尾，目标缺失时显示 `Missing object (ID: n)` 并安全停发。
 
@@ -57,7 +57,7 @@ cmake --build build --config Release --target dandelion --parallel 4
 
 
 
-**用示例 Bunny 演示：** 仓库同时提供 `examples/bunny.obj`（约 1.55×1.53×1.20，面向 +X、水平居中、脚底位于 y=0），导入后按同一流程选择 `Source Type = Scene Object` 与目标 `bunny.001_Bunny.001` 即可。默认 `Trail Scale = 4.0` 按 Bunny 尺寸调校；物理运动设置 `Velocity X = 0.80`（或 Mouse Drag 向右拖动）时 Bunny 朝 +X 运动方向前进，拖尾自然位于身后；默认效果见 [Bunny + Energy](docs/images/object_trail_refinement/13_bunny_default_energy.png) 与 [Bunny + Digital Dissolve](docs/images/object_trail_refinement/14_bunny_default_digital_dissolve.png)。
+**用示例 Bunny 演示：** 仓库同时提供 `examples/bunny.obj`（约 1.55×1.53×1.20，面向 +X、水平居中、脚底位于 y=0），导入后按同一流程选择 `Source Type = Scene Object` 与目标 `bunny.001_Bunny.001` 即可。Bunny 推荐参数（仅为演示建议，不是内置默认，也不对文件名或包围盒做特殊处理）：`Attach Offset = (-0.72, 0.30, -0.12)`（尾部附着点）、`Trail Scale = 4.0`、`Orient to Motion = ON`；演示 Mouse Drag 时同时勾选 `Mouse Drag`。通用默认 `Trail Scale = 2.0` 保持不变，Cube 推荐 2.0。物理运动设置 `Velocity X = 0.80` 或 Mouse Drag 向右拖动时 Bunny 朝 +X 运动方向前进，拖尾从尾部自然出发并位于身后；开启 `Orient to Motion` 后向左拖动会平滑转向并保持直立，松手停在原处、保持朝向，旧拖尾自然淡出。最终展示截图见 `docs/images/bunny_showcase/`（例如 [Energy](docs/images/bunny_showcase/01_energy.png)、[Stardust](docs/images/bunny_showcase/06_stardust.png)、[Silk Ribbon](docs/images/bunny_showcase/07_silk_ribbon.png)）。
 
 详细步骤、数据流与验收截图见 [Trail Source 指南](docs/TRAIL_SOURCE_GUIDE.md)。
 
@@ -67,7 +67,7 @@ cmake --build build --config Release --target dandelion --parallel 4
 - `Particle Type`：`Billboard` / `Star & Glow` / `3D Cube`；修改后需点击 `Apply & Restart` 应用。
 - `Visual Style`：`Energy` / `Fire` / `Natural (Smoke)` / `Silk`，作用于条带与 Billboard；`Silk` 为 Silk Ribbon 的柔和半透明丝带材质分支。
 - `Billboard Appearance`：仅 `Particle Type = Billboard` 时显示（`Billboard` / `Glow Sprite`）。
-- `Show Emitter`：显示或隐藏演示发射体。Mouse Cursor 模式始终隐藏；Scene Object 继续使用导入物体自身并在 Attach Offset 位置显示辅助球；Smoke 与 Silk Ribbon 预设默认关闭（Smoke 手动恢复为柔和烟团），Helix Trail 使用小型青白色发光光点。
+- `Show Emitter`：显示或隐藏演示发射体。Mouse Cursor 模式始终隐藏；Scene Object 继续使用导入物体自身并在 Attach Offset 位置显示辅助球（Showcase 下自动隐藏，Workspace 保留）；Smoke 与 Silk Ribbon 预设默认关闭（Smoke 手动恢复为柔和烟团），Helix Trail 使用小型青白色发光光点。
 
 ### 4. Advanced Parameters（高级参数）
 
@@ -88,10 +88,11 @@ cmake --build build --config Release --target dandelion --parallel 4
 
 `Workspace | Showcase | Grid | Axes | Restore Camera` 仅出现在 Simulate 视口，切换不重置拖尾、不修改数据源或相机：
 
-- **Workspace**：背景 `#1C2128`，有限范围（±14）地面网格，颜色 `#272E36`、约 1 个物理像素细线；世界坐标轴使用柔和配色；`Grid` / `Axes` 可分别开关。
-- **Showcase**：背景 `#101217`，隐藏地面网格与世界坐标轴，`Grid` / `Axes` 置灰。
+- **Workspace**：背景 `#1C2128`，有限范围（±14）地面网格，颜色 `#272E36`、约 1 个物理像素细线；世界坐标轴使用柔和配色；`Grid` / `Axes` 可分别开关；保留选中线框、速度/受力箭头、半网格选择线与 Scene Object 附着点辅助球等编辑辅助标记。
+- **Showcase**：背景 `#101217`，隐藏地面网格、世界坐标轴、普通物体选中线框、三角网格/半网格选择线、picking ray / BVH、Velocity/Force 箭头与 Scene Object 附着点辅助球，`Grid` / `Axes` 置灰；保留物体实体、材质、光照、全部拖尾与所选物体的当前状态。隐藏辅助标记不会取消选中，也不影响 Mouse Drag、Target Object 或 Physical Properties；用户主动开启的 Ribbon Geometry Debug 仍正常显示。
 - **Restore Camera**：将相机恢复到当前预设的展示机位。
 - 视口模式独立于展示预设：选择预设不会自动切换 Workspace/Showcase 或覆盖 Grid/Axes 开关。
+- 切换 Workspace / Showcase 不会重置拖尾、改变物体位置或停止模拟。
 
 ## 展示预设
 
@@ -149,13 +150,21 @@ Camera Facing 对照（`11` / `12`）使用 Helix Trail：同一预设、同一�
 - Stardust Trail Scale：[1.0](docs/images/object_trail_refinement/07_stardust_trail_scale_1.0.png) / [2.0](docs/images/object_trail_refinement/08_stardust_trail_scale_2.0.png)
 - Digital Dissolve Trail Scale：[1.0](docs/images/object_trail_refinement/09_digital_dissolve_trail_scale_1.0.png) / [2.0](docs/images/object_trail_refinement/10_digital_dissolve_trail_scale_2.0.png)
 - Scene Object 物理运动：[自主运动](docs/images/object_trail_refinement/11_scene_object_autonomous_motion.png)；Mouse Drag：[拖动后](docs/images/object_trail_refinement/12_scene_object_mouse_drag.png)
-- Bunny 示例（已面向 +X、默认 Trail Scale 4.0）：[Energy](docs/images/object_trail_refinement/13_bunny_default_energy.png)、[Digital Dissolve](docs/images/object_trail_refinement/14_bunny_default_digital_dissolve.png)
 
-以上 Trail Scale 对照均使用 `examples/cube.obj`、相同预设机位、Scene Object 物理运动（Velocity X = 0.80）与相同截图时刻，仅改变 Trail Scale 值。Motion Emitter、Mouse Cursor 与八套预设基础参数未被修改；重复 Apply & Restart 与数据源/预设切换通过自动化测试和真实 GUI 检查验证。
+以上 Trail Scale 对照均使用 `examples/cube.obj`、相同预设机位、Scene Object 物理运动（Velocity X = 0.80）与相同截图时刻，仅改变 Trail Scale 值。通用默认 Trail Scale 现恢复为 2.0（Cube 推荐 2.0；Bunny 推荐手动设为 4.0）。Motion Emitter、Mouse Cursor 与八套预设基础参数未被修改；重复 Apply & Restart 与数据源/预设切换通过自动化测试和真实 GUI 检查验证。
+
+### Bunny 拖尾视觉与交互优化
+
+`docs/images/bunny_showcase/` 保存本轮真实 Release GUI 的全窗口截图（未裁剪、未拼接、未后处理），统一使用 `examples/bunny.obj`、推荐参数 `Attach Offset = (-0.72, 0.30, -0.12)`、`Trail Scale = 4.0`、`Orient to Motion = ON` 与 Showcase 视口：
+
+- 八套拖尾配对：[Energy](docs/images/bunny_showcase/01_energy.png)、[Fire](docs/images/bunny_showcase/02_fire.png)、[Smoke](docs/images/bunny_showcase/03_smoke.png)、[Star & Glow](docs/images/bunny_showcase/04_star_glow.png)、[Digital Dissolve](docs/images/bunny_showcase/05_digital_dissolve.png)、[Stardust](docs/images/bunny_showcase/06_stardust.png)、[Silk Ribbon（Mouse Drag S 形路径）](docs/images/bunny_showcase/07_silk_ribbon.png)、[Helix Trail](docs/images/bunny_showcase/08_helix_trail.png)
+- 自动转向与停止淡出：[起始朝右](docs/images/bunny_showcase/09_auto_turn_right.png)、[平滑转向中](docs/images/bunny_showcase/10_auto_turn_mid.png)、[已转向左侧](docs/images/bunny_showcase/11_auto_turn_left.png)、[松手约 1 s 旧拖尾淡出](docs/images/bunny_showcase/12_mouse_stop_fade_1s.png)、[松手约 3 s 拖尾清空且保持朝向](docs/images/bunny_showcase/13_mouse_stop_faded_3s.png)
+- Workspace / Showcase 对比：[Workspace 保留选中线框、网格、坐标轴与辅助标记](docs/images/bunny_showcase/14_workspace_helpers.png)、[同一暂停状态的 Showcase 干净画面](docs/images/bunny_showcase/15_showcase_clean.png)、[Showcase 中主动开启 Ribbon Geometry Debug](docs/images/bunny_showcase/16_showcase_geometry_debug.png)
+- 自主运动与回归：[Velocity 驱动自动转向](docs/images/bunny_showcase/17_velocity_auto_turn.png)、[Force 驱动自动转向](docs/images/bunny_showcase/18_force_auto_turn.png)、[Cube 默认 Trail Scale 2.0](docs/images/bunny_showcase/19_cube_default_trail_scale_2.png)、[关闭 Orient to Motion 后保持当前旋转且不再自动转向](docs/images/bunny_showcase/20_orient_off_keeps_rotation.png)
 
 ## 最终界面截图
 
-`docs/images/visual_polish_final/` 为视觉一致性优化的六套原预设实机截图及前后对照；`docs/images/ribbon_showcase/` 为新增 Silk Ribbon / Helix Trail 预设与 Geometry Debug / 算法对照截图；`docs/images/object_trail_refinement/` 为 Scene Object Trail Scale 与 Physical Properties 修复截图；以下截图位于 `docs/images/ui_review_after/`，为 GUI 设计验收截图（部分为 Ribbon 预设之前的界面）；`docs/images/final_delivery/` 保留更早一轮交付截图。
+`docs/images/visual_polish_final/` 为视觉一致性优化的六套原预设实机截图及前后对照；`docs/images/ribbon_showcase/` 为新增 Silk Ribbon / Helix Trail 预设与 Geometry Debug / 算法对照截图；`docs/images/object_trail_refinement/` 为 Scene Object Trail Scale 与 Physical Properties 修复截图；`docs/images/bunny_showcase/` 为 Bunny 尾部附着、八套预设配对、Orient to Motion、停止淡出与 Workspace/Showcase 对比截图；以下截图位于 `docs/images/ui_review_after/`，为 GUI 设计验收截图（部分为 Ribbon 预设之前的界面）；`docs/images/final_delivery/` 保留更早一轮交付截图。
 
 | 画面 | 截图 | 画面 | 截图 |
 | --- | --- | --- | --- |
@@ -173,6 +182,8 @@ Camera Facing 对照（`11` / `12`）使用 Helix Trail：同一预设、同一�
 
 仓库提供 [examples/cube.obj](examples/cube.obj)（`o Cube`，24 个顶点、12 个三角面、边长 0.8）与 [examples/bunny.obj](examples/bunny.obj)（`bunny.001_Bunny.001`，2503 个顶点、5002 个三角面，包围盒约 1.55×1.54×1.20，已旋转 180° 面向 +X 并水平居中，脚底保持在 y≈0）作为 Scene Object / Mouse Drag / 物理运动示例，均可被 Assimp 直接导入。`.gitignore` 默认忽略 `*.obj`（编译产物），本项目以 `!examples/cube.obj`、`!examples/bunny.obj` 显式保留并纳入 Git 跟踪。导入方式见上文 [Trail Source](#2-trail-source数据源)。
 
+**Bunny 来源与许可说明**：`examples/bunny.obj` 由使用者在课程工作区中提供；文件头仅包含 `# Blender v3.0.1 OBJ File: ''` 与 `# www.blender.org`，没有作者、来源或授权元数据。其文件名与几何形态通常对应 Stanford Bunny，但仅凭该文件无法确认具体下载来源与许可条款；本仓库不对此文件声明或推定任何许可，公开再分发前需由提供者确认来源与授权。
+
 ## 实现和分工
 
 | 成员 | 实际模块 |
@@ -185,15 +196,15 @@ Camera Facing 对照（`11` / `12`）使用 Helix Trail：同一预设、同一�
 
 ## 验证与限制
 
-2026-12-19 最终交付阶段与 v1.1.0 阶段均从 Git 跟踪文件导出仅含源码/资源的干净副本，重新 Configure 并构建 Release 主程序与测试目标；在干净构建上实际启动 GUI 验证八套预设、Scene Object 自主运动、Mouse Drag、Mouse Cursor、Geometry Debug 与参数修改功能，并完成 Wave 曲率自适应离线辅助程序复现。随后在 `feature/trail-final` 完成 Physical Properties 始终显示/运行时只读与 Scene Object `Trail Scale` 修复，重新构建 Release 主程序与测试目标并运行下表测试、采集修复截图。自动化测试结果：
+2026-12-19 最终交付阶段与 v1.1.0 阶段均从 Git 跟踪文件导出仅含源码/资源的干净副本，重新 Configure 并构建 Release 主程序与测试目标；在干净构建上实际启动 GUI 验证八套预设、Scene Object 自主运动、Mouse Drag、Mouse Cursor、Geometry Debug 与参数修改功能，并完成 Wave 曲率自适应离线辅助程序复现。随后在 `feature/trail-final` 完成 Physical Properties 始终显示/运行时只读与 Scene Object `Trail Scale` 修复，并在最新一轮完成 Bunny 尾部附着偏移、Scene Object `Orient to Motion`、Showcase 编辑辅助隐藏与通用 Trail Scale 默认值恢复（2.0）。当前工作区重新构建 Release 主程序与测试目标，运行下表测试，并在真实 Release GUI 中验收 Bunny 八套拖尾配对、Mouse Drag S 形路径、自动转向/停止淡出、Workspace/Showcase 切换、Velocity/Force 自主运动、Cube 默认 2.0、Motion Emitter 八套预设与 Mouse Cursor，采集 `docs/images/bunny_showcase/` 全窗口截图。自动化测试结果：
 
-- Trail 专项（`[trail],[ribbon],[trail-integration],[trail-clock],[trail-lab],[trail-modes],[trail-source],[mouse-input]`）：**49 例 / 7326 条断言全部通过**（新增 Scene Object Trail Scale 夹取、非累积缩放与数据源隔离测试）。
+- Trail 专项（`[trail],[ribbon],[trail-integration],[trail-clock],[trail-lab],[trail-modes],[trail-source],[mouse-input]`）：**50 例 / 7624 条断言全部通过**（新增 `Orient to Motion` 默认关闭、预设保留、绕世界 Y 轴转向平滑/限速/静止保持与速度方向补充测试）。
 - `[basic]`：2 例 / 15 条断言通过。
-- 全量测试：**54 例中 51 例通过、3 例失败；7344 条断言中 7341 条通过、3 条失败**。三个既有失败均为原 Dandelion 用例缺少仓库未提供的官方样本：`Loop Subdivision` 加载 `../input/geometry/cube.obj` 失败，`Rasterizer Renderer` 与 `Whitted Renderer` 找不到 `../input/rendering`。样本目录不在 Git 跟踪文件中，未修改测试、未伪造样本，也不声称全量通过；如课程提供 `input/`、`ans/` 可按原路径重测。详见 [构建指南](docs/BUILDING.md#测试结果与已知限制)。
+- 全量测试：**55 例中 52 例通过、3 例失败；7642 条断言中 7639 条通过、3 条失败**。三个既有失败均为原 Dandelion 用例缺少仓库未提供的官方样本：`Loop Subdivision` 加载 `../input/geometry/cube.obj` 失败，`Rasterizer Renderer` 与 `Whitted Renderer` 找不到 `../input/rendering`。样本目录不在 Git 跟踪文件中，未修改测试、未伪造样本，也不声称全量通过；如课程提供 `input/`、`ans/` 可按原路径重测。详见 [构建指南](docs/BUILDING.md#测试结果与已知限制)。
 
 GitHub Actions（`.github/workflows/windows-build-test.yml`）在 `windows-2022` 上从源码构建主程序与测试，已移除不需要的官方预编译 Dandelion 库下载步骤，并运行上述全部 Trail 专项过滤与 `[basic]` 测试。
 
-其他已知限制：仅验证 Windows + MSVC x64；物体物理为最小固定步运动学，不含碰撞检测/动量响应，`Use BVH` 目前不影响碰撞；Object 没有角速度字段，自转需在 Layout 页调整旋转或由单元测试验证，且 Attach Offset 为零时物体仅自转不发射；不支持骨骼/蒙皮附着点、父子层级或子节点局部偏移，多 mesh 文件导入后每个 mesh 是独立 Object；目标被删除/场景重置时旧拖尾按既有生命周期淡出（切换数据源/目标则立即清空）；星星/圆点 PNG 的更早原始素材作者与授权信息尚未取得，公开再分发前需由提供者补充；程序默认不限帧，核显在 OBS 录屏与硬件加速视频同时运行的高负载下曾出现驱动 TDR，重启后恢复且未修改渲染器绕过，详见 [Trail Source 指南](docs/TRAIL_SOURCE_GUIDE.md) 附录。
+其他已知限制：仅验证 Windows + MSVC x64；物体物理为最小固定步运动学，不含碰撞检测/动量响应，`Use BVH` 目前不影响碰撞；Object 没有角速度字段，自转仍通过 Layout 页调整旋转，Scene Object 可选 `Orient to Motion` 仅按实际水平位移绕世界 Y 轴平滑转向（不是物理角速度），且 Attach Offset 为零时物体仅自转/原地转向不发射；不支持骨骼/蒙皮附着点、父子层级或子节点局部偏移，多 mesh 文件导入后每个 mesh 是独立 Object；目标被删除/场景重置时旧拖尾按既有生命周期淡出（切换数据源/目标则立即清空）；`examples/bunny.obj` 无作者/许可元数据（见上文来源说明），星星/圆点 PNG 的更早原始素材作者与授权信息尚未取得，公开再分发前需由提供者补充；程序默认不限帧，核显在 OBS 录屏与硬件加速视频同时运行的高负载下曾出现驱动 TDR，重启后恢复且未修改渲染器绕过，详见 [Trail Source 指南](docs/TRAIL_SOURCE_GUIDE.md) 附录。
 
 ## 文档导航
 
@@ -206,4 +217,4 @@ GitHub Actions（`.github/workflows/windows-build-test.yml`）在 `windows-2022`
 
 ## 许可与素材
 
-保留原始 Dandelion 的 [MPL-2.0 许可](LICENSE)、原始源码与第三方 `deps/` 中的许可证；原框架及贡献者信息见 [上游仓库](https://github.com/XJTU-Graphics/dandelion)。星星和圆点 PNG 位于 `resources/trail/textures/`，由组内集成提交提供；其更早的原始素材作者/授权信息尚未取得，若公开再分发需由提供者补充来源。其他新增 Shader 和渲染代码、`examples/cube.obj` 为本组课程实现。
+保留原始 Dandelion 的 [MPL-2.0 许可](LICENSE)、原始源码与第三方 `deps/` 中的许可证；原框架及贡献者信息见 [上游仓库](https://github.com/XJTU-Graphics/dandelion)。星星和圆点 PNG 位于 `resources/trail/textures/`，由组内集成提交提供；其更早的原始素材作者/授权信息尚未取得，若公开再分发需由提供者补充来源。其他新增 Shader 和渲染代码、`examples/cube.obj` 为本组课程实现；`examples/bunny.obj` 的提供方式与许可状态见上文“Bunny 来源与许可说明”（无作者/许可元数据，不推定许可）。

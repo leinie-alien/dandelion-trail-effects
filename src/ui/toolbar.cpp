@@ -1202,6 +1202,11 @@ void Toolbar::render_trail_source_section(Scene& scene)
             "Left-drag the target object in the viewport. Alt/Ctrl/Middle keep camera controls.",
             &trail_lab.object_source.mouse_drag
         );
+        prop_checkbox(
+            "Orient to Motion",
+            "Smoothly turn around world Y so the object's local +X forward axis follows its actual motion direction (Velocity/Force or Mouse Drag); keeps it upright. Default off.",
+            &trail_lab.object_source.orient_to_motion
+        );
         prop_slider_float(
             "Trail Scale",
             "Scene Object trail visual size multiplier (Ribbon widths and particle sizes only). Press Apply & Restart to apply.",
