@@ -96,7 +96,7 @@ cmake --build build --config Release --target dandelion --parallel 4
 
 ## 动态展示（GIF）
 
-以下 GIF 均由最新 Release 构建真实运行录制（无 AI 生成动画或静态拼接）：纯视觉预设统一为 960×640 / 20 FPS 的 Showcase 视口画面；交互、算法与相机环绕演示为 1280×726 / 20 FPS 的完整 GUI 画面。GIF 位于 `docs/images/gifs/`，原始 1922×1090 / 30 FPS H.264 MP4 保存在本地 `build/showcase_recordings/`（未纳入 Git）。
+以下 GIF 均由 Release 构建真实运行录制（无 AI 生成动画或静态拼接）：纯视觉预设统一为 960×640 / 20 FPS 的 Showcase 视口画面；其余 10 个完整 GUI / 算法 / 相机环绕 GIF 为 1280×726 / 20 FPS，体积较大，在下方以链接形式展示。全部 18 个 GIF 保存在 `docs/images/gifs/`，原始 1922×1090 / 30 FPS H.264 MP4 保存在本地 `build/showcase_recordings/`（未纳入 Git）。
 
 ### 八套视觉预设（Motion Emitter · Showcase）
 
@@ -118,29 +118,28 @@ cmake --build build --config Release --target dandelion --parallel 4
 
 ### Object Trail（Bunny）
 
-| Energy · 自主运动（Workspace） | Stardust · Mouse Drag 与自动转向（Showcase） |
-| --- | --- |
-| ![Bunny autonomous motion](docs/images/gifs/09_bunny_autonomous_motion.gif) | ![Bunny Stardust mouse drag](docs/images/gifs/10_bunny_mouse_drag_stardust.gif) |
-| **Silk Ribbon · 连续弧线拖动（Trail Scale 1.5）** | **Digital Dissolve · 拖动后自然淡出** |
-| ![Bunny Silk Ribbon drag](docs/images/gifs/11_bunny_silk_ribbon.gif) | ![Bunny Digital Dissolve fade](docs/images/gifs/12_bunny_digital_dissolve_fade.gif) |
+| 动态演示 | GIF | 动态演示 | GIF |
+| --- | --- | --- | --- |
+| Energy · 自主运动（Workspace） | [09_bunny_autonomous_motion.gif](docs/images/gifs/09_bunny_autonomous_motion.gif) | Stardust · Mouse Drag 与自动转向（Showcase） | [10_bunny_mouse_drag_stardust.gif](docs/images/gifs/10_bunny_mouse_drag_stardust.gif) |
+| Silk Ribbon · 连续弧线拖动（Trail Scale 1.5） | [11_bunny_silk_ribbon.gif](docs/images/gifs/11_bunny_silk_ribbon.gif) | Digital Dissolve · 拖动后自然淡出 | [12_bunny_digital_dissolve_fade.gif](docs/images/gifs/12_bunny_digital_dissolve_fade.gif) |
 
 ### Mouse Interaction
 
-| Star & Glow · Mouse Cursor（Showcase） | Energy · Mouse Cursor（Workspace） |
-| --- | --- |
-| ![Mouse Cursor Star & Glow](docs/images/gifs/13_mouse_cursor_star_glow.gif) | ![Mouse Cursor Energy](docs/images/gifs/14_mouse_cursor_energy.gif) |
+| 动态演示 | GIF | 动态演示 | GIF |
+| --- | --- | --- | --- |
+| Star & Glow · Mouse Cursor（Showcase） | [13_mouse_cursor_star_glow.gif](docs/images/gifs/13_mouse_cursor_star_glow.gif) | Energy · Mouse Cursor（Workspace） | [14_mouse_cursor_energy.gif](docs/images/gifs/14_mouse_cursor_energy.gif) |
 
 ### Ribbon 核心算法：Adaptive Sampling 与 Geometry Debug（Workspace）
 
-| Adaptive Sampling OFF → ON（真实读数 Raw 58 / 150） | Ribbon Geometry Debug（Wireframe / Sample Points / Centerline） |
-| --- | --- |
-| ![Adaptive Sampling](docs/images/gifs/15_adaptive_sampling.gif) | ![Ribbon Geometry Debug](docs/images/gifs/16_ribbon_geometry_debug.gif) |
+| 动态演示 | GIF | 动态演示 | GIF |
+| --- | --- | --- | --- |
+| Adaptive Sampling OFF → ON（真实读数 Raw 58 / 150） | [15_adaptive_sampling.gif](docs/images/gifs/15_adaptive_sampling.gif) | Ribbon Geometry Debug（Wireframe / Sample Points / Centerline） | [16_ribbon_geometry_debug.gif](docs/images/gifs/16_ribbon_geometry_debug.gif) |
 
 ### 三维条带多视角展示
 
-| Helix Trail · 暂停后相机环绕（Workspace） | Silk Ribbon · 暂停后相机环绕（Showcase，Camera Facing 关闭） |
-| --- | --- |
-| ![Helix camera orbit](docs/images/gifs/17_helix_camera_orbit.gif) | ![Silk Ribbon camera orbit](docs/images/gifs/18_silk_ribbon_camera_orbit.gif) |
+| 动态演示 | GIF | 动态演示 | GIF |
+| --- | --- | --- | --- |
+| Helix Trail · 暂停后相机环绕（Workspace） | [17_helix_camera_orbit.gif](docs/images/gifs/17_helix_camera_orbit.gif) | Silk Ribbon · 暂停后相机环绕（Showcase，Camera Facing 关闭） | [18_silk_ribbon_camera_orbit.gif](docs/images/gifs/18_silk_ribbon_camera_orbit.gif) |
 
 ## 展示预设
 
@@ -265,4 +264,4 @@ GitHub Actions（`.github/workflows/windows-build-test.yml`）在 `windows-2022`
 
 ## 许可与素材
 
-保留原始 Dandelion 的 [MPL-2.0 许可](LICENSE)、原始源码与第三方 `deps/` 中的许可证；原框架及贡献者信息见 [上游仓库](https://github.com/XJTU-Graphics/dandelion)。星星和圆点 PNG 位于 `resources/trail/textures/`，由组内集成提交提供；其更早的原始素材作者/授权信息尚未取得，若公开再分发需由提供者补充来源。其他新增 Shader 和渲染代码、`examples/cube.obj` 为本组课程实现；`examples/bunny.obj` 的提供方式与许可状态见上文“Bunny 来源与许可说明”（无作者/许可元数据，不推定许可）。
+保留原始 Dandelion 的 [MPL-2.0 许可](LICENSE)、原始源码与第三方 `deps/` 中的许可证；原框架及贡献者信息见 [上游仓库](https://github.com/XJTU-Graphics/dandelion)。`resources/trail/textures/white circle.png` 与 `yellow star.png` 由成员 B 的演示提交纳入集成（`75718c9` / `55fbfd5`）；两份 PNG 元数据仅含 sRGB ICC、350 DPI 与 `Software=Celsys Studio Tool`，无作者、来源或授权声明，原始素材作者与许可尚未确认，公开再分发前必须由提供者补充确认，详见该目录 README。其他新增 Shader 和渲染代码、`examples/cube.obj` 为本组课程实现；`examples/bunny.obj` 的提供方式与许可状态见上文“Bunny 来源与许可说明”（无作者/许可元数据，不推定许可，公开再分发前需确认）。

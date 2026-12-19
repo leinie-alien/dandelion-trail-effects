@@ -73,5 +73,5 @@ Pop-Location
 - 物体物理为最小固定步运动学（常量加速度积分，无碰撞检测/动量响应）；`Use BVH` 目前不改变碰撞行为。
 - Object 无角速度字段；自转仍通过 Layout 页调整旋转，Scene Object 的 `Orient to Motion` 仅按实际水平位移绕世界 Y 轴平滑转向（不是物理角速度）；Attach Offset 为零时物体仅自转/原地转向不会发射拖尾。
 - `examples/bunny.obj` 文件头仅有 Blender v3.0.1 导出信息，无作者/许可元数据（由使用者在课程工作区提供）；本仓库不推定其许可，公开再分发前需确认来源与授权。
-- 星星/圆点 PNG 的原始素材授权信息尚待提供者补充，公开发布前需核实。
+- 星星/圆点 PNG 的原始素材作者与授权尚未确认；元数据无作者/许可字段（仅 ICC、350 DPI、Celsys Studio Tool），公开再分发前需由提供者补充确认，详见 `resources/trail/textures/README.md`。
 - 程序默认不限帧；核显在 OBS 录屏与硬件加速视频同时运行的高负载下曾触发驱动 TDR，重启后恢复，未通过修改渲染器绕过，详见 [Trail Source 指南](TRAIL_SOURCE_GUIDE.md#附录驱动故障记录与恢复说明)。
