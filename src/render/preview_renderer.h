@@ -69,6 +69,8 @@ public:
 
 private:
 
+    /*! \~chinese 以给定倍率把当前基准视觉配置应用到 Ribbon 与各粒子拖尾（仅缩放尺寸相关字段）。 */
+    void apply_trail_visual_configs(float scale);
     /*!
      * \~chinese
      * 将 `Mesh` 对象中的几何数据同步到 `GL::DrawableMesh` 中，并将数据传输到显存。
@@ -116,6 +118,8 @@ private:
     TrailEmitterStyle active_emitter_style_ = TrailEmitterStyle::Energy;
     float active_cube_size_max_ = 0.10f;
     Eigen::Vector3f active_cube_color_ = Eigen::Vector3f(0.92f, 0.92f, 0.95f);
+    TrailVisualSizeConfigs base_visual_configs_;
+    float applied_trail_scale_ = kObjectTrailScaleDefault;
     RibbonTrail trail_ribbon_;
     TrailFixedStepClock trail_clock_;
     double trail_cycle_elapsed_ = 0.0;

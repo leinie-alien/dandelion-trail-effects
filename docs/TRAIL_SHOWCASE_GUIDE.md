@@ -9,7 +9,7 @@
 3. 视口右上角工具栏 `Workspace | Showcase | Grid | Axes | Restore Camera` 控制显示环境：`Workspace` 为 `#1C2128` 背景、有限范围细网格与柔和坐标轴；`Showcase` 为 `#101217` 干净背景并隐藏网格与坐标轴。切换视口模式不会重置拖尾，也不会被预设切换覆盖。
 4. 在 **Display** 切换 `Display Mode`：`Ribbon` / `Particle` / `Both`，实时观察同一条轨迹；`Particle Type`（Billboard / Star & Glow / 3D Cube）修改后点击 **Apply & Restart**；`Visual Style`（Energy / Fire / Natural (Smoke) / Silk）与 `Billboard Appearance` 可实时调整。
 5. 展开 **Advanced Parameters** → **Rendering**，调透明度、纹理流动速度、光晕、Smoke Detail、Cube Material 或 Stardust Blend，可实时观察；修改 **Motion** / **Ribbon** / **Particles** 算法参数后点击底栏 **Apply & Restart**。`Motion` 会按 Motion Mode 仅显示相关参数（Uniform Linear / Projectile、Wave、Helix）；`Cycle Duration` 仅在开启 `Auto Replay` 时显示。**Advanced → Ribbon → Geometry Debug** 可展开显示线框、采样点、中心线与真实几何统计（默认折叠且调试层默认关闭）。
-6. 底栏固定按钮：**Apply & Restart**、**Restart Trajectory**、**Emit New Trail**、**Auto Replay**（仅 Motion Emitter 显示）。关闭 `Emit New Trail` 与 `Auto Replay` 可观察旧拖尾自然消散；**Simulate → Scene** 的 `Start` / `Stop` / `Reset` 控制场景物理模拟，与拖尾发射相互独立。按住鼠标中键或 Alt/Ctrl + 左键可旋转/平移相机，滚轮缩放；`Restore Camera` 恢复当前预设展示机位。
+6. 底栏固定按钮：**Apply & Restart**、**Restart Trajectory**、**Emit New Trail**、**Auto Replay**（仅 Motion Emitter 显示）。关闭 `Emit New Trail` 与 `Auto Replay` 可观察旧拖尾自然消散；**Simulate → Scene** 的 `Start` / `Stop` / `Reset` 控制场景物理模拟，与拖尾发射相互独立。选中有效物体后 `Physical Properties` 始终显示：模拟运行时只读并提示 `Stop simulation to edit properties.`，点击 `Stop` 后立即恢复编辑。Scene Object 数据源提供 `Trail Scale`（默认 2.0，范围 0.25–5.0，`Apply & Restart` 生效），仅缩放 Scene Object 拖尾宽度与粒子尺寸，不影响 Motion Emitter / Mouse Cursor、物体自身变换或预设基础参数；修复截图见 `docs/images/object_trail_refinement/`。按住鼠标中键或 Alt/Ctrl + 左键可旋转/平移相机，滚轮缩放；`Restore Camera` 恢复当前预设展示机位。
 
 Render 页的 **Trail Effects → Rendering Settings** 与 Simulate 页使用同一份显示和渲染状态；演示时留在 Simulate 页即可。
 

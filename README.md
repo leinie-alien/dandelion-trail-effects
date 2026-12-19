@@ -21,10 +21,10 @@ cmake --build build --config Release --target dandelion --parallel 4
 - **八套展示预设**：原六套 Energy、Fire、Smoke、Star & Glow、Digital Dissolve（3D Cube）、Stardust（Hybrid Trail），以及两套纯 Ribbon 展示预设 **Silk Ribbon**（固定 Up 的三维波浪丝带）与 **Helix Trail**（三维螺旋能量条带）；完整设置运动轨迹、拖尾参数、显示模式、视觉风格与渲染参数。Motion Emitter 演示发射体随预设切换（Energy 青蓝能量球、Fire 橙黄发光核心、Smoke 默认隐藏、Star & Glow 暖金白色柔和发光光点、Digital Dissolve 缓慢自转的银蓝 3D 立方体、Stardust 冰青发光球、Silk Ribbon 默认隐藏球形发射体、Helix Trail 小型青白色发光光点），自定义参数变为 Custom 时保留当前发射体样式。
 - **Wave / Helix 运动模式**：在原有 Uniform Linear、Projectile 基础上新增解析三维波浪（Wave）与螺旋（Helix）轨迹；与已有粒子系统和固定步进时钟共用同一 `TrailUpdateContext`。
 - **Ribbon Geometry Debug**：Advanced → Ribbon → Geometry Debug 可显示实际三角形网格线框、原始历史采样点、平滑中心线，并实时显示 Raw Samples / Centerline Points / Vertices / Triangles 真实统计。
-- **三种拖尾数据源**：`Motion Emitter`（原有预设轨迹）、`Scene Object`（任意场景物体）、`Mouse Cursor`（视口光标）。
+- **三种拖尾数据源**：`Motion Emitter`（原有预设轨迹）、`Scene Object`（任意场景物体）、`Mouse Cursor`（视口光标）。Scene Object 面板提供独立 `Trail Scale`（默认 2.0，范围 0.25–5.0），仅缩放 Scene Object 拖尾视觉尺寸，不影响 Motion Emitter / Mouse Cursor。
 - **鼠标交互**：`Scene Object + Mouse Drag` 可在视口中左键直接拖动目标物体并生成拖尾；`Mouse Cursor` 可在视口中移动光标绘制拖尾，静止、悬停 GUI、离开视口时停发，重入不产生跨屏连线。
 - **条带与粒子**：Ribbon / Particle / Both 三种显示模式；Billboard、Star & Glow、3D Cube 三种粒子类型；Energy / Fire / Natural (Smoke) / Silk 四种视觉风格；Smoke Detail、Cube Material、Stardust Blend 等 Basic/Enhanced 材质参数。
-- **场景物理运动**：补齐最小固定步运动学（Forward Euler / RK4 / Backward Euler / Symplectic Euler，Simulation FPS 可调），通过 Scene 子页的 Physical Properties 设置 Velocity / Force 驱动物体，供 Scene Object 拖尾跟随真实物理运动。
+- **场景物理运动**：补齐最小固定步运动学（Forward Euler / RK4 / Backward Euler / Symplectic Euler，Simulation FPS 可调），通过 Scene 子页的 Physical Properties 设置 Velocity / Force 驱动物体，供 Scene Object 拖尾跟随真实物理运动；选中有效物体后 Physical Properties 始终显示，模拟运行时只读并提示 `Stop simulation to edit properties.`，点击 Stop 后立即恢复编辑。
 - **视口与界面**：紧凑石墨风格 GUI，Tools 左侧固定标签（Layout / Model / Render / Simulate）、Simulate 下 Trail / Scene 子页、属性表、固定播放控制区；Simulate 视口工具栏提供 `Workspace | Showcase | Grid | Axes | Restore Camera`，Workspace 使用有限范围细网格与暗色坐标轴，Showcase 隐藏网格与坐标轴且不重置拖尾。
 - **交付与验证**：`examples/cube.obj` 示例模型、`run_dandelion.bat` 启动脚本、Trail 专项 Catch2 自动化测试与 GitHub Actions Windows 构建测试。
 
@@ -44,7 +44,7 @@ cmake --build build --config Release --target dandelion --parallel 4
 
 - `Source Type`：`Motion Emitter`（默认）/ `Scene Object` / `Mouse Cursor`。
 - **Motion Emitter**：`Motion Mode` 可选 `Uniform Linear`、`Projectile`、`Wave`、`Helix`；`Edit Motion` 按钮跳转到 **Advanced Parameters → Motion**。Linear / Projectile 使用 Start Position、Initial Velocity（Projectile 另含 Gravity）；Wave 使用 Center Position、Wave Span、Wave Amplitude、Wave Depth、Wave Frequency；Helix 使用 Center Position、Helix Radius、Angular Speed、Axial Speed；开启 Auto Replay 时均显示 Cycle Duration。Wave / Helix 仅作为 Motion Emitter 轨迹；Scene Object 与 Mouse Cursor 切换两套纯 Ribbon 预设时仍使用各自数据源，不会强制进入 Wave/Helix 运动。
-- **Scene Object**：`Target Object` 按稳定 ID 列出场景物体（`名称 (ID: n)`）；`Attach Offset` 为物体局部 XYZ 偏移，经 `Object::model()` 变换到世界坐标；`Enable Trail` 控制是否为运动物体发射；勾选 `Mouse Drag` 后可在三维视口中左键拖动目标物体，保持初始拾取偏移、自动启动模拟，松手后停在原处并让已有拖尾自然淡出。Alt/Ctrl + 左键或中键仍用于相机操作。
+- **Scene Object**：`Target Object` 按稳定 ID 列出场景物体（`名称 (ID: n)`）；`Attach Offset` 为物体局部 XYZ 偏移，经 `Object::model()` 变换到世界坐标；`Enable Trail` 控制是否为运动物体发射；勾选 `Mouse Drag` 后可在三维视口中左键拖动目标物体，保持初始拾取偏移、自动启动模拟，松手后停在原处并让已有拖尾自然淡出。Alt/Ctrl + 左键或中键仍用于相机操作。`Trail Scale`（默认 `2.0`，范围 `0.25–5.0`）仅作用于 Scene Object 数据源，统一缩放实际应用到拖尾系统的 Ribbon Width Start / Width End、Billboard 粒子尺寸、Star & Glow 星星/圆点尺寸与 3D Cube 碎片尺寸；基础预设参数保持原值，缩放始终基于基准配置计算，多次 Apply & Restart 不累积倍率；切换预设保留 Trail Scale，不改变物体几何/位置/Attach Offset，也不影响 Motion Emitter 与 Mouse Cursor。修改后点击 `Apply & Restart` 生效。
 - **Mouse Cursor**：`Enable Trail` 控制是否发射。在视口内移动光标即可绘制，位置逆投影到经过相机目标点、垂直于相机前向的参考平面；静止、悬停 GUI、离开视口/窗口失焦时停止新增发射，重新进入视口后不产生跨屏连线；该模式下隐藏发射球。
 - 数据源配置（Source Type / Target / Offset / Mouse Drag / Mouse Cursor）独立于展示预设，切换预设不会覆盖；切换数据源或目标时立即清空旧拖尾，目标缺失时显示 `Missing object (ID: n)` 并安全停发。
 
@@ -53,7 +53,7 @@ cmake --build build --config Release --target dandelion --parallel 4
 1. `File → Import File as a Group`，选择仓库中的 `examples/cube.obj`（导入后物体显示为 `Cube (ID: 0)`）。
 2. 进入 **Simulate → Trail**，将 `Source Type` 设为 `Scene Object`，`Target Object` 选择 `Cube (ID: 0)`，按需要勾选 `Enable Trail` 与 `Mouse Drag`。
 3. 在三维视口内按住左键拖动 Cube：Cube 跟随鼠标移动并持续生成当前预设的拖尾；松开左键后 Cube 停在原处，旧拖尾按生命周期淡出。
-4. 若改用物理运动：切到 **Simulate → Scene**，在场景树中选中 Cube，在 `Physical Properties` 设置 `Velocity (m/s)`，点击 `Start`（`Stop` 冻结、`Reset` 恢复并清空拖尾）。物理 Start/Stop 与底栏 `Emit New Trail` 相互独立。
+4. 若改用物理运动：切到 **Simulate → Scene**，在场景树中选中 Cube，在 `Physical Properties` 设置 `Velocity (m/s)`，点击 `Start`（`Stop` 冻结、`Reset` 恢复并清空拖尾）。物理 Start/Stop 与底栏 `Emit New Trail` 相互独立。选中有效物体后 `Physical Properties` 始终可见：模拟运行期间以只读方式显示并提示 `Stop simulation to edit properties.`，不会自动停止模拟或清空拖尾；点击 `Stop` 后立即恢复 Mass / Velocity / Force 编辑。
 
 详细步骤、数据流与验收截图见 [Trail Source 指南](docs/TRAIL_SOURCE_GUIDE.md)。
 
@@ -78,7 +78,7 @@ cmake --build build --config Release --target dandelion --parallel 4
 ### 5. 固定播放控制区与 Scene 子页
 
 - Trail 子页底部固定两行：`Apply & Restart`、`Restart Trajectory`；`Emit New Trail`（全局停发开关）、`Auto Replay`（仅在 Motion Emitter 数据源显示）。关闭 `Emit New Trail` 可观察旧拖尾自然消散。
-- **Simulate → Scene**：`Kinetic Solver`、`Simulation FPS`、`Use BVH`、`Simulation Control`（`Start` / `Stop` / `Reset`）、场景树与 `Physical Properties`（Mass、Velocity (m/s)、Force (N)）。Reset 同时清空拖尾；该页的 Start/Stop 控制物理模拟，不替代拖尾发射开关。
+- **Simulate → Scene**：`Kinetic Solver`、`Simulation FPS`、`Use BVH`、`Simulation Control`（`Start` / `Stop` / `Reset`）、场景树与 `Physical Properties`（Mass、Velocity (m/s)、Force (N)）。选中有效物体后 `Physical Properties` 始终显示；模拟运行时只读并显示 `Stop simulation to edit properties.`，点击 `Stop` 后立即恢复编辑。Reset 同时清空拖尾；该页的 Start/Stop 控制物理模拟，不替代拖尾发射开关。
 
 ### 6. 视口模式（Simulate 右上角工具栏）
 
@@ -136,9 +136,21 @@ Wave 曲率自适应对照（Silk Ribbon，Wave 轨迹、同一相机、模拟�
 
 Camera Facing 对照（`11` / `12`）使用 Helix Trail：同一预设、同一暂停模拟时刻、同一相机旋转操作，仅 `Camera Facing` 开关不同；`Auto Replay` 均关闭，`Apply & Restart` 前对 Camera Facing 复选框做对称切换使两边预设状态一致。
 
+### Scene Object 拖尾比例与 Physical Properties 修复
+
+`docs/images/object_trail_refinement/` 保存本轮的 Release 实机截图：
+
+- Physical Properties：[模拟运行中（只读 + 提示）](docs/images/object_trail_refinement/01_physical_properties_running.png)、[Stop 后可编辑](docs/images/object_trail_refinement/02_physical_properties_stopped.png)、[编辑 Velocity 后](docs/images/object_trail_refinement/03_physical_properties_stopped_edited.png)
+- Energy Trail Scale：[1.0](docs/images/object_trail_refinement/04_energy_trail_scale_1.0.png) / [2.0](docs/images/object_trail_refinement/05_energy_trail_scale_2.0.png) / [3.0](docs/images/object_trail_refinement/06_energy_trail_scale_3.0.png)
+- Stardust Trail Scale：[1.0](docs/images/object_trail_refinement/07_stardust_trail_scale_1.0.png) / [2.0](docs/images/object_trail_refinement/08_stardust_trail_scale_2.0.png)
+- Digital Dissolve Trail Scale：[1.0](docs/images/object_trail_refinement/09_digital_dissolve_trail_scale_1.0.png) / [2.0](docs/images/object_trail_refinement/10_digital_dissolve_trail_scale_2.0.png)
+- Scene Object 物理运动：[自主运动](docs/images/object_trail_refinement/11_scene_object_autonomous_motion.png)；Mouse Drag：[拖动后](docs/images/object_trail_refinement/12_scene_object_mouse_drag.png)
+
+以上 Trail Scale 对照均使用 `examples/cube.obj`、相同预设机位、Scene Object 物理运动（Velocity X = 0.80）与相同截图时刻，仅改变 Trail Scale 值。Motion Emitter、Mouse Cursor 与八套预设基础参数未被修改；重复 Apply & Restart 与数据源/预设切换通过自动化测试和真实 GUI 检查验证。
+
 ## 最终界面截图
 
-`docs/images/visual_polish_final/` 为视觉一致性优化的六套原预设实机截图及前后对照；`docs/images/ribbon_showcase/` 为新增 Silk Ribbon / Helix Trail 预设与 Geometry Debug / 算法对照截图；以下截图位于 `docs/images/ui_review_after/`，为 GUI 设计验收截图（部分为新增 Ribbon 预设之前的界面）；`docs/images/final_delivery/` 保留更早一轮交付截图。
+`docs/images/visual_polish_final/` 为视觉一致性优化的六套原预设实机截图及前后对照；`docs/images/ribbon_showcase/` 为新增 Silk Ribbon / Helix Trail 预设与 Geometry Debug / 算法对照截图；`docs/images/object_trail_refinement/` 为 Scene Object Trail Scale 与 Physical Properties 修复截图；以下截图位于 `docs/images/ui_review_after/`，为 GUI 设计验收截图（部分为 Ribbon 预设之前的界面）；`docs/images/final_delivery/` 保留更早一轮交付截图。
 
 | 画面 | 截图 | 画面 | 截图 |
 | --- | --- | --- | --- |
@@ -168,11 +180,11 @@ Camera Facing 对照（`11` / `12`）使用 Helix Trail：同一预设、同一�
 
 ## 验证与限制
 
-2026-12-19 最终交付阶段与 v1.1.0 阶段均从 Git 跟踪文件导出仅含源码/资源的干净副本，重新 Configure 并构建 Release 主程序与测试目标；在干净构建上实际启动 GUI 验证八套预设、Scene Object 自主运动、Mouse Drag、Mouse Cursor、Geometry Debug 与参数修改功能，并完成 Wave 曲率自适应离线辅助程序复现。自动化测试结果（干净副本）：
+2026-12-19 最终交付阶段与 v1.1.0 阶段均从 Git 跟踪文件导出仅含源码/资源的干净副本，重新 Configure 并构建 Release 主程序与测试目标；在干净构建上实际启动 GUI 验证八套预设、Scene Object 自主运动、Mouse Drag、Mouse Cursor、Geometry Debug 与参数修改功能，并完成 Wave 曲率自适应离线辅助程序复现。随后在 `feature/trail-final` 完成 Physical Properties 始终显示/运行时只读与 Scene Object `Trail Scale` 修复，重新构建 Release 主程序与测试目标并运行下表测试、采集修复截图。自动化测试结果：
 
-- Trail 专项（`[trail],[ribbon],[trail-integration],[trail-clock],[trail-lab],[trail-modes],[trail-source],[mouse-input]`）：**48 例 / 7286 条断言全部通过**（含更新后的 Wave 解析位置/速度断言、Wave/Helix 轨迹、Ribbon Geometry Debug、曲率自适应采样与两套纯 Ribbon 预设参数测试）。
+- Trail 专项（`[trail],[ribbon],[trail-integration],[trail-clock],[trail-lab],[trail-modes],[trail-source],[mouse-input]`）：**49 例 / 7326 条断言全部通过**（新增 Scene Object Trail Scale 夹取、非累积缩放与数据源隔离测试）。
 - `[basic]`：2 例 / 15 条断言通过。
-- 全量测试：**53 例中 50 例通过、3 例失败；7304 条断言中 7301 条通过、3 条失败**。三个既有失败均为原 Dandelion 用例缺少仓库未提供的官方样本：`Loop Subdivision` 加载 `../input/geometry/cube.obj` 失败，`Rasterizer Renderer` 与 `Whitted Renderer` 找不到 `../input/rendering`。样本目录不在 Git 跟踪文件中，未修改测试、未伪造样本，也不声称全量通过；如课程提供 `input/`、`ans/` 可按原路径重测。详见 [构建指南](docs/BUILDING.md#测试结果与已知限制)。
+- 全量测试：**54 例中 51 例通过、3 例失败；7344 条断言中 7341 条通过、3 条失败**。三个既有失败均为原 Dandelion 用例缺少仓库未提供的官方样本：`Loop Subdivision` 加载 `../input/geometry/cube.obj` 失败，`Rasterizer Renderer` 与 `Whitted Renderer` 找不到 `../input/rendering`。样本目录不在 Git 跟踪文件中，未修改测试、未伪造样本，也不声称全量通过；如课程提供 `input/`、`ans/` 可按原路径重测。详见 [构建指南](docs/BUILDING.md#测试结果与已知限制)。
 
 GitHub Actions（`.github/workflows/windows-build-test.yml`）在 `windows-2022` 上从源码构建主程序与测试，已移除不需要的官方预编译 Dandelion 库下载步骤，并运行上述全部 Trail 专项过滤与 `[basic]` 测试。
 

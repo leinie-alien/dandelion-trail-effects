@@ -19,13 +19,14 @@
     - **Attach Offset**：物体局部坐标系的 X / Y / Z 偏移（默认 0），通过 `Object::model()` 变换到世界坐标。
     - **Enable Trail**：勾选时按物体运动发射；取消勾选只停止新增样本/粒子，已有拖尾按生命周期淡出。
     - **Mouse Drag**：勾选后可在三维视口内左键拖动目标物体。
+    - **Trail Scale**：Scene Object 拖尾视觉尺寸倍率，默认 `2.0`，范围 `0.25–5.0`。仅作用于 Scene Object 数据源，统一缩放实际应用到拖尾系统的 Ribbon Width Start/Width End、Billboard 粒子尺寸、Star & Glow 星星/圆点尺寸与 3D Cube 碎片尺寸；修改后点击 `Apply & Restart` 生效。预设的基础参数保持原值，缩放始终基于基准配置重新计算，多次 `Apply & Restart` 不会累积倍率；切换预设保留 Trail Scale，不改变物体自身几何尺寸、位置与 Attach Offset。切换为 Motion Emitter 或 Mouse Cursor 时倍率不生效（视觉尺寸保持基准值），切回 Scene Object 后恢复该倍率。
   - `Mouse Cursor`：不依赖场景物体，也不要求启动场景模拟；提供 `Enable Trail` 开关，在视口内移动光标即可绘制拖尾。
-- 数据源配置（Source Type / Target / Offset / Mouse Drag / Mouse Cursor）独立于展示预设：在 **Effect Presets** 中选择或播放预设不会覆盖这些配置。
+- 数据源配置（Source Type / Target / Offset / Emit / Mouse Drag / Trail Scale / Mouse Cursor）独立于展示预设：在 **Effect Presets** 中选择或播放预设不会覆盖这些配置。
 - 切换 Source Type 或更换 Target Object 时，集成层立即清空旧条带/粒子并复位采样与拖尾时钟，不会残留上一数据源的轨迹，也不会同时更新两个物体。
 - 目标物体被删除或场景重置后，ID 无法解析，界面显示 `Missing object (ID: n)` 与 `Target missing`；发射球隐藏、不新增样本，已有拖尾继续衰减，不会访问悬空指针。新加入物体使用新的递增 ID，不会误绑定旧 ID。
 - 全局底栏 `Emit New Trail` 与 `Enable Trail` 取与：任一关闭均停止新增发射，已有拖尾自然淡出。
 
-界面截图见 `docs/images/ui_review_after/05_scene_object_drag.png`（Scene Object + Mouse Drag）与 `06_mouse_cursor.png`（Mouse Cursor；界面为新增 Ribbon 预设之前的布局，控件语义与当前版本一致）；历史详细验收截图保存在 `docs/images/trail_source/`；最终八套预设与 Ribbon Geometry Debug 截图见 `docs/images/ribbon_showcase/`。
+界面截图见 `docs/images/ui_review_after/05_scene_object_drag.png`（Scene Object + Mouse Drag）与 `06_mouse_cursor.png`（Mouse Cursor；界面为新增 Ribbon 预设之前的布局，控件语义与当前版本一致）；历史详细验收截图保存在 `docs/images/trail_source/`；最终八套预设与 Ribbon Geometry Debug 截图见 `docs/images/ribbon_showcase/`；Trail Scale 与 Physical Properties 修复截图见 `docs/images/object_trail_refinement/`。
 
 ### 3. 鼠标拖动场景物体（Mouse Drag）
 
@@ -45,8 +46,9 @@
 
 1. 切到 **Simulate → Scene**，在场景树中选中目标 Object（视口显示黄色线框，下方出现 `Physical Properties`）。
 2. 设置 `Velocity (m/s)` / `Force (N)` / `Mass`，点击 `Simulation Control` 的 `Start`。物体按 `Simulation FPS` 固定步长和 `Kinetic Solver` 推进，拖尾自动跟随物体。
-3. `Stop` 冻结场景与拖尾；暂停时把 Velocity 改回 0 再 `Start`，物体静止后不再新增采样/粒子，已有拖尾自然淡出；`Reset` 恢复本次 Start 前的位置/速度并清空拖尾。
-4. 物理 Start/Stop 与底栏 `Emit New Trail`、`Auto Replay` 相互独立。
+3. 选中有效物体后 `Physical Properties` 始终显示：模拟运行期间保留 Mass / Velocity / Force 参数显示但置为只读（禁用编辑），并提示 `Stop simulation to edit properties.`；不会为了显示属性而自动停止模拟或清空拖尾。点击 `Stop` 后立即恢复编辑。
+4. `Stop` 冻结场景与拖尾；暂停时把 Velocity 改回 0 再 `Start`，物体静止后不再新增采样/粒子，已有拖尾自然淡出；`Reset` 恢复本次 Start 前的位置/速度并清空拖尾。
+5. 物理 Start/Stop 与底栏 `Emit New Trail`、`Auto Replay` 相互独立。
 
 ### 5. Mouse Cursor 数据源
 
@@ -93,7 +95,7 @@ TrailRenderer（Shader / 纹理 / GPU 缓冲未改动）
 | `src/ui/controller.*` | `process_input` 在 ImGui 之后、相机/拾取之前接管物体拖拽：开始拖拽需满足 SIMULATE + SceneObject + Mouse Drag + 左键点击 + 命中目标 + 未捕获鼠标/未失焦/未按 Alt/Ctrl；自动 `start_simulation()`；拖拽中屏蔽相机并标记 `pointer_handled_by_object_drag`；`render` 构造 `MouseViewportInput` |
 | `src/render/preview_renderer.*` | 接入 `ObjectTrailSource` / `MouseTrailSource`、按数据源切换/重置、交互源子步补采样（`kInteractiveMaxSegment = 0.10`、最多 8 段）、Mouse Cursor 重入/相机变化清空 Ribbon 并复位锚点、隐藏发射球、暂停/零子步刷新 camera-facing 网格；MotionEmitter 分支与 Auto Replay 周期重置保持不变 |
 | `src/render/trail_lab_settings.hpp` | 新增 `source_type`、`object_source`、`mouse_cursor` 配置（独立于预设参数）；`select_preset` 不重置任何数据源配置 |
-| `src/ui/toolbar.cpp` | Trail Source 区域：Source Type、MotionEmitter 的 Motion Mode / Edit Motion、Scene Object 的 Target / Attach Offset / Enable Trail / Mouse Drag、Mouse Cursor 的 Enable Trail |
+| `src/ui/toolbar.cpp` | Trail Source 区域：Source Type、MotionEmitter 的 Motion Mode / Edit Motion、Scene Object 的 Target / Attach Offset / Enable Trail / Mouse Drag / Trail Scale、Mouse Cursor 的 Enable Trail；Scene 子页 Physical Properties 始终显示、运行时禁用并显示提示 |
 | `src/scene/scene.cpp`、`src/scene/object.cpp`、`src/simulation/solver.cpp` | 补齐现有接口的最小固定步运动学推进 |
 | `CMakeLists.txt`、`test/CMakeLists.txt` | 登记数据源、鼠标交互源文件与测试 |
 | `test/object_trail_source_tests.cpp`、`test/mouse_interaction_tests.cpp`、`test/trail_lab_settings_tests.cpp` | `[trail-source]`、`[mouse-input]` 与预设/数据源独立性测试 |
@@ -108,14 +110,15 @@ TrailRenderer（Shader / 纹理 / GPU 缓冲未改动）
 - **Mouse Drag**：拖动 Cube + Energy 拖尾与 Cow + Stardust 预设时物体跟随鼠标、拖尾连续生成，松手停在原处并在约 2.4 s 内淡出；切换预设后 Source Type / Target / Mouse Drag 保留；Alt/Ctrl + 左键与中键相机操作不触发物体拖拽；GUI 面板点击/拖拽不触发拖拽。
 - **Mouse Cursor**：直线、圆形、波浪轨迹头部跟随光标，发射球隐藏；静止、悬停 GUI、点击 GUI、离开窗口均停发；从窗口外重新进入视口时旧 Ribbon 清空且无跨屏连线；Ribbon / Particle / Both 三种显示模式正常；切换 Motion Emitter 清空旧拖尾；相机旋转/平移/缩放与窗口尺寸变化后断开旧轨迹。
 - **预设与物理回归**：Energy、Fire、Smoke、Star & Glow、Digital Dissolve、Stardust、Silk Ribbon、Helix Trail 八套预设 + MotionEmitter 逐套播放正常；Scene Object 物理运动（Velocity/Force、Start/Stop/Reset）与拖尾协同正常；Workspace / Showcase 视口切换不重置拖尾或数据源。
+- **Trail Scale 与 Physical Properties**：使用 `examples/cube.obj` 验证 Energy Trail Scale = 1.0 / 2.0 / 3.0、Stardust = 1.0 / 2.0、Digital Dissolve = 1.0 / 2.0，拖尾宽度与粒子尺寸按倍率缩放且无断裂/遮挡；Scene Object 自主运动与 Mouse Drag 正常；模拟运行时 Physical Properties 始终可见且只读并显示提示，Stop 后可编辑；Motion Emitter 八套预设与 Mouse Cursor 视觉尺寸不受 Trail Scale 影响；多次 Apply & Restart 不累积倍率；切换数据源与预设正常并保留 Trail Scale。截图见 `docs/images/object_trail_refinement/`。
 
-自动化测试（最终交付干净副本）：
+自动化测试（修复后 Release 构建）：
 
 | 测试过滤 | 用例 | 断言 | 结果 |
 | --- | --- | --- | --- |
 | `[trail-source]` | 6 | 382 | 全部通过 |
 | `[mouse-input]` | 6 | 668 | 全部通过 |
-| Trail 专项合计（含以上两项） | 48 | 7286 | 全部通过 |
+| Trail 专项合计（含以上两项） | 49 | 7326 | 全部通过 |
 | `[basic]` | 2 | 15 | 全部通过 |
 
 `[mouse-input]` 覆盖：像素—射线—参考平面往返一致；物体变换后的射线求交；拖拽保持初始拾取偏移、平行于视平面的拖动、取消/未命中/目标失效；鼠标光标映射、静止/禁用/视口外停发；鼠标驱动 Ribbon/Particle 并在离开重入与相机变化时断开（重入后网格仅位于新位置附近，无跨屏连线）、等待后消散；拖拽 + ObjectTrailSource 连续拖尾及松手后速度为零、清空。`[trail-source]` 覆盖变换/齐次坐标、旋转跟随、运动估计与静止停发、快速运动连续性、生命周期淡出、目标切换与删除失效、最小运动学推进。

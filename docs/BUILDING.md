@@ -49,15 +49,15 @@ Pop-Location
 
 ## 测试结果与已知限制
 
-2026-12-19 最终交付阶段（v1.0.0）与 v1.1.0 阶段均用 `git archive HEAD` 导出仅含 Git 跟踪文件的干净目录，重新 Configure 并构建 Release 主程序与测试目标。v1.1.0 干净副本的测试结果与当前工作区一致；并在干净构建上启动 GUI 验证了八套预设、Scene Object 自主运动、Mouse Drag、Mouse Cursor、Geometry Debug 与参数修改功能，同时验证了 `tools/wave_adaptive_analysis/` 可复现预期输出：
+2026-12-19 最终交付阶段（v1.0.0）与 v1.1.0 阶段均用 `git archive HEAD` 导出仅含 Git 跟踪文件的干净目录，重新 Configure 并构建 Release 主程序与测试目标；在干净构建上启动 GUI 验证了八套预设、Scene Object 自主运动、Mouse Drag、Mouse Cursor、Geometry Debug 与参数修改功能，并验证 `tools/wave_adaptive_analysis/` 可复现预期输出。随后完成 Physical Properties 始终显示/运行时只读与 Scene Object Trail Scale 修复，在当前 `feature/trail-final` 工作区重新构建 Release 主程序与测试目标并运行下表测试：
 
 | 范围 | 用例 | 断言 | 结果 |
 | --- | --- | --- | --- |
-| Trail 专项（`[trail],[ribbon],[trail-integration],[trail-clock],[trail-lab],[trail-modes],[trail-source],[mouse-input]`） | 48 | 7286 | 全部通过 |
+| Trail 专项（`[trail],[ribbon],[trail-integration],[trail-clock],[trail-lab],[trail-modes],[trail-source],[mouse-input]`） | 49 | 7326 | 全部通过 |
 | 其中 `[trail-source]` | 6 | 382 | 全部通过 |
 | 其中 `[mouse-input]` | 6 | 668 | 全部通过 |
 | `[basic]` | 2 | 15 | 全部通过 |
-| 全量测试 | 53 | 7304 | 50 例通过 / 3 例失败；7301 条断言通过 / 3 条失败 |
+| 全量测试 | 54 | 7344 | 51 例通过 / 3 例失败；7341 条断言通过 / 3 条失败 |
 
 三个既有失败均源于原 Dandelion 测试缺少仓库未提供的官方样本，与 Trail 改动无关：
 

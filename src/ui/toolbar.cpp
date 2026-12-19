@@ -1202,6 +1202,11 @@ void Toolbar::render_trail_source_section(Scene& scene)
             "Left-drag the target object in the viewport. Alt/Ctrl/Middle keep camera controls.",
             &trail_lab.object_source.mouse_drag
         );
+        prop_slider_float(
+            "Trail Scale",
+            "Scene Object trail visual size multiplier (Ribbon widths and particle sizes only). Press Apply & Restart to apply.",
+            &trail_lab.object_source.trail_scale, kObjectTrailScaleMin, kObjectTrailScaleMax, "%.2f"
+        );
     } else {
         prop_checkbox(
             "Enable Trail",
@@ -1771,9 +1776,18 @@ void Toolbar::render_scene_page(Scene& scene)
     scene_hierarchies(scene);
     Object* selected_object = scene.selected_object;
     if (scene.arrows.n_arrows() > 0) scene.arrows.clear();
-    if (!scene.check_during_simulation() && selected_object != nullptr) {
+    const bool simulation_running = scene.check_during_simulation();
+    if (selected_object != nullptr) {
         draw_section_title("Physical Properties");
+        if (simulation_running) {
+            ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
+            ImGui::PushTextWrapPos(0.0f);
+            ImGui::TextUnformatted("Stop simulation to edit properties.");
+            ImGui::PopTextWrapPos();
+            ImGui::PopStyleColor();
+        }
         if (begin_properties("##physical_props")) {
+            ImGui::BeginDisabled(simulation_running);
             prop_drag_float(
                 "Mass", "Object mass in kilograms.", &selected_object->mass, PHYSICS_UNIT,
                 -FLOAT_INF, FLOAT_INF, "%.2f kg"
@@ -1786,6 +1800,7 @@ void Toolbar::render_scene_page(Scene& scene)
                 "Force (N)", "Object constant force in N (X / Y / Z).",
                 selected_object->force.data(), PHYSICS_UNIT, -FLOAT_INF, FLOAT_INF, "%.2f"
             );
+            ImGui::EndDisabled();
             end_properties();
         }
     }

@@ -648,8 +648,15 @@ void PreviewRenderer::update_trail_effects(Scene& scene, WorkingMode mode,
             : kInvalidObjectId;
     if (lab.source_type != active_source_type_ ||
         desired_object_id != active_source_object_id_) {
+        const bool source_changed = lab.source_type != active_source_type_;
         active_source_type_      = lab.source_type;
         active_source_object_id_ = desired_object_id;
+        if (source_changed) {
+            // 切换数据源时仅对 Scene Object 启用 Trail Scale；恢复为其他数据源时还原基准尺寸。
+            apply_trail_visual_configs(
+                effective_object_trail_scale(active_source_type_, applied_trail_scale_)
+            );
+        }
         reset_trail_simulation();
     }
     object_source_.set_config(lab.object_source);
@@ -806,15 +813,30 @@ void PreviewRenderer::reset_trail_simulation()
     trail_shader_epoch_ = 0.0;
 }
 
+void PreviewRenderer::apply_trail_visual_configs(float scale)
+{
+    const TrailVisualSizeConfigs scaled = make_scaled_trail_visual_configs(
+        base_visual_configs_.ribbon, base_visual_configs_.particles,
+        base_visual_configs_.star_circle, base_visual_configs_.cube, scale
+    );
+    trail_ribbon_.set_config(scaled.ribbon);
+    trail_particles_.set_config(scaled.particles);
+    trail_star_circle_.set_config(scaled.star_circle);
+    trail_cube_.set_config(scaled.cube);
+}
+
 void PreviewRenderer::apply_trail_lab_settings(const TrailLabSettings& lab)
 {
     trail_motion_.set_config(lab.motion);
     object_source_.set_config(lab.object_source);
     mouse_source_.set_config(lab.mouse_cursor);
-    trail_ribbon_.set_config(lab.ribbon);
-    trail_particles_.set_config(lab.particles);
-    trail_star_circle_.set_config(lab.star_circle);
-    trail_cube_.set_config(lab.cube);
+    base_visual_configs_ = TrailVisualSizeConfigs{
+        lab.ribbon, lab.particles, lab.star_circle, lab.cube
+    };
+    applied_trail_scale_ = sanitize_object_trail_scale(lab.object_source.trail_scale);
+    apply_trail_visual_configs(
+        effective_object_trail_scale(lab.source_type, applied_trail_scale_)
+    );
     active_particle_type_ = lab.particle_type;
     active_emitter_style_ = lab.emitter_style;
     active_cube_size_max_ = lab.cube.size_max;

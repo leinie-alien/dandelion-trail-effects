@@ -34,6 +34,7 @@ void ObjectTrailSource::set_config(const ObjectTrailSourceConfig& config)
     ObjectTrailSourceConfig sanitized = config;
     if (!sanitized.local_offset.allFinite()) sanitized.local_offset.setZero();
     sanitized.motion_epsilon = sanitize_epsilon(sanitized.motion_epsilon);
+    sanitized.trail_scale    = sanitize_object_trail_scale(sanitized.trail_scale);
     config_ = sanitized;
     if (config_.target_object_id != previous_id) {
         clear_state();

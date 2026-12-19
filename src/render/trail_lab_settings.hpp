@@ -34,6 +34,50 @@ inline void clear_particle_modes(ParticleTrail& billboard, StarCircleTrail& star
     cube.clear();
 }
 
+/*! \~chinese 需要随 Scene Object 的 Trail Scale 缩放的拖尾视觉尺寸配置。 */
+struct TrailVisualSizeConfigs
+{
+    RibbonConfig ribbon;
+    ParticleConfig particles;
+    StarCircleConfig star_circle;
+    CubeTrailConfig cube;
+};
+
+/*! \~chinese 仅 Scene Object 数据源应用 Trail Scale；Motion Emitter / Mouse Cursor 恒为 1.0。 */
+inline float effective_object_trail_scale(TrailSourceType source, float trail_scale)
+{
+    return source == TrailSourceType::SceneObject ? sanitize_object_trail_scale(trail_scale) : 1.0f;
+}
+
+/*!
+ * \~chinese
+ * \brief 从输入基准配置生成按 Trail Scale 缩放后的副本。
+ *
+ * 始终基于传入的基准配置重新计算，不修改输入，避免多次 Apply & Restart 累积放大；
+ * 仅缩放 Ribbon Width Start/End、Billboard size0、Star & Glow 星星/圆点尺寸与 Cube 碎片尺寸。
+ */
+inline TrailVisualSizeConfigs make_scaled_trail_visual_configs(
+    const RibbonConfig& ribbon, const ParticleConfig& particles,
+    const StarCircleConfig& star_circle, const CubeTrailConfig& cube, float scale)
+{
+    const float s = sanitize_object_trail_scale(scale);
+    TrailVisualSizeConfigs out;
+    out.ribbon = ribbon;
+    out.ribbon.width_start *= s;
+    out.ribbon.width_end *= s;
+    out.particles = particles;
+    out.particles.size0 *= s;
+    out.star_circle = star_circle;
+    out.star_circle.star_size_min *= s;
+    out.star_circle.star_size_max *= s;
+    out.star_circle.circle_size_min *= s;
+    out.star_circle.circle_size_max *= s;
+    out.cube = cube;
+    out.cube.size_min *= s;
+    out.cube.size_max *= s;
+    return out;
+}
+
 // GUI draft: algorithm configuration changes only when Apply & Restart is requested.
 struct TrailLabSettings
 {

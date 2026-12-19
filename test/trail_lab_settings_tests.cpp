@@ -1,4 +1,5 @@
 #include <catch2/catch_amalgamated.hpp>
+#include <limits>
 
 #include "../src/render/trail_lab_settings.hpp"
 
@@ -150,6 +151,8 @@ TEST_CASE("Trail source defaults to MotionEmitter and is independent of visual p
     CHECK(lab.object_source.local_offset.isApprox(Eigen::Vector3f::Zero()));
     CHECK(lab.object_source.enabled);
     CHECK_FALSE(lab.object_source.mouse_drag);
+    CHECK(lab.object_source.trail_scale == Catch::Approx(kObjectTrailScaleDefault));
+    CHECK(lab.object_source.trail_scale == Catch::Approx(2.0f));
     CHECK(lab.mouse_cursor.enabled);
 
     lab.source_type                    = TrailSourceType::SceneObject;
@@ -157,6 +160,7 @@ TEST_CASE("Trail source defaults to MotionEmitter and is independent of visual p
     lab.object_source.local_offset     = Eigen::Vector3f(0.0f, 0.0f, -2.0f);
     lab.object_source.enabled          = false;
     lab.object_source.mouse_drag       = true;
+    lab.object_source.trail_scale      = 3.0f;
     lab.mouse_cursor.enabled           = false;
 
     lab.select_preset(TrailLabPreset::EnergyTrail, visual);
@@ -165,6 +169,7 @@ TEST_CASE("Trail source defaults to MotionEmitter and is independent of visual p
     CHECK(lab.object_source.local_offset.isApprox(Eigen::Vector3f(0.0f, 0.0f, -2.0f)));
     CHECK_FALSE(lab.object_source.enabled);
     CHECK(lab.object_source.mouse_drag);
+    CHECK(lab.object_source.trail_scale == Catch::Approx(3.0f));
     CHECK_FALSE(lab.mouse_cursor.enabled);
 
     lab.source_type = TrailSourceType::MouseCursor;
@@ -241,4 +246,84 @@ TEST_CASE("Ribbon showcase presets configure Silk Ribbon and Helix Trail", "[tra
     lab.select_preset(TrailLabPreset::HelixTrail, visual);
     lab.select_preset(TrailLabPreset::Custom, visual);
     CHECK(lab.emitter_style == TrailEmitterStyle::Helix);
+}
+
+TEST_CASE("Scene Object Trail Scale is clamped and scales visual sizes without accumulation", "[trail-lab]")
+{
+    // 默认 2.0，范围 0.25–5.0；非 Scene Object 数据源恒为 1.0，不改变现有视觉尺寸。
+    CHECK(kObjectTrailScaleDefault == Catch::Approx(2.0f));
+    CHECK(kObjectTrailScaleMin == Catch::Approx(0.25f));
+    CHECK(kObjectTrailScaleMax == Catch::Approx(5.0f));
+    CHECK(effective_object_trail_scale(TrailSourceType::SceneObject, 3.0f) == Catch::Approx(3.0f));
+    CHECK(effective_object_trail_scale(TrailSourceType::MotionEmitter, 3.0f) == Catch::Approx(1.0f));
+    CHECK(effective_object_trail_scale(TrailSourceType::MouseCursor, 3.0f) == Catch::Approx(1.0f));
+    CHECK(effective_object_trail_scale(TrailSourceType::SceneObject, 0.01f) == Catch::Approx(kObjectTrailScaleMin));
+    CHECK(effective_object_trail_scale(TrailSourceType::SceneObject, 99.0f) == Catch::Approx(kObjectTrailScaleMax));
+    CHECK(
+        effective_object_trail_scale(
+            TrailSourceType::SceneObject, std::numeric_limits<float>::quiet_NaN()
+        ) == Catch::Approx(kObjectTrailScaleDefault)
+    );
+
+    // ObjectTrailSource 配置本身也会夹取非法 Trail Scale。
+    ObjectTrailSourceConfig source_config;
+    source_config.trail_scale = 99.0f;
+    ObjectTrailSource source_high(source_config);
+    CHECK(source_high.get_config().trail_scale == Catch::Approx(kObjectTrailScaleMax));
+    source_config.trail_scale = -1.0f;
+    ObjectTrailSource source_low(source_config);
+    CHECK(source_low.get_config().trail_scale == Catch::Approx(kObjectTrailScaleMin));
+
+    // 切换预设保留 Trail Scale，且基础预设参数本身保持原值。
+    TrailLabSettings lab;
+    DebugOptions visual;
+    lab.select_preset(TrailLabPreset::HybridTrail, visual);
+    lab.source_type = TrailSourceType::SceneObject;
+    lab.object_source.trail_scale = 2.0f;
+    lab.select_preset(TrailLabPreset::EnergyTrail, visual);
+    CHECK(lab.object_source.trail_scale == Catch::Approx(2.0f));
+    lab.select_preset(TrailLabPreset::HybridTrail, visual);
+    CHECK(lab.object_source.trail_scale == Catch::Approx(2.0f));
+
+    const RibbonConfig base_ribbon = lab.ribbon;
+    const ParticleConfig base_particles = lab.particles;
+    const StarCircleConfig base_star_circle = lab.star_circle;
+    const CubeTrailConfig base_cube = lab.cube;
+    const TrailVisualSizeConfigs scaled = make_scaled_trail_visual_configs(
+        base_ribbon, base_particles, base_star_circle, base_cube, 2.0f
+    );
+
+    // 仅尺寸相关字段按倍率缩放，其他参数保持不变。
+    CHECK(scaled.ribbon.width_start == Catch::Approx(base_ribbon.width_start * 2.0f));
+    CHECK(scaled.ribbon.width_end == Catch::Approx(base_ribbon.width_end * 2.0f));
+    CHECK(scaled.ribbon.lifetime == Catch::Approx(base_ribbon.lifetime));
+    CHECK(scaled.ribbon.opacity == Catch::Approx(base_ribbon.opacity));
+    CHECK(scaled.particles.size0 == Catch::Approx(base_particles.size0 * 2.0f));
+    CHECK(scaled.particles.emit_rate == Catch::Approx(base_particles.emit_rate));
+    CHECK(scaled.star_circle.star_size_min == Catch::Approx(base_star_circle.star_size_min * 2.0f));
+    CHECK(scaled.star_circle.star_size_max == Catch::Approx(base_star_circle.star_size_max * 2.0f));
+    CHECK(scaled.star_circle.circle_size_min == Catch::Approx(base_star_circle.circle_size_min * 2.0f));
+    CHECK(scaled.star_circle.circle_size_max == Catch::Approx(base_star_circle.circle_size_max * 2.0f));
+    CHECK(scaled.star_circle.star_lifetime == Catch::Approx(base_star_circle.star_lifetime));
+    CHECK(scaled.cube.size_min == Catch::Approx(base_cube.size_min * 2.0f));
+    CHECK(scaled.cube.size_max == Catch::Approx(base_cube.size_max * 2.0f));
+    CHECK(scaled.cube.emit_rate == Catch::Approx(base_cube.emit_rate));
+
+    // 缩放总是基于传入基准配置；反复调用（模拟多次 Apply & Restart）不会累积倍率。
+    const TrailVisualSizeConfigs scaled_again = make_scaled_trail_visual_configs(
+        base_ribbon, base_particles, base_star_circle, base_cube, 2.0f
+    );
+    CHECK(scaled_again.ribbon.width_start == Catch::Approx(scaled.ribbon.width_start));
+    CHECK(scaled_again.particles.size0 == Catch::Approx(scaled.particles.size0));
+    CHECK(scaled_again.star_circle.star_size_max == Catch::Approx(scaled.star_circle.star_size_max));
+    CHECK(scaled_again.cube.size_max == Catch::Approx(scaled.cube.size_max));
+    const TrailVisualSizeConfigs unit = make_scaled_trail_visual_configs(
+        base_ribbon, base_particles, base_star_circle, base_cube, 1.0f
+    );
+    CHECK(unit.ribbon.width_start == Catch::Approx(base_ribbon.width_start));
+    CHECK(unit.particles.size0 == Catch::Approx(base_particles.size0));
+    CHECK(unit.star_circle.star_size_max == Catch::Approx(base_star_circle.star_size_max));
+    CHECK(unit.cube.size_max == Catch::Approx(base_cube.size_max));
+    CHECK(lab.ribbon.width_start == Catch::Approx(base_ribbon.width_start));
+    CHECK(lab.particles.size0 == Catch::Approx(base_particles.size0));
 }

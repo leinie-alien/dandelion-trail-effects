@@ -1,5 +1,7 @@
 #pragma once
 
+#include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <limits>
 
@@ -36,6 +38,18 @@ enum class TrailSourceType
 /*! \~chinese 无效的目标物体 ID 哨兵（Object::id 从 0 开始单调递增，不会被复用）。 */
 inline constexpr std::size_t kInvalidObjectId = std::numeric_limits<std::size_t>::max();
 
+/*! \~chinese Scene Object 拖尾视觉尺寸倍率的默认值与允许范围（仅作用于 Scene Object 数据源）。 */
+inline constexpr float kObjectTrailScaleMin     = 0.25f;
+inline constexpr float kObjectTrailScaleMax     = 5.0f;
+inline constexpr float kObjectTrailScaleDefault = 2.0f;
+
+/*! \~chinese 对 Trail Scale 做有限性与范围夹取，非法值回退默认值。 */
+inline float sanitize_object_trail_scale(float value)
+{
+    if (!std::isfinite(value)) return kObjectTrailScaleDefault;
+    return std::clamp(value, kObjectTrailScaleMin, kObjectTrailScaleMax);
+}
+
 /*! \~chinese ObjectTrailSource 的配置（GUI 与预设共享）。 */
 struct ObjectTrailSourceConfig
 {
@@ -53,6 +67,9 @@ struct ObjectTrailSourceConfig
 
     /*! \~chinese Scene Object 模式下允许在三维视口中按住左键拖动目标物体。 */
     bool mouse_drag = false;
+
+    /*! \~chinese Scene Object 拖尾视觉尺寸倍率：仅缩放 Ribbon 宽度与粒子尺寸，不改变物体自身变换/Attach Offset。 */
+    float trail_scale = kObjectTrailScaleDefault;
 };
 
 /*! \~chinese 一帧的物体采样结果（供集成层和测试检查发射点、速度与方向）。 */
