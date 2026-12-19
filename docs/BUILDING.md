@@ -16,7 +16,7 @@ cmake --build build --config Release --target dandelion --parallel 4
 
 `demo/trail_demo_B`、`demo/trail_demo_B2`、`demo/trail_demo_B3` 是成员 B 的独立验证程序，在主 `CMakeLists.txt` 中默认注释关闭；正式 Trail Lab 功能完整集成在 `dandelion` 主程序中，无需构建这些 demo。
 
-示例模型 `examples/cube.obj` 随仓库跟踪（`.gitignore` 的 `*.obj` 规则带 `!examples/cube.obj` 例外），可直接通过 `File → Import File as a Group` 导入用于 Scene Object / Mouse Drag 演示。
+示例模型 `examples/cube.obj` 与 `examples/bunny.obj` 随仓库跟踪（`.gitignore` 的 `*.obj` 规则带 `!examples/cube.obj`、`!examples/bunny.obj` 例外；Bunny 已调整为面向 +X 并水平居中），可直接通过 `File → Import File as a Group` 导入用于 Scene Object / Mouse Drag 演示。
 
 ## 自动化测试
 

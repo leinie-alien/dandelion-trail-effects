@@ -152,7 +152,7 @@ TEST_CASE("Trail source defaults to MotionEmitter and is independent of visual p
     CHECK(lab.object_source.enabled);
     CHECK_FALSE(lab.object_source.mouse_drag);
     CHECK(lab.object_source.trail_scale == Catch::Approx(kObjectTrailScaleDefault));
-    CHECK(lab.object_source.trail_scale == Catch::Approx(2.0f));
+    CHECK(lab.object_source.trail_scale == Catch::Approx(4.0f));
     CHECK(lab.mouse_cursor.enabled);
 
     lab.source_type                    = TrailSourceType::SceneObject;
@@ -251,7 +251,7 @@ TEST_CASE("Ribbon showcase presets configure Silk Ribbon and Helix Trail", "[tra
 TEST_CASE("Scene Object Trail Scale is clamped and scales visual sizes without accumulation", "[trail-lab]")
 {
     // 默认 2.0，范围 0.25–5.0；非 Scene Object 数据源恒为 1.0，不改变现有视觉尺寸。
-    CHECK(kObjectTrailScaleDefault == Catch::Approx(2.0f));
+    CHECK(kObjectTrailScaleDefault == Catch::Approx(4.0f));
     CHECK(kObjectTrailScaleMin == Catch::Approx(0.25f));
     CHECK(kObjectTrailScaleMax == Catch::Approx(5.0f));
     CHECK(effective_object_trail_scale(TrailSourceType::SceneObject, 3.0f) == Catch::Approx(3.0f));
@@ -279,11 +279,11 @@ TEST_CASE("Scene Object Trail Scale is clamped and scales visual sizes without a
     DebugOptions visual;
     lab.select_preset(TrailLabPreset::HybridTrail, visual);
     lab.source_type = TrailSourceType::SceneObject;
-    lab.object_source.trail_scale = 2.0f;
+    lab.object_source.trail_scale = 3.5f;
     lab.select_preset(TrailLabPreset::EnergyTrail, visual);
-    CHECK(lab.object_source.trail_scale == Catch::Approx(2.0f));
+    CHECK(lab.object_source.trail_scale == Catch::Approx(3.5f));
     lab.select_preset(TrailLabPreset::HybridTrail, visual);
-    CHECK(lab.object_source.trail_scale == Catch::Approx(2.0f));
+    CHECK(lab.object_source.trail_scale == Catch::Approx(3.5f));
 
     const RibbonConfig base_ribbon = lab.ribbon;
     const ParticleConfig base_particles = lab.particles;

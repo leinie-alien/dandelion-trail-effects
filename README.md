@@ -21,7 +21,7 @@ cmake --build build --config Release --target dandelion --parallel 4
 - **八套展示预设**：原六套 Energy、Fire、Smoke、Star & Glow、Digital Dissolve（3D Cube）、Stardust（Hybrid Trail），以及两套纯 Ribbon 展示预设 **Silk Ribbon**（固定 Up 的三维波浪丝带）与 **Helix Trail**（三维螺旋能量条带）；完整设置运动轨迹、拖尾参数、显示模式、视觉风格与渲染参数。Motion Emitter 演示发射体随预设切换（Energy 青蓝能量球、Fire 橙黄发光核心、Smoke 默认隐藏、Star & Glow 暖金白色柔和发光光点、Digital Dissolve 缓慢自转的银蓝 3D 立方体、Stardust 冰青发光球、Silk Ribbon 默认隐藏球形发射体、Helix Trail 小型青白色发光光点），自定义参数变为 Custom 时保留当前发射体样式。
 - **Wave / Helix 运动模式**：在原有 Uniform Linear、Projectile 基础上新增解析三维波浪（Wave）与螺旋（Helix）轨迹；与已有粒子系统和固定步进时钟共用同一 `TrailUpdateContext`。
 - **Ribbon Geometry Debug**：Advanced → Ribbon → Geometry Debug 可显示实际三角形网格线框、原始历史采样点、平滑中心线，并实时显示 Raw Samples / Centerline Points / Vertices / Triangles 真实统计。
-- **三种拖尾数据源**：`Motion Emitter`（原有预设轨迹）、`Scene Object`（任意场景物体）、`Mouse Cursor`（视口光标）。Scene Object 面板提供独立 `Trail Scale`（默认 2.0，范围 0.25–5.0），仅缩放 Scene Object 拖尾视觉尺寸，不影响 Motion Emitter / Mouse Cursor。
+- **三种拖尾数据源**：`Motion Emitter`（原有预设轨迹）、`Scene Object`（任意场景物体）、`Mouse Cursor`（视口光标）。Scene Object 面板提供独立 `Trail Scale`（默认 4.0，范围 0.25–5.0；默认值按约 1.5 单位尺寸的 `examples/bunny.obj` 调校，较小物体如 Cube 可调低至 2.0），仅缩放 Scene Object 拖尾视觉尺寸，不影响 Motion Emitter / Mouse Cursor。
 - **鼠标交互**：`Scene Object + Mouse Drag` 可在视口中左键直接拖动目标物体并生成拖尾；`Mouse Cursor` 可在视口中移动光标绘制拖尾，静止、悬停 GUI、离开视口时停发，重入不产生跨屏连线。
 - **条带与粒子**：Ribbon / Particle / Both 三种显示模式；Billboard、Star & Glow、3D Cube 三种粒子类型；Energy / Fire / Natural (Smoke) / Silk 四种视觉风格；Smoke Detail、Cube Material、Stardust Blend 等 Basic/Enhanced 材质参数。
 - **场景物理运动**：补齐最小固定步运动学（Forward Euler / RK4 / Backward Euler / Symplectic Euler，Simulation FPS 可调），通过 Scene 子页的 Physical Properties 设置 Velocity / Force 驱动物体，供 Scene Object 拖尾跟随真实物理运动；选中有效物体后 Physical Properties 始终显示，模拟运行时只读并提示 `Stop simulation to edit properties.`，点击 Stop 后立即恢复编辑。
@@ -44,7 +44,7 @@ cmake --build build --config Release --target dandelion --parallel 4
 
 - `Source Type`：`Motion Emitter`（默认）/ `Scene Object` / `Mouse Cursor`。
 - **Motion Emitter**：`Motion Mode` 可选 `Uniform Linear`、`Projectile`、`Wave`、`Helix`；`Edit Motion` 按钮跳转到 **Advanced Parameters → Motion**。Linear / Projectile 使用 Start Position、Initial Velocity（Projectile 另含 Gravity）；Wave 使用 Center Position、Wave Span、Wave Amplitude、Wave Depth、Wave Frequency；Helix 使用 Center Position、Helix Radius、Angular Speed、Axial Speed；开启 Auto Replay 时均显示 Cycle Duration。Wave / Helix 仅作为 Motion Emitter 轨迹；Scene Object 与 Mouse Cursor 切换两套纯 Ribbon 预设时仍使用各自数据源，不会强制进入 Wave/Helix 运动。
-- **Scene Object**：`Target Object` 按稳定 ID 列出场景物体（`名称 (ID: n)`）；`Attach Offset` 为物体局部 XYZ 偏移，经 `Object::model()` 变换到世界坐标；`Enable Trail` 控制是否为运动物体发射；勾选 `Mouse Drag` 后可在三维视口中左键拖动目标物体，保持初始拾取偏移、自动启动模拟，松手后停在原处并让已有拖尾自然淡出。Alt/Ctrl + 左键或中键仍用于相机操作。`Trail Scale`（默认 `2.0`，范围 `0.25–5.0`）仅作用于 Scene Object 数据源，统一缩放实际应用到拖尾系统的 Ribbon Width Start / Width End、Billboard 粒子尺寸、Star & Glow 星星/圆点尺寸与 3D Cube 碎片尺寸；基础预设参数保持原值，缩放始终基于基准配置计算，多次 Apply & Restart 不累积倍率；切换预设保留 Trail Scale，不改变物体几何/位置/Attach Offset，也不影响 Motion Emitter 与 Mouse Cursor。修改后点击 `Apply & Restart` 生效。
+- **Scene Object**：`Target Object` 按稳定 ID 列出场景物体（`名称 (ID: n)`）；`Attach Offset` 为物体局部 XYZ 偏移，经 `Object::model()` 变换到世界坐标；`Enable Trail` 控制是否为运动物体发射；勾选 `Mouse Drag` 后可在三维视口中左键拖动目标物体，保持初始拾取偏移、自动启动模拟，松手后停在原处并让已有拖尾自然淡出。Alt/Ctrl + 左键或中键仍用于相机操作。`Trail Scale`（默认 `4.0`，范围 `0.25–5.0`）仅作用于 Scene Object 数据源，统一缩放实际应用到拖尾系统的 Ribbon Width Start / Width End、Billboard 粒子尺寸、Star & Glow 星星/圆点尺寸与 3D Cube 碎片尺寸；基础预设参数保持原值，缩放始终基于基准配置计算，多次 Apply & Restart 不累积倍率；切换预设保留 Trail Scale，不改变物体几何/位置/Attach Offset，也不影响 Motion Emitter 与 Mouse Cursor。修改后点击 `Apply & Restart` 生效。
 - **Mouse Cursor**：`Enable Trail` 控制是否发射。在视口内移动光标即可绘制，位置逆投影到经过相机目标点、垂直于相机前向的参考平面；静止、悬停 GUI、离开视口/窗口失焦时停止新增发射，重新进入视口后不产生跨屏连线；该模式下隐藏发射球。
 - 数据源配置（Source Type / Target / Offset / Mouse Drag / Mouse Cursor）独立于展示预设，切换预设不会覆盖；切换数据源或目标时立即清空旧拖尾，目标缺失时显示 `Missing object (ID: n)` 并安全停发。
 
@@ -54,6 +54,10 @@ cmake --build build --config Release --target dandelion --parallel 4
 2. 进入 **Simulate → Trail**，将 `Source Type` 设为 `Scene Object`，`Target Object` 选择 `Cube (ID: 0)`，按需要勾选 `Enable Trail` 与 `Mouse Drag`。
 3. 在三维视口内按住左键拖动 Cube：Cube 跟随鼠标移动并持续生成当前预设的拖尾；松开左键后 Cube 停在原处，旧拖尾按生命周期淡出。
 4. 若改用物理运动：切到 **Simulate → Scene**，在场景树中选中 Cube，在 `Physical Properties` 设置 `Velocity (m/s)`，点击 `Start`（`Stop` 冻结、`Reset` 恢复并清空拖尾）。物理 Start/Stop 与底栏 `Emit New Trail` 相互独立。选中有效物体后 `Physical Properties` 始终可见：模拟运行期间以只读方式显示并提示 `Stop simulation to edit properties.`，不会自动停止模拟或清空拖尾；点击 `Stop` 后立即恢复 Mass / Velocity / Force 编辑。
+
+
+
+**用示例 Bunny 演示：** 仓库同时提供 `examples/bunny.obj`（约 1.55×1.53×1.20，面向 +X、水平居中、脚底位于 y=0），导入后按同一流程选择 `Source Type = Scene Object` 与目标 `bunny.001_Bunny.001` 即可。默认 `Trail Scale = 4.0` 按 Bunny 尺寸调校；物理运动设置 `Velocity X = 0.80`（或 Mouse Drag 向右拖动）时 Bunny 朝 +X 运动方向前进，拖尾自然位于身后；默认效果见 [Bunny + Energy](docs/images/object_trail_refinement/13_bunny_default_energy.png) 与 [Bunny + Digital Dissolve](docs/images/object_trail_refinement/14_bunny_default_digital_dissolve.png)。
 
 详细步骤、数据流与验收截图见 [Trail Source 指南](docs/TRAIL_SOURCE_GUIDE.md)。
 
@@ -145,6 +149,7 @@ Camera Facing 对照（`11` / `12`）使用 Helix Trail：同一预设、同一�
 - Stardust Trail Scale：[1.0](docs/images/object_trail_refinement/07_stardust_trail_scale_1.0.png) / [2.0](docs/images/object_trail_refinement/08_stardust_trail_scale_2.0.png)
 - Digital Dissolve Trail Scale：[1.0](docs/images/object_trail_refinement/09_digital_dissolve_trail_scale_1.0.png) / [2.0](docs/images/object_trail_refinement/10_digital_dissolve_trail_scale_2.0.png)
 - Scene Object 物理运动：[自主运动](docs/images/object_trail_refinement/11_scene_object_autonomous_motion.png)；Mouse Drag：[拖动后](docs/images/object_trail_refinement/12_scene_object_mouse_drag.png)
+- Bunny 示例（已面向 +X、默认 Trail Scale 4.0）：[Energy](docs/images/object_trail_refinement/13_bunny_default_energy.png)、[Digital Dissolve](docs/images/object_trail_refinement/14_bunny_default_digital_dissolve.png)
 
 以上 Trail Scale 对照均使用 `examples/cube.obj`、相同预设机位、Scene Object 物理运动（Velocity X = 0.80）与相同截图时刻，仅改变 Trail Scale 值。Motion Emitter、Mouse Cursor 与八套预设基础参数未被修改；重复 Apply & Restart 与数据源/预设切换通过自动化测试和真实 GUI 检查验证。
 
@@ -166,7 +171,7 @@ Camera Facing 对照（`11` / `12`）使用 Helix Trail：同一预设、同一�
 
 ## 示例模型
 
-仓库提供 [examples/cube.obj](examples/cube.obj)：`o Cube`，24 个顶点（每面独立 4 顶点）、12 个三角面，边长 0.8，无纹理/法线依赖，可被 Assimp 直接导入，适合演示 Scene Object、Mouse Drag 与物理运动。`.gitignore` 默认忽略 `*.obj`（编译产物），本项目以 `!examples/cube.obj` 显式保留该示例模型并纳入 Git 跟踪。导入方式见上文 [Trail Source](#2-trail-source数据源)。
+仓库提供 [examples/cube.obj](examples/cube.obj)（`o Cube`，24 个顶点、12 个三角面、边长 0.8）与 [examples/bunny.obj](examples/bunny.obj)（`bunny.001_Bunny.001`，2503 个顶点、5002 个三角面，包围盒约 1.55×1.54×1.20，已旋转 180° 面向 +X 并水平居中，脚底保持在 y≈0）作为 Scene Object / Mouse Drag / 物理运动示例，均可被 Assimp 直接导入。`.gitignore` 默认忽略 `*.obj`（编译产物），本项目以 `!examples/cube.obj`、`!examples/bunny.obj` 显式保留并纳入 Git 跟踪。导入方式见上文 [Trail Source](#2-trail-source数据源)。
 
 ## 实现和分工
 

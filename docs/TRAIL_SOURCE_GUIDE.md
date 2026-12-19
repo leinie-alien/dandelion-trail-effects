@@ -8,7 +8,7 @@
 
 使用 `File → Import File as a Group`，可导入一个或多个 `.obj / .fbx / .dae` 模型（一个文件对应一个 Group，其中每个 mesh 是一个 Object）。
 
-仓库自带示例模型 `examples/cube.obj`（`o Cube`，24 顶点 / 12 三角面），导入后显示为 `Cube (ID: 0)`，可直接用于 Scene Object、Mouse Drag 与物理运动演示。仓库没有自带 `cow.obj`；早期验收中使用的 Cow 为本地临时低模，仅用于多目标切换验证。
+仓库自带两个示例模型：`examples/cube.obj`（`o Cube`，24 顶点 / 12 三角面，边长 0.8，导入后为 `Cube (ID: 0)`）与 `examples/bunny.obj`（`bunny.001_Bunny.001`，2503 顶点 / 5002 三角面，约 1.55×1.54×1.20；已旋转 180° 使脸部朝向 +X、水平居中、脚底位于 y≈0）。两者均可直接用于 Scene Object、Mouse Drag 与物理运动演示；Bunny 在标准 `Velocity X = 0.80` 下沿朝向 +X 前进。仓库没有自带 `cow.obj`；早期验收中使用的 Cow 为本地临时低模，仅用于多目标切换验证。
 
 ### 2. Trail Source 面板（Simulate → Trail → Trail Source）
 
@@ -19,7 +19,7 @@
     - **Attach Offset**：物体局部坐标系的 X / Y / Z 偏移（默认 0），通过 `Object::model()` 变换到世界坐标。
     - **Enable Trail**：勾选时按物体运动发射；取消勾选只停止新增样本/粒子，已有拖尾按生命周期淡出。
     - **Mouse Drag**：勾选后可在三维视口内左键拖动目标物体。
-    - **Trail Scale**：Scene Object 拖尾视觉尺寸倍率，默认 `2.0`，范围 `0.25–5.0`。仅作用于 Scene Object 数据源，统一缩放实际应用到拖尾系统的 Ribbon Width Start/Width End、Billboard 粒子尺寸、Star & Glow 星星/圆点尺寸与 3D Cube 碎片尺寸；修改后点击 `Apply & Restart` 生效。预设的基础参数保持原值，缩放始终基于基准配置重新计算，多次 `Apply & Restart` 不会累积倍率；切换预设保留 Trail Scale，不改变物体自身几何尺寸、位置与 Attach Offset。切换为 Motion Emitter 或 Mouse Cursor 时倍率不生效（视觉尺寸保持基准值），切回 Scene Object 后恢复该倍率。
+    - **Trail Scale**：Scene Object 拖尾视觉尺寸倍率，默认 `4.0`（针对约 1.5 单位尺寸的 Bunny 调校；Cube 等较小物体可调低至约 2.0），范围 `0.25–5.0`。仅作用于 Scene Object 数据源，统一缩放实际应用到拖尾系统的 Ribbon Width Start/Width End、Billboard 粒子尺寸、Star & Glow 星星/圆点尺寸与 3D Cube 碎片尺寸；修改后点击 `Apply & Restart` 生效。预设的基础参数保持原值，缩放始终基于基准配置重新计算，多次 `Apply & Restart` 不会累积倍率；切换预设保留 Trail Scale，不改变物体自身几何尺寸、位置与 Attach Offset。切换为 Motion Emitter 或 Mouse Cursor 时倍率不生效（视觉尺寸保持基准值），切回 Scene Object 后恢复该倍率。
   - `Mouse Cursor`：不依赖场景物体，也不要求启动场景模拟；提供 `Enable Trail` 开关，在视口内移动光标即可绘制拖尾。
 - 数据源配置（Source Type / Target / Offset / Emit / Mouse Drag / Trail Scale / Mouse Cursor）独立于展示预设：在 **Effect Presets** 中选择或播放预设不会覆盖这些配置。
 - 切换 Source Type 或更换 Target Object 时，集成层立即清空旧条带/粒子并复位采样与拖尾时钟，不会残留上一数据源的轨迹，也不会同时更新两个物体。
@@ -110,7 +110,7 @@ TrailRenderer（Shader / 纹理 / GPU 缓冲未改动）
 - **Mouse Drag**：拖动 Cube + Energy 拖尾与 Cow + Stardust 预设时物体跟随鼠标、拖尾连续生成，松手停在原处并在约 2.4 s 内淡出；切换预设后 Source Type / Target / Mouse Drag 保留；Alt/Ctrl + 左键与中键相机操作不触发物体拖拽；GUI 面板点击/拖拽不触发拖拽。
 - **Mouse Cursor**：直线、圆形、波浪轨迹头部跟随光标，发射球隐藏；静止、悬停 GUI、点击 GUI、离开窗口均停发；从窗口外重新进入视口时旧 Ribbon 清空且无跨屏连线；Ribbon / Particle / Both 三种显示模式正常；切换 Motion Emitter 清空旧拖尾；相机旋转/平移/缩放与窗口尺寸变化后断开旧轨迹。
 - **预设与物理回归**：Energy、Fire、Smoke、Star & Glow、Digital Dissolve、Stardust、Silk Ribbon、Helix Trail 八套预设 + MotionEmitter 逐套播放正常；Scene Object 物理运动（Velocity/Force、Start/Stop/Reset）与拖尾协同正常；Workspace / Showcase 视口切换不重置拖尾或数据源。
-- **Trail Scale 与 Physical Properties**：使用 `examples/cube.obj` 验证 Energy Trail Scale = 1.0 / 2.0 / 3.0、Stardust = 1.0 / 2.0、Digital Dissolve = 1.0 / 2.0，拖尾宽度与粒子尺寸按倍率缩放且无断裂/遮挡；Scene Object 自主运动与 Mouse Drag 正常；模拟运行时 Physical Properties 始终可见且只读并显示提示，Stop 后可编辑；Motion Emitter 八套预设与 Mouse Cursor 视觉尺寸不受 Trail Scale 影响；多次 Apply & Restart 不累积倍率；切换数据源与预设正常并保留 Trail Scale。截图见 `docs/images/object_trail_refinement/`。
+- **Trail Scale 与 Physical Properties**：使用 `examples/cube.obj` 验证 Energy Trail Scale = 1.0 / 2.0 / 3.0、Stardust = 1.0 / 2.0、Digital Dissolve = 1.0 / 2.0，拖尾宽度与粒子尺寸按倍率缩放且无断裂/遮挡；使用 `examples/bunny.obj`（默认 Trail Scale = 4.0，面向 +X，Velocity X = 0.80）验证 Bunny 拖尾比例与朝向/运动一致、无遮挡或断裂；Scene Object 自主运动与 Mouse Drag 正常；模拟运行时 Physical Properties 始终可见且只读并显示提示，Stop 后可编辑；Motion Emitter 八套预设与 Mouse Cursor 视觉尺寸不受 Trail Scale 影响；多次 Apply & Restart 不累积倍率；切换数据源与预设正常并保留 Trail Scale。截图见 `docs/images/object_trail_refinement/`。
 
 自动化测试（修复后 Release 构建）：
 

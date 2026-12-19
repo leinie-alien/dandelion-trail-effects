@@ -38,10 +38,11 @@ enum class TrailSourceType
 /*! \~chinese 无效的目标物体 ID 哨兵（Object::id 从 0 开始单调递增，不会被复用）。 */
 inline constexpr std::size_t kInvalidObjectId = std::numeric_limits<std::size_t>::max();
 
-/*! \~chinese Scene Object 拖尾视觉尺寸倍率的默认值与允许范围（仅作用于 Scene Object 数据源）。 */
+/*! \~chinese Scene Object 拖尾视觉尺寸倍率的默认值与允许范围（仅作用于 Scene Object 数据源）。
+ *  默认 4.0 针对约 1.5 单位尺寸的 examples/bunny.obj 调校；较小物体可在面板中调低。 */
 inline constexpr float kObjectTrailScaleMin     = 0.25f;
 inline constexpr float kObjectTrailScaleMax     = 5.0f;
-inline constexpr float kObjectTrailScaleDefault = 2.0f;
+inline constexpr float kObjectTrailScaleDefault = 4.0f;
 
 /*! \~chinese 对 Trail Scale 做有限性与范围夹取，非法值回退默认值。 */
 inline float sanitize_object_trail_scale(float value)
