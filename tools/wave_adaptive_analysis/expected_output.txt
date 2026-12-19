@@ -1,0 +1,24 @@
+steps=230 t=3.833 adaptive=OFF
+  Raw Samples=58 Centerline=58 Vertices=116 Triangles=114
+  chord mean all=0.1144 low-kappa(<0.5) n=14 mean=0.1189 density=8.41/unit | high-kappa(>2.0) n=16 mean=0.1135 density=8.81/unit
+  polyline error: all mean=0.001650 max=0.004584 | low-kappa mean=0.000297 max=0.000724 | high-kappa mean=0.002862 max=0.004584
+steps=230 t=3.833 adaptive=ON
+  Raw Samples=150 Centerline=150 Vertices=300 Triangles=298
+  chord mean all=0.0438 low-kappa(<0.5) n=14 mean=0.1189 density=8.41/unit | high-kappa(>2.0) n=72 mean=0.0232 density=43.17/unit
+  polyline error: all mean=0.000249 max=0.001086 | low-kappa mean=0.000297 max=0.000724 | high-kappa mean=0.000134 max=0.000639
+steps=231 t=3.850 adaptive=OFF
+  Raw Samples=58 Centerline=58 Vertices=116 Triangles=114
+  chord mean all=0.1144 low-kappa(<0.5) n=14 mean=0.1189 density=8.41/unit | high-kappa(>2.0) n=16 mean=0.1135 density=8.81/unit
+  polyline error: all mean=0.001650 max=0.004584 | low-kappa mean=0.000297 max=0.000724 | high-kappa mean=0.002862 max=0.004584
+steps=231 t=3.850 adaptive=ON
+  Raw Samples=150 Centerline=150 Vertices=300 Triangles=298
+  chord mean all=0.0438 low-kappa(<0.5) n=14 mean=0.1189 density=8.41/unit | high-kappa(>2.0) n=72 mean=0.0232 density=43.17/unit
+  polyline error: all mean=0.000249 max=0.001086 | low-kappa mean=0.000297 max=0.000724 | high-kappa mean=0.000134 max=0.000639
+steps=232 t=3.867 adaptive=OFF
+  Raw Samples=58 Centerline=58 Vertices=116 Triangles=114
+  chord mean all=0.1144 low-kappa(<0.5) n=14 mean=0.1189 density=8.41/unit | high-kappa(>2.0) n=16 mean=0.1135 density=8.81/unit
+  polyline error: all mean=0.001650 max=0.004584 | low-kappa mean=0.000297 max=0.000724 | high-kappa mean=0.002862 max=0.004584
+steps=232 t=3.867 adaptive=ON
+  Raw Samples=150 Centerline=150 Vertices=300 Triangles=298
+  chord mean all=0.0438 low-kappa(<0.5) n=14 mean=0.1189 density=8.41/unit | high-kappa(>2.0) n=72 mean=0.0232 density=43.17/unit
+  polyline error: all mean=0.000249 max=0.001086 | low-kappa mean=0.000297 max=0.000724 | high-kappa mean=0.000134 max=0.000639
