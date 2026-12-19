@@ -1,10 +1,15 @@
 #include <random>
+#include <filesystem>
+#include <fstream>
+#include <string>
+#include <system_error>
 
 #include <catch2/catch_amalgamated.hpp>
 #include <Eigen/Core>
 #include <Eigen/Geometry>
 
 #include "../src/scene/object.h"
+#include "../src/platform/shader_source.hpp"
 #include "../src/utils/math.hpp"
 #include "../src/utils/formatter.hpp" // IWYU pragma: keep
 
@@ -101,4 +106,54 @@ TEST_CASE("Perspective Projection", "[basic]")
         INFO(std::format("but it should be{:>5.1f}", reference));
         REQUIRE((reference - answer).norm() < threshold);
     }
+}
+
+TEST_CASE("Shader sources load LF and CRLF consistently", "[basic][shader-source]")
+{
+    namespace fs = std::filesystem;
+    const fs::path directory = fs::temp_directory_path() /
+        ("dandelion_shader_source_" + std::to_string(std::random_device{}()));
+    REQUIRE(fs::create_directory(directory));
+    struct Cleanup
+    {
+        fs::path directory;
+        ~Cleanup()
+        {
+            std::error_code error;
+            fs::remove_all(directory, error);
+        }
+    } cleanup{directory};
+
+    const std::string lf = "#version 330 core\nvoid main() { }\n";
+    const auto write = [&](const fs::path& path, const std::string& bytes) {
+        std::ofstream output(path, std::ios::binary);
+        output.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
+        output.close();
+        REQUIRE(output);
+    };
+
+    const fs::path vertex = directory / "test.vert";
+    const fs::path fragment = directory / "test.frag";
+    write(vertex, lf);
+    write(fragment, "#version 330 core\r\nvoid main() { }\r\n");
+
+    std::string source;
+    REQUIRE(shader_source::read(vertex, source));
+    CHECK(source == lf);
+    REQUIRE(shader_source::read(fragment, source));
+    CHECK(source == lf);
+
+    write(fragment, "#version 330 core\r\nvoid main() { }");
+    REQUIRE(shader_source::read(fragment, source));
+    CHECK(source == "#version 330 core\nvoid main() { }");
+
+    write(fragment, "");
+    CHECK_FALSE(shader_source::read(fragment, source));
+    CHECK(source.empty());
+    CHECK_FALSE(shader_source::read(directory / "missing.frag", source));
+    CHECK_FALSE(shader_source::read(directory, source));
+
+    write(fragment, std::string("abc\0def", 7));
+    CHECK_FALSE(shader_source::read(fragment, source));
+    CHECK(source.empty());
 }

@@ -7,3 +7,8 @@
 *.inc text
 
 *.png binary
+
+# GLSL sources must use LF on every platform.
+*.vert text eol=lf
+*.frag text eol=lf
+*.glsl text eol=lf

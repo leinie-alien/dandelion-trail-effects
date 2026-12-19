@@ -6,6 +6,7 @@
  */
 
 #include <memory>
+#include <string>
 
 #include <spdlog/spdlog.h>
 
@@ -39,13 +40,13 @@ public:
      */
     template<typename T>
     bool         set_uniform(const char* name, const T& value) const;
-    unsigned int id;
+    unsigned int id = 0;
 
 private:
 
     std::shared_ptr<spdlog::logger> logger;
-    std::unique_ptr<char[]>         vertex_shader_source;
-    std::unique_ptr<char[]>         fragment_shader_source;
+    std::string                     vertex_shader_source;
+    std::string                     fragment_shader_source;
 };
 
 #endif // DANDELION_PLATFORM_SHADER_HPP
