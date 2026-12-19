@@ -13,7 +13,7 @@
 ### 2. Trail Source 面板（Simulate → Trail → Trail Source）
 
 - **Source Type**
-  - `Motion Emitter`（默认）：原有预设轨迹。`Motion Mode` 可选 `Uniform Linear` / `Projectile`；`Motion Parameters` 的 `Edit Motion` 按钮展开并滚动到 **Advanced Parameters → Motion**。
+  - `Motion Emitter`（默认）：原有预设轨迹。`Motion Mode` 可选 `Uniform Linear` / `Projectile` / `Wave` / `Helix`（后两者为 Silk Ribbon / Helix Trail 使用的解析三维波浪与螺旋轨迹，参数位于 **Advanced Parameters → Motion**）；`Motion Parameters` 的 `Edit Motion` 按钮展开并滚动到 **Advanced Parameters → Motion**。
   - `Scene Object`：按物体驱动发射，显示以下控件：
     - **Target Object**：列出场景全部物体，显示为 `名称 (ID: n)`；多 mesh 文件会列出多个目标。
     - **Attach Offset**：物体局部坐标系的 X / Y / Z 偏移（默认 0），通过 `Object::model()` 变换到世界坐标。
@@ -25,7 +25,7 @@
 - 目标物体被删除或场景重置后，ID 无法解析，界面显示 `Missing object (ID: n)` 与 `Target missing`；发射球隐藏、不新增样本，已有拖尾继续衰减，不会访问悬空指针。新加入物体使用新的递增 ID，不会误绑定旧 ID。
 - 全局底栏 `Emit New Trail` 与 `Enable Trail` 取与：任一关闭均停止新增发射，已有拖尾自然淡出。
 
-当前界面截图见 `docs/images/ui_review_after/05_scene_object_drag.png`（Scene Object + Mouse Drag）与 `06_mouse_cursor.png`（Mouse Cursor）；历史详细验收截图保存在 `docs/images/trail_source/`（界面为早期布局，控件语义与当前版本一致）。
+界面截图见 `docs/images/ui_review_after/05_scene_object_drag.png`（Scene Object + Mouse Drag）与 `06_mouse_cursor.png`（Mouse Cursor；界面为新增 Ribbon 预设之前的布局，控件语义与当前版本一致）；历史详细验收截图保存在 `docs/images/trail_source/`；最终八套预设与 Ribbon Geometry Debug 截图见 `docs/images/ribbon_showcase/`。
 
 ### 3. 鼠标拖动场景物体（Mouse Drag）
 
@@ -54,7 +54,7 @@
 2. 在三维视口内移动鼠标即可绘制拖尾：鼠标像素坐标经相机逆投影（与 `Camera::view()` 使用相同的 right/up/forward 基与 `fov_y` / aspect），与经过 `camera.target`、垂直于相机前向的参考平面求交得到世界空间发射点；该点投影回屏幕与原光标像素重合，拖尾头部跟随光标。
 3. **停止发射**：鼠标静止（屏幕像素与世界位移均低于阈值）、悬停在 GUI 面板上、离开三维视口/窗口或窗口失焦时停止新增样本/粒子，已有拖尾继续衰减淡出。
 4. **离开后重新进入**：光标离开视口后旧拖尾先自然淡出；重新进入的首个有效采样只建立新锚点，并消费一次断点标记以清空 Ribbon 历史，因此不会产生跨越屏幕的异常长条带（旧粒子仍按生命周期淡出）。相机旋转/平移/缩放、窗口尺寸变化同样会断开旧轨迹。
-5. 该模式下隐藏发射球；Display（Ribbon / Particle / Both、Particle Type、Visual Style）、Advanced 渲染参数与六套预设全部可用，且预设切换不会覆盖 Source Type 与 Mouse Cursor 配置。
+5. 该模式下隐藏发射球；Display（Ribbon / Particle / Both、Particle Type、Visual Style）、Advanced 渲染参数与八套预设全部可用，且预设切换不会覆盖 Source Type 与 Mouse Cursor 配置。
 
 ## 二、数据流与模块架构
 
@@ -98,7 +98,7 @@ TrailRenderer（Shader / 纹理 / GPU 缓冲未改动）
 | `CMakeLists.txt`、`test/CMakeLists.txt` | 登记数据源、鼠标交互源文件与测试 |
 | `test/object_trail_source_tests.cpp`、`test/mouse_interaction_tests.cpp`、`test/trail_lab_settings_tests.cpp` | `[trail-source]`、`[mouse-input]` 与预设/数据源独立性测试 |
 
-未改动：`src/trail/ribbon/`、`src/trail/particle/`、`src/trail/motion/`、`src/trail/effects/trail_renderer*`、`src/trail/common/trail_update_context.hpp`、所有 Shader 与纹理资源，以及六套预设参数。
+本阶段未改动：`src/trail/ribbon/`、`src/trail/particle/`、`src/trail/motion/`、`src/trail/effects/trail_renderer*`、`src/trail/common/trail_update_context.hpp`、所有 Shader 与纹理资源，以及当时已有的六套预设参数；后续 Ribbon 阶段新增的 Wave/Helix 运动模式、Silk Ribbon / Helix Trail 预设与 Geometry Debug 不改变上述数据源与鼠标交互接口。
 
 ## 三、验证结果
 
@@ -107,7 +107,7 @@ TrailRenderer（Shader / 纹理 / GPU 缓冲未改动）
 - **Scene Object 绑定与变换**：导入 `examples/cube.obj`（或历史验收用的临时 Cube/Cow）后绑定 `Scene Object`；Cube 沿 Velocity X = 0.80 m/s 运动时 Energy 拖尾连续跟随；设置局部 `Attach Offset` 后在 Layout 页旋转物体，发射点随 `Object::model()` 旋转；Cube → Cow 切换目标立即清空旧拖尾；物体静止后不再发射并自然淡出；取消 `Enable Trail` 后物体运动但不产生新拖尾。
 - **Mouse Drag**：拖动 Cube + Energy 拖尾与 Cow + Stardust 预设时物体跟随鼠标、拖尾连续生成，松手停在原处并在约 2.4 s 内淡出；切换预设后 Source Type / Target / Mouse Drag 保留；Alt/Ctrl + 左键与中键相机操作不触发物体拖拽；GUI 面板点击/拖拽不触发拖拽。
 - **Mouse Cursor**：直线、圆形、波浪轨迹头部跟随光标，发射球隐藏；静止、悬停 GUI、点击 GUI、离开窗口均停发；从窗口外重新进入视口时旧 Ribbon 清空且无跨屏连线；Ribbon / Particle / Both 三种显示模式正常；切换 Motion Emitter 清空旧拖尾；相机旋转/平移/缩放与窗口尺寸变化后断开旧轨迹。
-- **预设与物理回归**：Energy、Fire、Smoke、Star & Glow、Digital Dissolve、Stardust 六套预设 + MotionEmitter 逐套播放正常；Scene Object 物理运动（Velocity/Force、Start/Stop/Reset）与拖尾协同正常；Workspace / Showcase 视口切换不重置拖尾或数据源。
+- **预设与物理回归**：Energy、Fire、Smoke、Star & Glow、Digital Dissolve、Stardust、Silk Ribbon、Helix Trail 八套预设 + MotionEmitter 逐套播放正常；Scene Object 物理运动（Velocity/Force、Start/Stop/Reset）与拖尾协同正常；Workspace / Showcase 视口切换不重置拖尾或数据源。
 
 自动化测试（最终交付干净副本）：
 
@@ -115,7 +115,7 @@ TrailRenderer（Shader / 纹理 / GPU 缓冲未改动）
 | --- | --- | --- | --- |
 | `[trail-source]` | 6 | 382 | 全部通过 |
 | `[mouse-input]` | 6 | 668 | 全部通过 |
-| Trail 专项合计（含以上两项） | 44 | 3560 | 全部通过 |
+| Trail 专项合计（含以上两项） | 48 | 7286 | 全部通过 |
 | `[basic]` | 2 | 15 | 全部通过 |
 
 `[mouse-input]` 覆盖：像素—射线—参考平面往返一致；物体变换后的射线求交；拖拽保持初始拾取偏移、平行于视平面的拖动、取消/未命中/目标失效；鼠标光标映射、静止/禁用/视口外停发；鼠标驱动 Ribbon/Particle 并在离开重入与相机变化时断开（重入后网格仅位于新位置附近，无跨屏连线）、等待后消散；拖拽 + ObjectTrailSource 连续拖尾及松手后速度为零、清空。`[trail-source]` 覆盖变换/齐次坐标、旋转跟随、运动估计与静止停发、快速运动连续性、生命周期淡出、目标切换与删除失效、最小运动学推进。
