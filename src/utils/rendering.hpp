@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstddef>
+
 #include <Eigen/Core>
 
 /*!
@@ -106,6 +108,8 @@ enum class TrailVisualStyle
     Energy,
     Fire,
     Natural, // 白色柔边 Billboard 使用原始粒子颜色，不经过 Energy / Fire 映射。
+    /*! \~chinese Silk Ribbon 专用轻量柔光丝带材质（不作为普通粒子效果）。 */
+    Silk,
     /*! \~chinese Star & Glow 展示发射体专用：暖金白径向光点（不作为 GUI 可选风格）。 */
     StarGlowEmitter
 };
@@ -133,6 +137,18 @@ struct TrailRenderingParameters
 
 /*!
  * \~chinese
+ * \brief 当前 RibbonTrail 的真实几何统计（由渲染器每帧写入，供 GUI 只读显示）。
+ */
+struct TrailGeometryStats
+{
+    std::size_t raw_samples = 0;
+    std::size_t centerline_points = 0;
+    std::size_t vertices = 0;
+    std::size_t triangles = 0;
+};
+
+/*!
+ * \~chinese
  * \brief 辅助调试的 GUI 选项。
  */
 struct DebugOptions
@@ -154,6 +170,12 @@ struct DebugOptions
     bool trail_show_grid = true;
     bool trail_show_axes = true;
     bool trail_emitting = true;
+    /*! \~chinese Ribbon Geometry Debug 图层（默认全部关闭）。 */
+    bool trail_geometry_wireframe = false;
+    bool trail_geometry_sample_points = false;
+    bool trail_geometry_centerline = false;
+    /*! \~chinese 当前 RibbonTrail 的真实几何统计（只读显示，由渲染器更新）。 */
+    TrailGeometryStats trail_geometry_stats;
     /*! \~chinese 拖尾渲染参数，由 Simulate 页实时编辑。 */
     TrailRenderingParameters trail_rendering;
 };

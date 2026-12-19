@@ -1,5 +1,8 @@
 #include <catch2/catch_amalgamated.hpp>
 
+#include <cmath>
+#include <limits>
+
 #include <Eigen/Core>
 
 #include "../src/trail/particle/particle_trail.hpp"
@@ -365,5 +368,115 @@ TEST_CASE("MotionEmitter modes and controls", "[trail]")
         CHECK(ctx.dt == Catch::Approx(0.0f));
         // dt=0 不推进：位置仍为 reset 后的初值。
         CHECK(ctx.emitter_position.x() == Catch::Approx(1.0f).margin(1e-4f));
+    }
+}
+
+
+// 验证新增 Wave / Helix 解析轨迹的公式、连续性、reset 与非法参数稳定性。
+TEST_CASE("MotionEmitter Wave and Helix analytic trajectories", "[trail]")
+{
+    // --- Wave：与解析公式一致；dt=0 不推进；reset 回到起点 ---
+    {
+        MotionConfig config;
+        config.mode = MotionMode::Wave;
+        config.start_position = Vector3f(0.5f, 0.25f, -0.3f);
+        config.wave_span = 1.2f;
+        config.wave_amplitude = 0.55f;
+        config.wave_depth = 0.45f;
+        config.wave_frequency = 1.5f;
+
+        MotionEmitter emitter(config);
+        const Vector3f at_zero = config.start_position;
+        CHECK((emitter.current_position() - at_zero).norm() < 1e-5f);
+
+        const float dt = 1.0f / 60.0f;
+        int steps = 0;
+        for (; steps < 60; ++steps)
+            (void)emitter.build_context(dt, Vector3f(0.0f, 1.0f, 6.0f));
+        const float t = static_cast<float>(steps) * dt;
+        const float phase = config.wave_frequency * t;
+        const Vector3f expected =
+            config.start_position + Vector3f(config.wave_span * std::sin(phase),
+                                             config.wave_amplitude * std::sin(2.0f * phase),
+                                             config.wave_depth * std::sin(2.0f * phase));
+        CHECK((emitter.current_position() - expected).norm() < 1e-3f);
+        const Vector3f expected_velocity(
+            config.wave_span * config.wave_frequency * std::cos(phase),
+            2.0f * config.wave_amplitude * config.wave_frequency * std::cos(2.0f * phase),
+            2.0f * config.wave_depth * config.wave_frequency * std::cos(2.0f * phase));
+        CHECK((emitter.current_velocity() - expected_velocity).norm() < 1e-3f);
+        CHECK(emitter.current_position().allFinite());
+
+        const Vector3f before = emitter.current_position();
+        (void)emitter.build_context(0.0f, Vector3f(0.0f, 1.0f, 6.0f));
+        CHECK((emitter.current_position() - before).norm() < 1e-6f);
+
+        const Vector3f start_velocity(
+            config.wave_span * config.wave_frequency,
+            2.0f * config.wave_amplitude * config.wave_frequency,
+            2.0f * config.wave_depth * config.wave_frequency);
+        emitter.reset();
+        CHECK((emitter.current_position() - at_zero).norm() < 1e-5f);
+        CHECK((emitter.current_velocity() - start_velocity).norm() < 1e-3f);
+    }
+
+    // --- Helix：与解析公式一致；多步数值稳定且有限 ---
+    {
+        MotionConfig config;
+        config.mode = MotionMode::Helix;
+        config.start_position = Vector3f(-0.1f, -1.0f, 0.2f);
+        config.helix_radius = 0.62f;
+        config.helix_angular_speed = 3.5f;
+        config.helix_axial_speed = 0.42f;
+
+        MotionEmitter emitter(config);
+        CHECK((emitter.current_position() -
+               (config.start_position + Vector3f(config.helix_radius, 0.0f, 0.0f)))
+                  .norm() < 1e-5f);
+
+        const float dt = 1.0f / 60.0f;
+        int steps = 0;
+        for (; steps < 150; ++steps) {
+            const TrailUpdateContext ctx = emitter.build_context(dt, Vector3f(0.0f, 1.0f, 6.0f));
+            CHECK(ctx.emitter_position.allFinite());
+            CHECK(std::isfinite(ctx.dt));
+        }
+        const float t = static_cast<float>(steps) * dt;
+        const float angle = config.helix_angular_speed * t;
+        const Vector3f expected =
+            config.start_position + Vector3f(config.helix_radius * std::cos(angle),
+                                             config.helix_axial_speed * t,
+                                             config.helix_radius * std::sin(angle));
+        CHECK((emitter.current_position() - expected).norm() < 1e-3f);
+        const Vector3f expected_velocity(
+            -config.helix_radius * config.helix_angular_speed * std::sin(angle),
+            config.helix_axial_speed,
+            config.helix_radius * config.helix_angular_speed * std::cos(angle));
+        CHECK((emitter.current_velocity() - expected_velocity).norm() < 1e-3f);
+
+        emitter.reset();
+        CHECK((emitter.current_position() -
+               (config.start_position + Vector3f(config.helix_radius, 0.0f, 0.0f)))
+                  .norm() < 1e-5f);
+    }
+
+    // --- 非法/非有限参数回退与夹取，避免 NaN 传播 ---
+    {
+        MotionConfig config;
+        config.mode = MotionMode::Helix;
+        config.helix_radius = -2.0f;
+        config.helix_angular_speed = std::numeric_limits<float>::quiet_NaN();
+        config.helix_axial_speed = std::numeric_limits<float>::infinity();
+        config.wave_frequency = 0.0f;
+        config.wave_span = -1.0f;
+        MotionEmitter emitter(config);
+        const auto& sanitized = emitter.get_config();
+        CHECK(sanitized.helix_radius >= 0.0f);
+        CHECK(std::isfinite(sanitized.helix_angular_speed));
+        CHECK(std::isfinite(sanitized.helix_axial_speed));
+        CHECK(sanitized.wave_frequency > 0.0f);
+        CHECK(sanitized.wave_span >= 0.0f);
+        const TrailUpdateContext ctx = emitter.build_context(1.0f / 60.0f, Vector3f::Zero());
+        CHECK(ctx.emitter_position.allFinite());
     }
 }

@@ -34,7 +34,11 @@ enum class MotionMode
     /*! \~chinese 匀速直线运动：加速度为零（含静止），轨迹为直线。 */
     UniformLinear,
     /*! \~chinese 抛物线运动：受恒定重力加速度影响，典型为水平初速度 + 竖直向下重力。 */
-    Projectile
+    Projectile,
+    /*! \~chinese 连续空间波浪轨迹：解析三维 Lissajous 波形，供 Silk Ribbon 使用。 */
+    Wave,
+    /*! \~chinese 三维螺旋轨迹：解析参数螺旋，供 Helix Trail 使用。 */
+    Helix
 };
 
 /*!
@@ -55,6 +59,24 @@ struct MotionConfig
 
     /*! \~chinese 重力加速度（世界单位/秒²）；仅抛物线模式生效，设为 (0,0,0) 可退化为匀速。 */
     Eigen::Vector3f gravity = Eigen::Vector3f(0.0f, -9.8f, 0.0f);
+
+    // ---- Wave：p(t) = start_position + (span·sin(ωt), amplitude·sin(2ωt), depth·sin(2ωt)) ----
+    /*! \~chinese Wave 模式：沿 X 方向的波浪半跨度。 */
+    float wave_span = 1.15f;
+    /*! \~chinese Wave 模式：Y 方向起伏振幅。 */
+    float wave_amplitude = 0.45f;
+    /*! \~chinese Wave 模式：Z 方向的纵深摆动幅度（与 Y 同相，形成倾向相机的三维“8”字波段）。 */
+    float wave_depth = 0.42f;
+    /*! \~chinese Wave 模式：角频率（弧度/秒）。 */
+    float wave_frequency = 1.5f;
+
+    // ---- Helix：p(t) = start_position + (radius·cos(ωt), axial_speed·t, radius·sin(ωt)) ----
+    /*! \~chinese Helix 模式：螺旋半径。 */
+    float helix_radius = 0.62f;
+    /*! \~chinese Helix 模式：绕 Y 轴的角速度（弧度/秒）。 */
+    float helix_angular_speed = 3.5f;
+    /*! \~chinese Helix 模式：沿 +Y 轴的轴向速度（世界单位/秒）。 */
+    float helix_axial_speed = 0.42f;
 
     /*! \~chinese 是否处于发射状态。写入上下文的 emitting 字段；粒子侧据此决定是否生成新粒子。 */
     bool emitting = true;
@@ -113,8 +135,17 @@ public:
     Eigen::Vector3f current_velocity() const;
 
 private:
-    /*! \~chinese 按运动模式积分一步（匀速：加速度=0；抛物线：加速度=重力）。 */
+    /*! \~chinese 按运动模式积分一步（匀速：加速度=0；抛物线：加速度=重力；Wave/Helix 解析求值）。 */
     void integrate(float dt);
+
+    /*! \~chinese 当前是否为解析参数轨迹模式（Wave / Helix）。 */
+    bool is_analytic_mode() const noexcept;
+
+    /*! \~chinese 解析轨迹在时刻 t 的位置（仅 Wave / Helix 使用）。 */
+    Eigen::Vector3f analytic_position(float t) const;
+
+    /*! \~chinese 解析轨迹在时刻 t 的速度。 */
+    Eigen::Vector3f analytic_velocity(float t) const;
 
     /*! \~chinese 对配置做安全检查（非有限值回退默认）。 */
     void sanitize_config();

@@ -1,5 +1,6 @@
 #include "motion_emitter.hpp"
 
+#include <algorithm>
 #include <cmath>
 
 // 仅在 .cpp 中引入场景定义，用于 build_context(dt, const Scene&) 便捷重载读取主相机位置。
@@ -34,8 +35,13 @@ MotionEmitter::MotionEmitter(const MotionConfig& config)
 {
     // 入口统一做一次安全夹取，然后让运行态从配置初值起步。
     sanitize_config();
-    m_position = m_config.start_position;
-    m_velocity = m_config.initial_velocity;
+    if (is_analytic_mode()) {
+        m_position = analytic_position(0.0f);
+        m_velocity = analytic_velocity(0.0f);
+    } else {
+        m_position = m_config.start_position;
+        m_velocity = m_config.initial_velocity;
+    }
 }
 
 void MotionEmitter::sanitize_config()
@@ -53,6 +59,22 @@ void MotionEmitter::sanitize_config()
     {
         m_config.gravity = kDefaultGravity;
     }
+    const auto sanitize_nonnegative = [](float& value, float fallback) {
+        if (!std::isfinite(value))
+            value = fallback;
+        else
+            value = std::max(0.0f, value);
+    };
+    sanitize_nonnegative(m_config.wave_span, 1.15f);
+    sanitize_nonnegative(m_config.wave_amplitude, 0.45f);
+    sanitize_nonnegative(m_config.wave_depth, 0.42f);
+    if (!std::isfinite(m_config.wave_frequency) || m_config.wave_frequency <= 0.0f)
+        m_config.wave_frequency = 1.5f;
+    sanitize_nonnegative(m_config.helix_radius, 0.62f);
+    if (!std::isfinite(m_config.helix_angular_speed))
+        m_config.helix_angular_speed = 3.5f;
+    if (!std::isfinite(m_config.helix_axial_speed))
+        m_config.helix_axial_speed = 0.42f;
 }
 
 void MotionEmitter::set_config(const MotionConfig& config)
@@ -73,10 +95,58 @@ void MotionEmitter::reset()
 {
     // 只复位发射点（位置/速度/计时/拖动），不清空粒子——这是单一职责。
     // 演示重置时应成对调用 motion.reset() 与 particles.clear()，否则会短暂出现“两段轨迹”。
-    m_position = m_config.start_position;
-    m_velocity = m_config.initial_velocity;
     m_elapsed = 0.0f;
     m_dragging = false;
+    if (is_analytic_mode()) {
+        m_position = analytic_position(0.0f);
+        m_velocity = analytic_velocity(0.0f);
+    } else {
+        m_position = m_config.start_position;
+        m_velocity = m_config.initial_velocity;
+    }
+}
+
+bool MotionEmitter::is_analytic_mode() const noexcept
+{
+    return m_config.mode == MotionMode::Wave || m_config.mode == MotionMode::Helix;
+}
+
+Eigen::Vector3f MotionEmitter::analytic_position(float t) const
+{
+    if (m_config.mode == MotionMode::Wave) {
+        const float phase = m_config.wave_frequency * t;
+        return m_config.start_position +
+               Eigen::Vector3f(m_config.wave_span * std::sin(phase),
+                               m_config.wave_amplitude * std::sin(2.0f * phase),
+                               m_config.wave_depth * std::sin(2.0f * phase));
+    }
+    if (m_config.mode == MotionMode::Helix) {
+        const float angle = m_config.helix_angular_speed * t;
+        return m_config.start_position +
+               Eigen::Vector3f(m_config.helix_radius * std::cos(angle),
+                               m_config.helix_axial_speed * t,
+                               m_config.helix_radius * std::sin(angle));
+    }
+    return m_config.start_position;
+}
+
+Eigen::Vector3f MotionEmitter::analytic_velocity(float t) const
+{
+    if (m_config.mode == MotionMode::Wave) {
+        const float phase = m_config.wave_frequency * t;
+        const float omega = m_config.wave_frequency;
+        return Eigen::Vector3f(m_config.wave_span * omega * std::cos(phase),
+                               2.0f * m_config.wave_amplitude * omega * std::cos(2.0f * phase),
+                               2.0f * m_config.wave_depth * omega * std::cos(2.0f * phase));
+    }
+    if (m_config.mode == MotionMode::Helix) {
+        const float angle = m_config.helix_angular_speed * t;
+        const float omega = m_config.helix_angular_speed;
+        return Eigen::Vector3f(-m_config.helix_radius * omega * std::sin(angle),
+                               m_config.helix_axial_speed,
+                               m_config.helix_radius * omega * std::cos(angle));
+    }
+    return Eigen::Vector3f::Zero();
 }
 
 // -----------------------------------------------------------------------------
@@ -85,6 +155,14 @@ void MotionEmitter::reset()
 
 void MotionEmitter::integrate(float dt)
 {
+    if (is_analytic_mode()) {
+        // Wave / Helix 使用连续解析参数曲线；位置只在当前时刻求值，不累计数值误差。
+        const float next_elapsed = m_elapsed + dt;
+        m_position = analytic_position(next_elapsed);
+        m_velocity = analytic_velocity(next_elapsed);
+        return;
+    }
+
     // 匀速模式加速度视为零；抛物线模式取重力。这样两模式共用同一套前向欧拉，
     // 保证“发射点运动”和“粒子物理”在观感上一致（REQ-MT-002）。
     Eigen::Vector3f acceleration =

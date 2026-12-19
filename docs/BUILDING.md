@@ -48,17 +48,15 @@ Pop-Location
 
 ## 测试结果与已知限制
 
-2026-12-19 对最终交付提交做干净副本验证：用 `git archive HEAD` 导出仅含 Git 跟踪文件的干净目录（不含 `build/`、`build-test/`、`imgui.ini`、日志等未跟踪内容），重新 Configure 并构建 Release 主程序与测试目标，均成功。使用导出目录的 `run_dandelion.bat` 启动，`resources/` 下的字体、图标、Trail Shader 与纹理加载正常；实际导入 `examples/cube.obj` 验证 Scene Object + Mouse Drag 与拖尾运行，六套预设均可正常播放。
-
-自动化测试结果（同一干净副本）：
+2026-12-19 最终交付阶段曾用 `git archive HEAD` 导出仅含 Git 跟踪文件的干净目录，重新 Configure 并构建 Release 主程序与测试目标，使用 `run_dandelion.bat` 启动并验证资源加载与 `examples/cube.obj` 演示。新增 Silk Ribbon / Helix Trail 预设、Wave / Helix 运动模式与 Ribbon Geometry Debug 后，在当前 `feature/trail-final` 工作区重新构建 Release 主程序与测试目标并运行下表测试（本轮未重新导出干净副本）：
 
 | 范围 | 用例 | 断言 | 结果 |
 | --- | --- | --- | --- |
-| Trail 专项（`[trail],[ribbon],[trail-integration],[trail-clock],[trail-lab],[trail-modes],[trail-source],[mouse-input]`） | 44 | 3595 | 全部通过 |
+| Trail 专项（`[trail],[ribbon],[trail-integration],[trail-clock],[trail-lab],[trail-modes],[trail-source],[mouse-input]`） | 48 | 7285 | 全部通过 |
 | 其中 `[trail-source]` | 6 | 382 | 全部通过 |
 | 其中 `[mouse-input]` | 6 | 668 | 全部通过 |
 | `[basic]` | 2 | 15 | 全部通过 |
-| 全量测试 | 49 | 3613 | 46 例通过 / 3 例失败；3610 条断言通过 / 3 条失败 |
+| 全量测试 | 53 | 7303 | 50 例通过 / 3 例失败；7300 条断言通过 / 3 条失败 |
 
 三个既有失败均源于原 Dandelion 测试缺少仓库未提供的官方样本，与 Trail 改动无关：
 

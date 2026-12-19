@@ -62,7 +62,7 @@ public:
     void render(Scene& scene, WorkingMode mode, const DebugOptions& debug_options);
     /*! \~chinese 将拖尾的模拟时间归零，对应模拟 Reset。 */
     void reset_trail_simulation();
-    void update_trail_effects(Scene& scene, WorkingMode mode, const DebugOptions& options,
+    void update_trail_effects(Scene& scene, WorkingMode mode, DebugOptions& options,
                               const TrailLabSettings& lab, const MouseViewportInput& mouse_input,
                               double frame_dt);
     void apply_trail_lab_settings(const TrailLabSettings& lab);
@@ -95,9 +95,13 @@ private:
      */
     void render_selected_object(const Scene& scene, WorkingMode mode);
     void render_trail_effects(Scene& scene, WorkingMode mode, const DebugOptions& debug_options);
+    void render_ribbon_debug(const Scene& scene, const DebugOptions& debug_options,
+                             const Eigen::Matrix4f& view_projection);
 
     std::unique_ptr<TrailRenderer> trail_renderer;
     std::unique_ptr<GL::DrawableMesh> trail_emitter_mesh_;
+    std::unique_ptr<GL::VertexArrayObject> ribbon_debug_vao_;
+    std::unique_ptr<GL::ArrayBuffer<float, 3>> ribbon_debug_positions_;
     MotionEmitter trail_motion_;
     ObjectTrailSource object_source_;
     MouseTrailSource mouse_source_;

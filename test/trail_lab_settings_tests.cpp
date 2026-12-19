@@ -182,3 +182,62 @@ TEST_CASE("Trail source defaults to MotionEmitter and is independent of visual p
     CHECK(lab.source_type == TrailSourceType::MouseCursor);
     CHECK_FALSE(lab.mouse_cursor.enabled);
 }
+
+
+TEST_CASE("Ribbon showcase presets configure Silk Ribbon and Helix Trail", "[trail-lab]")
+{
+    TrailLabSettings lab;
+    DebugOptions visual;
+
+    lab.select_preset(TrailLabPreset::SilkRibbon, visual);
+    CHECK(lab.preset == TrailLabPreset::SilkRibbon);
+    CHECK(lab.emitter_style == TrailEmitterStyle::Energy);
+    CHECK(lab.motion.mode == MotionMode::Wave);
+    CHECK(lab.ribbon.width_start >= 0.30f);
+    CHECK(lab.ribbon.width_start <= 0.40f);
+    CHECK_FALSE(lab.ribbon.camera_facing);
+    CHECK(lab.ribbon.adaptive_sampling);
+    CHECK(lab.ribbon.arc_length_uv);
+    CHECK(lab.ribbon.smoothing_subdivisions > 0);
+    CHECK(lab.ribbon.lifetime >= 3.0f);
+    CHECK(lab.ribbon.lifetime <= 4.0f);
+    CHECK(lab.ribbon.width_curve == RibbonWidthCurve::Sine);
+    CHECK(visual.trail_display == TrailDisplayMode::RibbonOnly);
+    CHECK(visual.trail_visual_style == TrailVisualStyle::Silk);
+    CHECK_FALSE(visual.trail_show_emitter);
+    CHECK_FALSE(visual.trail_show_particles);
+
+    lab.select_preset(TrailLabPreset::HelixTrail, visual);
+    CHECK(lab.preset == TrailLabPreset::HelixTrail);
+    CHECK(lab.emitter_style == TrailEmitterStyle::Helix);
+    CHECK(lab.motion.mode == MotionMode::Helix);
+    CHECK(lab.ribbon.width_start >= 0.10f);
+    CHECK(lab.ribbon.width_start <= 0.16f);
+    CHECK(lab.ribbon.camera_facing);
+    CHECK(lab.ribbon.adaptive_sampling);
+    CHECK(lab.ribbon.arc_length_uv);
+    CHECK(lab.ribbon.smoothing_subdivisions > 0);
+    CHECK(lab.ribbon.width_curve == RibbonWidthCurve::Sine);
+    CHECK(visual.trail_display == TrailDisplayMode::RibbonOnly);
+    CHECK(visual.trail_visual_style == TrailVisualStyle::Energy);
+    CHECK(visual.trail_show_emitter);
+    const float turns = lab.ribbon.lifetime * lab.motion.helix_angular_speed /
+                        (2.0f * 3.14159265358979323846f);
+    CHECK(turns >= 2.0f);
+    CHECK(turns <= 3.0f);
+
+    // 预设切换不改变数据源配置，Scene Object / Mouse Cursor 仍可使用纯 Ribbon 预设。
+    lab.source_type = TrailSourceType::SceneObject;
+    lab.object_source.target_object_id = 7;
+    lab.select_preset(TrailLabPreset::SilkRibbon, visual);
+    CHECK(lab.source_type == TrailSourceType::SceneObject);
+    CHECK(lab.object_source.target_object_id == 7);
+    lab.source_type = TrailSourceType::MouseCursor;
+    lab.select_preset(TrailLabPreset::HelixTrail, visual);
+    CHECK(lab.source_type == TrailSourceType::MouseCursor);
+
+    // 进入 Custom 后保留当前发射体样式。
+    lab.select_preset(TrailLabPreset::HelixTrail, visual);
+    lab.select_preset(TrailLabPreset::Custom, visual);
+    CHECK(lab.emitter_style == TrailEmitterStyle::Helix);
+}

@@ -18,10 +18,12 @@ cmake --build build --config Release --target dandelion --parallel 4
 
 ## 功能清单
 
-- **六套展示预设**：Energy、Fire、Smoke、Star & Glow、Digital Dissolve（3D Cube）、Stardust（Hybrid Trail），完整设置运动轨迹、拖尾参数、显示模式、视觉风格与渲染参数；Motion Emitter 演示发射体随预设切换（Energy 青蓝能量球、Fire 橙黄发光核心、Smoke 默认隐藏、Star & Glow 暖金白色柔和发光光点、Digital Dissolve 缓慢自转的银蓝 3D 立方体、Stardust 冰青发光球），自定义参数变为 Custom 时保留当前发射体样式。
+- **八套展示预设**：原六套 Energy、Fire、Smoke、Star & Glow、Digital Dissolve（3D Cube）、Stardust（Hybrid Trail），以及两套纯 Ribbon 展示预设 **Silk Ribbon**（固定 Up 的三维波浪丝带）与 **Helix Trail**（三维螺旋能量条带）；完整设置运动轨迹、拖尾参数、显示模式、视觉风格与渲染参数。Motion Emitter 演示发射体随预设切换（Energy 青蓝能量球、Fire 橙黄发光核心、Smoke 默认隐藏、Star & Glow 暖金白色柔和发光光点、Digital Dissolve 缓慢自转的银蓝 3D 立方体、Stardust 冰青发光球、Silk Ribbon 默认隐藏球形发射体、Helix Trail 小型青白色发光光点），自定义参数变为 Custom 时保留当前发射体样式。
+- **Wave / Helix 运动模式**：在原有 Uniform Linear、Projectile 基础上新增解析三维波浪（Wave）与螺旋（Helix）轨迹；与已有粒子系统和固定步进时钟共用同一 `TrailUpdateContext`。
+- **Ribbon Geometry Debug**：Advanced → Ribbon → Geometry Debug 可显示实际三角形网格线框、原始历史采样点、平滑中心线，并实时显示 Raw Samples / Centerline Points / Vertices / Triangles 真实统计。
 - **三种拖尾数据源**：`Motion Emitter`（原有预设轨迹）、`Scene Object`（任意场景物体）、`Mouse Cursor`（视口光标）。
 - **鼠标交互**：`Scene Object + Mouse Drag` 可在视口中左键直接拖动目标物体并生成拖尾；`Mouse Cursor` 可在视口中移动光标绘制拖尾，静止、悬停 GUI、离开视口时停发，重入不产生跨屏连线。
-- **条带与粒子**：Ribbon / Particle / Both 三种显示模式；Billboard、Star & Glow、3D Cube 三种粒子类型；Energy / Fire / Natural (Smoke) 三种视觉风格；Smoke Detail、Cube Material、Stardust Blend 等 Basic/Enhanced 材质参数。
+- **条带与粒子**：Ribbon / Particle / Both 三种显示模式；Billboard、Star & Glow、3D Cube 三种粒子类型；Energy / Fire / Natural (Smoke) / Silk 四种视觉风格；Smoke Detail、Cube Material、Stardust Blend 等 Basic/Enhanced 材质参数。
 - **场景物理运动**：补齐最小固定步运动学（Forward Euler / RK4 / Backward Euler / Symplectic Euler，Simulation FPS 可调），通过 Scene 子页的 Physical Properties 设置 Velocity / Force 驱动物体，供 Scene Object 拖尾跟随真实物理运动。
 - **视口与界面**：紧凑石墨风格 GUI，Tools 左侧固定标签（Layout / Model / Render / Simulate）、Simulate 下 Trail / Scene 子页、属性表、固定播放控制区；Simulate 视口工具栏提供 `Workspace | Showcase | Grid | Axes | Restore Camera`，Workspace 使用有限范围细网格与暗色坐标轴，Showcase 隐藏网格与坐标轴且不重置拖尾。
 - **交付与验证**：`examples/cube.obj` 示例模型、`run_dandelion.bat` 启动脚本、Trail 专项 Catch2 自动化测试与 GitHub Actions Windows 构建测试。
@@ -32,7 +34,7 @@ cmake --build build --config Release --target dandelion --parallel 4
 
 ### 1. Effect Presets（预设选择）
 
-- 2×3 按钮：`Energy` / `Fire`、`Smoke` / `Star & Glow`、`Digital Dissolve` / `Stardust`。点击按钮选择预设并写入算法草稿参数（含 Auto Replay 与 Cycle Duration）。
+- 2×4 按钮：`Energy` / `Fire`、`Smoke` / `Star & Glow`、`Digital Dissolve` / `Stardust`、`Silk Ribbon` / `Helix Trail`。点击按钮选择预设并写入算法草稿参数（含 Auto Replay 与 Cycle Duration）。两套新增预设为纯 Ribbon 展示（Ribbon Only），底部 Geometry Debug 与原有六套预设共用同一 RibbonTrail 输出。
 - `More Presets...` 下拉提供 `Module Defaults`、`Integrated Showcase`、`Custom` 三种额外状态。
 - **Play Preset**：应用当前预设的算法、显示与渲染参数，重启拖尾并开始场景模拟；仅 `Motion Emitter` 会恢复展示相机，`Scene Object` 与 `Mouse Cursor` 保持当前相机。
 - **Apply & Restart**（固定底栏主按钮）：应用当前草稿参数、显示模式、粒子类型与渲染设置，并使用当前数据源重启拖尾；修改 Advanced Parameters 后使用。
@@ -41,7 +43,7 @@ cmake --build build --config Release --target dandelion --parallel 4
 ### 2. Trail Source（数据源）
 
 - `Source Type`：`Motion Emitter`（默认）/ `Scene Object` / `Mouse Cursor`。
-- **Motion Emitter**：`Motion Mode` 可选 `Uniform Linear` 或 `Projectile`；`Edit Motion` 按钮跳转到 **Advanced Parameters → Motion**（Start Position / Initial Velocity / Gravity，开启 Auto Replay 时还包含 Cycle Duration）。
+- **Motion Emitter**：`Motion Mode` 可选 `Uniform Linear`、`Projectile`、`Wave`、`Helix`；`Edit Motion` 按钮跳转到 **Advanced Parameters → Motion**。Linear / Projectile 使用 Start Position、Initial Velocity（Projectile 另含 Gravity）；Wave 使用 Center Position、Wave Span、Wave Amplitude、Wave Depth、Wave Frequency；Helix 使用 Center Position、Helix Radius、Angular Speed、Axial Speed；开启 Auto Replay 时均显示 Cycle Duration。Wave / Helix 仅作为 Motion Emitter 轨迹；Scene Object 与 Mouse Cursor 切换两套纯 Ribbon 预设时仍使用各自数据源，不会强制进入 Wave/Helix 运动。
 - **Scene Object**：`Target Object` 按稳定 ID 列出场景物体（`名称 (ID: n)`）；`Attach Offset` 为物体局部 XYZ 偏移，经 `Object::model()` 变换到世界坐标；`Enable Trail` 控制是否为运动物体发射；勾选 `Mouse Drag` 后可在三维视口中左键拖动目标物体，保持初始拾取偏移、自动启动模拟，松手后停在原处并让已有拖尾自然淡出。Alt/Ctrl + 左键或中键仍用于相机操作。
 - **Mouse Cursor**：`Enable Trail` 控制是否发射。在视口内移动光标即可绘制，位置逆投影到经过相机目标点、垂直于相机前向的参考平面；静止、悬停 GUI、离开视口/窗口失焦时停止新增发射，重新进入视口后不产生跨屏连线；该模式下隐藏发射球。
 - 数据源配置（Source Type / Target / Offset / Mouse Drag / Mouse Cursor）独立于展示预设，切换预设不会覆盖；切换数据源或目标时立即清空旧拖尾，目标缺失时显示 `Missing object (ID: n)` 并安全停发。
@@ -59,16 +61,17 @@ cmake --build build --config Release --target dandelion --parallel 4
 
 - `Display Mode`：`Ribbon` / `Particle` / `Both` 三段按钮，实时生效。
 - `Particle Type`：`Billboard` / `Star & Glow` / `3D Cube`；修改后需点击 `Apply & Restart` 应用。
-- `Visual Style`：`Energy` / `Fire` / `Natural (Smoke)`，作用于条带与 Billboard。
+- `Visual Style`：`Energy` / `Fire` / `Natural (Smoke)` / `Silk`，作用于条带与 Billboard；`Silk` 为 Silk Ribbon 的柔和半透明丝带材质分支。
 - `Billboard Appearance`：仅 `Particle Type = Billboard` 时显示（`Billboard` / `Glow Sprite`）。
-- `Show Emitter`：显示或隐藏演示发射体。Mouse Cursor 模式始终隐藏；Scene Object 继续使用导入物体自身并在 Attach Offset 位置显示辅助球；Smoke 预设默认关闭，可手动恢复为柔和烟团。
+- `Show Emitter`：显示或隐藏演示发射体。Mouse Cursor 模式始终隐藏；Scene Object 继续使用导入物体自身并在 Attach Offset 位置显示辅助球；Smoke 与 Silk Ribbon 预设默认关闭（Smoke 手动恢复为柔和烟团），Helix Trail 使用小型青白色发光光点。
 
 ### 4. Advanced Parameters（高级参数）
 
 四个分组默认折叠：
 
-- **Motion**（仅 Motion Emitter）：Start Position、Initial Velocity、Gravity；`Auto Replay` 开启时显示 Cycle Duration。
-- **Ribbon**：宽度起止、寿命、采样距离/角度、最大样本数、平滑细分、自适应采样、宽度曲线/幂次、Camera Facing、Arc Length UV、渐隐/颜色/透明度等。
+- **Motion**（仅 Motion Emitter）：按 Motion Mode 仅显示相关参数（Linear / Projectile：Start Position、Initial Velocity、Gravity；Wave：Center Position、Wave Span / Amplitude / Depth / Frequency；Helix：Center Position、Helix Radius / Angular Speed / Axial Speed）；`Auto Replay` 开启时显示 Cycle Duration。
+- **Ribbon**：宽度起止、寿命、采样距离/角度、最大样本数、Catmull-Rom 平滑细分、曲率自适应采样、宽度曲线/幂次、Camera Facing、Arc Length UV、渐隐/颜色/透明度等。
+- **Geometry Debug**（位于 Ribbon 分组内，默认折叠）：`Show Wireframe` 显示 Ribbon 实际三角形网格线框（低饱和青色细线）；`Show Sample Points` 显示原始历史采样点（暖黄色小点）；`Show Centerline` 显示平滑后的中心线（细白线）；下方以属性表显示 Raw Samples、Centerline Points、Vertices、Triangles。三个调试层默认全部关闭；与材质叠加时可直接观察，也可在 Rendering 中关闭 `Show Ribbon` 单独观察调试几何。
 - **Particles**：发射率、寿命、尺寸、透明度、颜色、初速度/方向、重力等（随粒子类型显示对应参数）。
 - **Rendering**：`Show Ribbon`、`Show Particles`（图层开关）、Ribbon Opacity、Ribbon Flow Speed、Particle Opacity、Particle Size Scale、Near/Far Glow Intensity、`Stardust Blend`、Cube Light Intensity、`Smoke Detail`、`Cube Material` 及 `Reset Rendering Parameters`。渲染参数调整可实时观察。
 
@@ -86,9 +89,9 @@ cmake --build build --config Release --target dandelion --parallel 4
 - **Restore Camera**：将相机恢复到当前预设的展示机位。
 - 视口模式独立于展示预设：选择预设不会自动切换 Workspace/Showcase 或覆盖 Grid/Axes 开关。
 
-## 六套预设
+## 展示预设
 
-六套预设共用 Motion Emitter 与固定步进时钟；按钮名与完整名称对应关系见下表。下图为最终 Release 构建在 Showcase 视口下逐套点击 `Play Preset` 的实机截图（约 1.5 秒模拟时刻）。
+原六套预设共用 Motion Emitter 与固定步进时钟；按钮名与完整名称对应关系见下表。两套新增纯 Ribbon 预设（Silk Ribbon、Helix Trail）分别使用 Wave / Helix 运动模式，由 Motion Emitter 持续移动发射点、经 RibbonTrail 历史采样与动态网格生成，不使用静态螺旋/丝带网格。下图为 Release 构建在 Showcase 视口下逐套运行时的实机截图（约 1.5–3 秒模拟时刻）。
 
 | 预设按钮 / 名称 | 显示 / 类型 / 风格 | 主要参数 | 最终实机截图 |
 | --- | --- | --- | --- |
@@ -98,6 +101,8 @@ cmake --build build --config Release --target dandelion --parallel 4
 | `Star & Glow` | Particle / Star & Glow / Energy | 斜向抛物线，3.1 秒循环；星 20/s（尺寸 0.09–0.18）、圆点 36/s（尺寸 0.025–0.06）；近/远光晕 0.12 / 0.025；暖金白色发光光点发射体（无星形/球体轮廓） | [查看](docs/images/visual_polish_final/04_star_glow.png) |
 | `Digital Dissolve` / Digital Dissolve (3D Cube) | Particle / 3D Cube | 纵深抛物线，2.8 秒循环；立方体 90/s、寿命 1.4 秒、尺寸 0.035–0.10、初速 0.10 / 扩散 0.22、重力 (0, -0.20, 0)、淡出起点 0.40；深蓝/银蓝/青蓝 Enhanced 材质（Cube Material = 1）；缓慢自转的银蓝 3D 立方体发射体 | [查看](docs/images/visual_polish_final/05_digital_dissolve.png) |
 | `Stardust` / Hybrid Trail | Both / Star & Glow / Energy | 匀速直线，3.4 秒循环；Ribbon 宽 0.20、青蓝外缘与浅青白核心；星 16/s（尺寸 0.10–0.15）、圆点 32/s；近/远光晕 0.15 / 0.028；Stardust Blend = 1；冰青发光球发射体 | [查看](docs/images/visual_polish_final/06_stardust.png) |
+| `Silk Ribbon` | Ribbon Only / Billboard / Silk | Wave 解析三维“8”字波段，4.2 秒循环；Ribbon 宽 0.40、寿命 3.9 秒、Sine 曲线；Camera Facing 关闭（固定 Up = (0,1,0)）、Catmull-Rom 细分 3、自适应采样、Arc Length UV；淡紫→青蓝渐变；默认隐藏发射体 | [查看](docs/images/ribbon_showcase/01_silk_ribbon.png) |
+| `Helix Trail` | Ribbon Only / Billboard / Energy | Helix 三维螺旋，4.4 秒循环；Ribbon 宽 0.13、寿命 4.1 秒（约 2.3 圈完整螺旋）、Sine 曲线；Camera Facing 开启、Catmull-Rom 细分 3、自适应采样、Arc Length UV；青蓝→蓝紫渐变；小型青白色发光光点发射体 | [查看](docs/images/ribbon_showcase/02_helix_trail.png) |
 
 技术说明：Smoke 复用成员 B 的 ParticleTrail，在 Billboard Shader 中加入连续噪声、UV 翻滚与年龄明暗变化，并非流体模拟；Star & Glow 复用 B2 的双纹理与形状相关近/远光晕（倍率 1.8 / 2.6，模糊半径 0.09，加法混合）；Digital Dissolve 复用 B3 的实例化立方体与方向光，在 C 侧 Shader 实现深蓝/银蓝/青蓝数字碎片材质、Blinn–Phong 高光与 Fresnel，它属于视觉材质风格而非真实网格分解算法；Hybrid Trail 将青蓝外缘/浅青白核心的 Energy Ribbon 与浅金–冰青星尘结合，`Stardust Blend`（Advanced → Rendering）可从 `0` 的原始配色连续过渡到 `1` 的最终配色。Basic/Enhanced 同帧对照、暂停旋转与自然消散见 [材质验收说明](docs/TRAIL_MATERIAL_FINISH.md) 与 [演示指南](docs/TRAIL_SHOWCASE_GUIDE.md)。
 
@@ -108,9 +113,20 @@ cmake --build build --config Release --target dandelion --parallel 4
 - Star & Glow 头部发射体微调（五角星 → 暖金白色发光光点）：[修改前](docs/images/visual_polish_final/before_star_glow_emitter.png) → [修改后](docs/images/visual_polish_final/after_star_glow_emitter.png)；最终运行画面见 [Workspace](docs/images/visual_polish_final/star_glow_workspace.png) 与 [Showcase](docs/images/visual_polish_final/star_glow_showcase.png)
 - Digital Dissolve：[优化前](docs/images/visual_polish_final/before_digital_dissolve.png) → [优化后](docs/images/visual_polish_final/after_digital_dissolve.png)
 
+### Ribbon 展示与几何算法调试
+
+`docs/images/ribbon_showcase/` 保存新增两套纯 Ribbon 预设及 Geometry Debug 的真实 Release 界面截图：
+
+- 最终展示：[Silk Ribbon](docs/images/ribbon_showcase/01_silk_ribbon.png)、[Helix Trail](docs/images/ribbon_showcase/02_helix_trail.png)、[Helix Trail 旋转相机](docs/images/ribbon_showcase/03_helix_rotated_camera.png)
+- 调试层：[网格线框](docs/images/ribbon_showcase/04_ribbon_wireframe.png)、[原始采样点](docs/images/ribbon_showcase/05_sample_points.png)、[平滑中心线](docs/images/ribbon_showcase/06_centerline.png)
+- 算法对照：[Smoothing = 0](docs/images/ribbon_showcase/07_smoothing_off.png) / [Smoothing = 4](docs/images/ribbon_showcase/08_smoothing_on.png)；[Adaptive Off](docs/images/ribbon_showcase/09_adaptive_off.png) / [Adaptive On](docs/images/ribbon_showcase/10_adaptive_on.png)；[Camera Facing On](docs/images/ribbon_showcase/11_camera_facing_on.png) / [Off](docs/images/ribbon_showcase/12_camera_facing_off.png)；宽度曲线 [Linear](docs/images/ribbon_showcase/13_width_linear.png)、[Sine](docs/images/ribbon_showcase/14_width_sine.png)、[Ease In](docs/images/ribbon_showcase/15_width_ease_in.png)、[Ease Out](docs/images/ribbon_showcase/16_width_ease_out.png)、[Triangle](docs/images/ribbon_showcase/17_width_triangle.png)
+- 生命周期：[关闭 Emit New Trail](docs/images/ribbon_showcase/18_lifecycle_emit_off.png) → [逐渐缩短/淡出](docs/images/ribbon_showcase/19_lifecycle_fading.png) → [动态网格清空](docs/images/ribbon_showcase/20_lifecycle_empty.png)
+
+实际 GUI 记录的统计（Geometry Debug 面板真实值）：Catmull-Rom 对照（同轨迹，Sample Distance = 0.10，Raw Samples = 109）：Smoothing 0 → Centerline 109 / Vertices 218 / Triangles 216；Smoothing 4 → Centerline 433 / Vertices 866 / Triangles 864。曲率自适应对照（Helix，Sample Distance = 0.10、Sample Angle = 0.04）：Adaptive Off → Raw Samples 73 / Vertices 434；Adaptive On → Raw Samples 216 / Vertices 1292。生命周期对照（Silk Ribbon，停发后）：Raw Samples 151 → 39 → 0，网格最终清空。
+
 ## 最终界面截图
 
-`docs/images/visual_polish_final/` 为最新视觉一致性优化的六套预设实机截图及三组优化前后对照；以下截图位于 `docs/images/ui_review_after/`，为 GUI 设计验收截图；`docs/images/final_delivery/` 保留前一轮交付的六套预设截图。
+`docs/images/visual_polish_final/` 为视觉一致性优化的六套原预设实机截图及前后对照；`docs/images/ribbon_showcase/` 为新增 Silk Ribbon / Helix Trail 预设与 Geometry Debug / 算法对照截图；以下截图位于 `docs/images/ui_review_after/`，为 GUI 设计验收截图（部分为新增 Ribbon 预设之前的界面）；`docs/images/final_delivery/` 保留更早一轮交付截图。
 
 | 画面 | 截图 | 画面 | 截图 |
 | --- | --- | --- | --- |
@@ -140,11 +156,11 @@ cmake --build build --config Release --target dandelion --parallel 4
 
 ## 验证与限制
 
-2026-12-19 从最终 Git 跟踪文件导出的干净副本（`git archive`，不含 `build/` 等未跟踪内容）重新完成 Release 主程序与测试目标构建；`run_dandelion.bat` 正常检查资源并从 `build/Release` 启动，`resources/`（Shader、纹理、字体、图标）加载正常；实际导入 `examples/cube.obj` 验证 Scene Object + Mouse Drag 基本演示与六套预设显示。自动化测试结果：
+此前已从最终交付 Git 跟踪文件导出的干净副本完成 Release 构建、启动与资源加载验证。新增 Silk Ribbon / Helix Trail 预设、Wave / Helix 运动模式与 Ribbon Geometry Debug 后，在当前 `feature/trail-final` 工作区重新完成 Release 主程序与测试目标构建，并实际启动 GUI 验证原六套预设回归、两套纯 Ribbon 预设、Geometry Debug、Scene Object 与 Mouse Cursor 兼容性。自动化测试结果：
 
-- Trail 专项（`[trail],[ribbon],[trail-integration],[trail-clock],[trail-lab],[trail-modes],[trail-source],[mouse-input]`）：**44 例 / 3595 条断言全部通过**，其中 `[trail-source]` 6 例 / 382 条、`[mouse-input]` 6 例 / 668 条。
+- Trail 专项（`[trail],[ribbon],[trail-integration],[trail-clock],[trail-lab],[trail-modes],[trail-source],[mouse-input]`）：**48 例 / 7285 条断言全部通过**（新增 Wave/Helix 轨迹、Ribbon Geometry Debug、曲率自适应采样与两套纯 Ribbon 预设参数测试）。
 - `[basic]`：2 例 / 15 条断言通过。
-- 全量测试：**49 例中 46 例通过、3 例失败；3613 条断言中 3610 条通过、3 条失败**。三个既有失败均为原 Dandelion 用例缺少仓库未提供的官方样本：`Loop Subdivision` 加载 `../input/geometry/cube.obj` 失败，`Rasterizer Renderer` 与 `Whitted Renderer` 找不到 `../input/rendering`。样本目录不在 Git 跟踪文件中，未修改测试、未伪造样本，也不声称全量通过；如课程提供 `input/`、`ans/` 可按原路径重测。详见 [构建指南](docs/BUILDING.md#测试结果与已知限制)。
+- 全量测试：**53 例中 50 例通过、3 例失败；7303 条断言中 7300 条通过、3 条失败**。三个既有失败均为原 Dandelion 用例缺少仓库未提供的官方样本：`Loop Subdivision` 加载 `../input/geometry/cube.obj` 失败，`Rasterizer Renderer` 与 `Whitted Renderer` 找不到 `../input/rendering`。样本目录不在 Git 跟踪文件中，未修改测试、未伪造样本，也不声称全量通过；如课程提供 `input/`、`ans/` 可按原路径重测。详见 [构建指南](docs/BUILDING.md#测试结果与已知限制)。
 
 GitHub Actions（`.github/workflows/windows-build-test.yml`）在 `windows-2022` 上从源码构建主程序与测试，已移除不需要的官方预编译 Dandelion 库下载步骤，并运行上述全部 Trail 专项过滤与 `[basic]` 测试。
 

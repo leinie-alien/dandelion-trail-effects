@@ -9,7 +9,7 @@ uniform float u_scroll; // UV offset along strip (ribbon flow)
 uniform float u_opacity; // Whole-effect opacity, applied without changing input colors.
 uniform float u_time; // Fixed-step Trail simulation time (seconds).
 uniform float u_flow_speed;
-uniform int u_style; // 0 = Energy, 1 = Fire, 2 = Natural, 3 = Star & Glow emitter glow.
+uniform int u_style; // 0 = Energy, 1 = Fire, 2 = Natural, 3 = Silk, 4 = Star & Glow emitter glow.
 uniform int u_particle_representation; // 0 = Billboard, 1 = Glow Sprite.
 uniform float u_smoke_detail; // 0 = original soft disc, 1 = layered smoke.
 uniform float u_stardust_blend; // Hybrid-only pale energy center.
@@ -95,6 +95,15 @@ void main()
             rgb *= texture_intensity * source_intensity * (1.20 - 0.45 * age) * (0.85 + 0.30 * spark);
             alpha *= edge * (0.80 + 0.20 * spark);
         }
+    } else if (u_style == 3) {
+        if (u_disc <= 0.5) {
+            // Silk Ribbon：柔和半透明丝带表面；只保留轻微宽度方向明暗，不强化中心发光、噪声或火焰。
+            float across = clamp(abs(v_uv.y * 2.0 - 1.0), 0.0, 1.0);
+            float body = 1.0 - smoothstep(0.30, 1.0, across);
+            vec3 soft_texture = mix(tex.rgb, vec3(1.0), 0.65);
+            rgb = v_color.rgb * soft_texture * (0.92 + 0.10 * body);
+            alpha *= 0.90 + 0.10 * body;
+        }
     }
 
     if (u_style == 2 && u_disc > 0.5) {
@@ -127,7 +136,7 @@ void main()
         float halo = 1.0 - smoothstep(0.20, 0.72, radius);
         alpha *= 0.40 * core + 0.40 * inner + 0.20 * halo;
 
-        if (u_style == 3) {
+        if (u_style == 4) {
             // Star & Glow 发射体：暖白核心向外平滑过渡为浅金色，不显示星形或球体轮廓。
             float gold = smoothstep(0.04, 0.58, radius);
             float intensity = max(max(rgb.r, rgb.g), rgb.b);

@@ -68,6 +68,58 @@ void create_trail_emitter_mesh(GL::DrawableMesh& mesh)
     mesh.to_gpu();
 }
 
+// 保存/恢复 Ribbon Geometry Debug 修改过的 OpenGL 状态，避免影响后续场景与叠加指示器绘制。
+class RibbonDebugStateGuard
+{
+public:
+    RibbonDebugStateGuard()
+    {
+        depth_test_ = glIsEnabled(GL_DEPTH_TEST);
+        glGetBooleanv(GL_DEPTH_WRITEMASK, &depth_mask_);
+        blend_ = glIsEnabled(GL_BLEND);
+        glGetIntegerv(GL_BLEND_SRC_RGB, &src_rgb_);
+        glGetIntegerv(GL_BLEND_DST_RGB, &dst_rgb_);
+        glGetIntegerv(GL_BLEND_SRC_ALPHA, &src_alpha_);
+        glGetIntegerv(GL_BLEND_DST_ALPHA, &dst_alpha_);
+        glGetFloatv(GL_LINE_WIDTH, &line_width_);
+        glGetFloatv(GL_POINT_SIZE, &point_size_);
+        glGetIntegerv(GL_POLYGON_MODE, polygon_mode_);
+        glGetIntegerv(GL_CURRENT_PROGRAM, &program_);
+        glGetIntegerv(GL_VERTEX_ARRAY_BINDING, &vao_);
+        glGetIntegerv(GL_ARRAY_BUFFER_BINDING, &array_buffer_);
+    }
+
+    ~RibbonDebugStateGuard()
+    {
+        glLineWidth(line_width_);
+        glPointSize(point_size_);
+        glPolygonMode(GL_FRONT_AND_BACK, static_cast<GLenum>(polygon_mode_[0]));
+        if (depth_test_) glEnable(GL_DEPTH_TEST); else glDisable(GL_DEPTH_TEST);
+        glDepthMask(depth_mask_);
+        if (blend_) glEnable(GL_BLEND); else glDisable(GL_BLEND);
+        glBlendFuncSeparate(static_cast<GLenum>(src_rgb_), static_cast<GLenum>(dst_rgb_),
+                            static_cast<GLenum>(src_alpha_), static_cast<GLenum>(dst_alpha_));
+        glUseProgram(static_cast<GLuint>(program_));
+        glBindVertexArray(static_cast<GLuint>(vao_));
+        glBindBuffer(GL_ARRAY_BUFFER, static_cast<GLuint>(array_buffer_));
+    }
+
+private:
+    GLboolean depth_test_ = GL_FALSE;
+    GLboolean depth_mask_ = GL_TRUE;
+    GLboolean blend_ = GL_FALSE;
+    GLint src_rgb_ = GL_ONE;
+    GLint dst_rgb_ = GL_ZERO;
+    GLint src_alpha_ = GL_ONE;
+    GLint dst_alpha_ = GL_ZERO;
+    GLfloat line_width_ = 1.0f;
+    GLfloat point_size_ = 1.0f;
+    GLint polygon_mode_[2] = {GL_FILL, GL_FILL};
+    GLint program_ = 0;
+    GLint vao_ = 0;
+    GLint array_buffer_ = 0;
+};
+
 } // namespace
 
 PreviewRenderer::PreviewRenderer()
@@ -94,6 +146,12 @@ void PreviewRenderer::compile_shaders()
     trail_renderer->initialize();
     trail_emitter_mesh_ = make_unique<GL::DrawableMesh>();
     create_trail_emitter_mesh(*trail_emitter_mesh_);
+    ribbon_debug_vao_ = make_unique<GL::VertexArrayObject>();
+    ribbon_debug_positions_ = make_unique<GL::ArrayBuffer<float, 3>>(GL_DYNAMIC_DRAW, 0);
+    ribbon_debug_vao_->bind();
+    ribbon_debug_positions_->bind();
+    ribbon_debug_positions_->specify_vertex_attribute();
+    ribbon_debug_vao_->release();
 }
 
 void PreviewRenderer::delete_shaders()
@@ -108,6 +166,8 @@ void PreviewRenderer::delete_shaders()
 
 void PreviewRenderer::delete_drawable_resources()
 {
+    ribbon_debug_positions_.reset();
+    ribbon_debug_vao_.reset();
     trail_emitter_mesh_.reset();
     general_meshes.clear();
     general_linesets.clear();
@@ -474,17 +534,107 @@ void PreviewRenderer::render_trail_effects(Scene& scene, WorkingMode mode, const
                                          debug_options.trail_rendering);
             break;
         }
+        case TrailEmitterStyle::Helix: {
+            // 螺旋拖尾：较小的青白色发光光点，复用 Energy GlowSprite 径向衰减路径。
+            trail_renderer->set_visual_style(TrailVisualStyle::Energy);
+            trail_renderer->set_particle_representation(ParticleRepresentation::GlowSprite);
+            std::vector<ParticleInstanceData> glow_point;
+            glow_point.push_back({emitter_position, 0.18f,
+                                  Eigen::Vector4f(1.0f, 1.0f, 1.0f, 0.20f), 0.0f});
+            glow_point.push_back({emitter_position, 0.10f,
+                                  Eigen::Vector4f(1.0f, 1.0f, 1.0f, 0.95f), 0.0f});
+            trail_renderer->render_particles(glow_point, view_projection, camera_right, camera_up,
+                                             debug_options.trail_rendering);
+            break;
+        }
         case TrailEmitterStyle::Energy:
         case TrailEmitterStyle::Stardust:
         default:
             break;
         }
     }
+    render_ribbon_debug(scene, debug_options, view_projection);
     primitive_shader->use(); // 恢复叠加指示器使用的着色器。
 }
 
+void PreviewRenderer::render_ribbon_debug(const Scene& scene, const DebugOptions& debug_options,
+                                          const Eigen::Matrix4f& view_projection)
+{
+    (void)scene;
+    if (!primitive_shader || !ribbon_debug_vao_ || !ribbon_debug_positions_)
+        return;
+    const bool show_wireframe = debug_options.trail_geometry_wireframe;
+    const bool show_samples = debug_options.trail_geometry_sample_points;
+    const bool show_centerline = debug_options.trail_geometry_centerline;
+    if (!show_wireframe && !show_samples && !show_centerline)
+        return;
+
+    const RibbonMeshData& mesh = trail_ribbon_.get_mesh_data();
+    std::vector<Vector3f> wire_points;
+    if (show_wireframe && !mesh.indices.empty() && !mesh.positions.empty()) {
+        wire_points.reserve(mesh.indices.size() * 2);
+        for (std::size_t i = 0; i + 2 < mesh.indices.size(); i += 3) {
+            const unsigned int i0 = mesh.indices[i];
+            const unsigned int i1 = mesh.indices[i + 1];
+            const unsigned int i2 = mesh.indices[i + 2];
+            if (i0 >= mesh.positions.size() || i1 >= mesh.positions.size() ||
+                i2 >= mesh.positions.size())
+                continue;
+            const Vector3f& a = mesh.positions[i0];
+            const Vector3f& b = mesh.positions[i1];
+            const Vector3f& c = mesh.positions[i2];
+            wire_points.insert(wire_points.end(), {a, b, a, c, b, c});
+        }
+    }
+    std::vector<Vector3f> sample_points;
+    if (show_samples) sample_points = trail_ribbon_.debug_raw_samples();
+    std::vector<Vector3f> centerline_points;
+    if (show_centerline) centerline_points = trail_ribbon_.debug_centerline();
+
+    RibbonDebugStateGuard guard;
+    primitive_shader->use();
+    primitive_shader->set_uniform("view_projection", view_projection);
+    primitive_shader->set_uniform("model", I4f);
+    glEnable(GL_DEPTH_TEST);
+    glDepthMask(GL_FALSE);
+    glDisable(GL_BLEND);
+    glLineWidth(1.0f);
+    ribbon_debug_vao_->bind();
+
+    const auto draw_positions = [this](const std::vector<Vector3f>& points, GLenum mode) {
+        ribbon_debug_positions_->data.clear();
+        ribbon_debug_positions_->data.reserve(points.size() * 3);
+        for (const Vector3f& point: points)
+            ribbon_debug_positions_->data.insert(
+                ribbon_debug_positions_->data.end(), {point.x(), point.y(), point.z()});
+        ribbon_debug_positions_->to_gpu();
+        glDrawArrays(mode, 0, static_cast<GLsizei>(points.size()));
+    };
+
+    if (!wire_points.empty()) {
+        primitive_shader->set_uniform("color", Vector3f(RGB_COLOR(96, 158, 170)));
+        draw_positions(wire_points, GL_LINES);
+    }
+    if (!sample_points.empty()) {
+        primitive_shader->set_uniform("color", Vector3f(RGB_COLOR(255, 200, 86)));
+        glPointSize(5.0f);
+        draw_positions(sample_points, GL_POINTS);
+        glPointSize(1.0f);
+    }
+    if (centerline_points.size() >= 2) {
+        std::vector<Vector3f> segments;
+        segments.reserve((centerline_points.size() - 1) * 2);
+        for (std::size_t i = 0; i + 1 < centerline_points.size(); ++i) {
+            segments.push_back(centerline_points[i]);
+            segments.push_back(centerline_points[i + 1]);
+        }
+        primitive_shader->set_uniform("color", Vector3f(0.95f, 0.95f, 0.95f));
+        draw_positions(segments, GL_LINES);
+    }
+}
+
 void PreviewRenderer::update_trail_effects(Scene& scene, WorkingMode mode,
-                                           const DebugOptions& options,
+                                           DebugOptions& options,
                                            const TrailLabSettings& lab,
                                            const MouseViewportInput& mouse_input,
                                            double frame_dt)
@@ -634,6 +784,12 @@ void PreviewRenderer::update_trail_effects(Scene& scene, WorkingMode mode,
         camera_context.emitting = false;
         trail_ribbon_.update(camera_context);
     }
+
+    const RibbonMeshData& ribbon_mesh = trail_ribbon_.get_mesh_data();
+    options.trail_geometry_stats.raw_samples = trail_ribbon_.raw_sample_count();
+    options.trail_geometry_stats.centerline_points = trail_ribbon_.centerline_point_count();
+    options.trail_geometry_stats.vertices = ribbon_mesh.positions.size();
+    options.trail_geometry_stats.triangles = ribbon_mesh.indices.size() / 3u;
 }
 
 void PreviewRenderer::reset_trail_simulation()

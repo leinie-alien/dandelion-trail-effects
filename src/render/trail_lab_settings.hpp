@@ -10,11 +10,12 @@
 #include "../utils/rendering.hpp"
 
 enum class TrailLabPreset {
-    ModuleDefaults, IntegratedShowcase, EnergyTrail, FireTrail, SmokeTrail, StarGlow, Cube, HybridTrail, Custom
+    ModuleDefaults, IntegratedShowcase, EnergyTrail, FireTrail, SmokeTrail, StarGlow, Cube, HybridTrail,
+    SilkRibbon, HelixTrail, Custom
 };
 enum class TrailParticleType { Billboard, StarGlow, Cube };
-/*! \~chinese 六套展示预设各自的演示发射体样式（仅用于 Motion Emitter 演示模型）。 */
-enum class TrailEmitterStyle { Energy, Fire, Smoke, StarGlow, Cube, Stardust };
+/*! \~chinese 展示预设各自的演示发射体样式（仅用于 Motion Emitter 演示模型）。 */
+enum class TrailEmitterStyle { Energy, Fire, Smoke, StarGlow, Cube, Stardust, Helix };
 
 inline void update_selected_particle(TrailParticleType type, const TrailUpdateContext& context,
                                      ParticleTrail& billboard, StarCircleTrail& star, CubeParticleTrail& cube)
@@ -72,6 +73,8 @@ struct TrailLabSettings
         case TrailLabPreset::StarGlow: emitter_style = TrailEmitterStyle::StarGlow; break;
         case TrailLabPreset::Cube: emitter_style = TrailEmitterStyle::Cube; break;
         case TrailLabPreset::HybridTrail: emitter_style = TrailEmitterStyle::Stardust; break;
+        case TrailLabPreset::SilkRibbon: emitter_style = TrailEmitterStyle::Energy; break;
+        case TrailLabPreset::HelixTrail: emitter_style = TrailEmitterStyle::Helix; break;
         default: emitter_style = TrailEmitterStyle::Energy; break;
         }
         auto_replay = choice != TrailLabPreset::ModuleDefaults;
@@ -207,6 +210,63 @@ struct TrailLabSettings
             star_circle.initial_speed = 0.06f;
             star_circle.speed_spread = 0.20f;
             star_circle.gravity = Eigen::Vector3f(0.0f, 0.03f, 0.0f);
+        } else if (choice == TrailLabPreset::SilkRibbon) {
+            // 纯 Ribbon 展示：三维固定 Up 的波浪丝带，不叠加粒子与发光特效。
+            particle_type = TrailParticleType::Billboard;
+            motion.mode = MotionMode::Wave;
+            motion.start_position = Eigen::Vector3f(0.0f, 0.25f, 0.0f);
+            motion.wave_span = 1.25f;
+            motion.wave_amplitude = 0.55f;
+            motion.wave_depth = 0.45f;
+            motion.wave_frequency = 1.5f;
+            cycle_duration = 4.2f;
+            ribbon.lifetime = 3.9f;
+            ribbon.max_samples = 512;
+            ribbon.sample_distance = 0.035f;
+            ribbon.sample_angle = 0.10f;
+            ribbon.adaptive_sampling = true;
+            ribbon.width_start = 0.40f;
+            ribbon.width_end = 0.0f;
+            ribbon.width_curve = RibbonWidthCurve::Sine;
+            ribbon.width_power = 1.0f;
+            ribbon.camera_facing = false;
+            ribbon.up = Eigen::Vector3f(0.0f, 1.0f, 0.0f);
+            ribbon.smoothing_subdivisions = 3;
+            ribbon.arc_length_uv = true;
+            ribbon.uv_repeat_length = 0.9f;
+            ribbon.fade_time = 0.9f;
+            ribbon.fade_in_time = 0.05f;
+            ribbon.head_color = Eigen::Vector3f(0.76f, 0.66f, 0.93f);
+            ribbon.tail_color = Eigen::Vector3f(0.40f, 0.72f, 0.90f);
+            ribbon.opacity = 0.88f;
+        } else if (choice == TrailLabPreset::HelixTrail) {
+            // 纯 Ribbon 展示：持续移动发射点的三维螺旋能量条带。
+            particle_type = TrailParticleType::Billboard;
+            motion.mode = MotionMode::Helix;
+            motion.start_position = Eigen::Vector3f(-0.10f, -1.05f, 0.0f);
+            motion.helix_radius = 0.62f;
+            motion.helix_angular_speed = 3.5f;
+            motion.helix_axial_speed = 0.42f;
+            cycle_duration = 4.4f;
+            ribbon.lifetime = 4.1f;
+            ribbon.max_samples = 640;
+            ribbon.sample_distance = 0.025f;
+            ribbon.sample_angle = 0.10f;
+            ribbon.adaptive_sampling = true;
+            ribbon.width_start = 0.13f;
+            ribbon.width_end = 0.0f;
+            ribbon.width_curve = RibbonWidthCurve::Sine;
+            ribbon.width_power = 1.0f;
+            ribbon.camera_facing = true;
+            ribbon.up = Eigen::Vector3f(0.0f, 1.0f, 0.0f);
+            ribbon.smoothing_subdivisions = 3;
+            ribbon.arc_length_uv = true;
+            ribbon.uv_repeat_length = 0.6f;
+            ribbon.fade_time = 0.8f;
+            ribbon.fade_in_time = 0.0f;
+            ribbon.head_color = Eigen::Vector3f(0.32f, 0.86f, 1.0f);
+            ribbon.tail_color = Eigen::Vector3f(0.40f, 0.30f, 0.92f);
+            ribbon.opacity = 0.92f;
         } else if (choice == TrailLabPreset::EnergyTrail) {
             // 基础宽度 0.28 仍供 Smoke / Integrated Showcase 等路径沿用，仅 Energy 收细。
             ribbon.width_start = 0.16f;
@@ -223,7 +283,8 @@ struct TrailLabSettings
         options.particle_representation = ParticleRepresentation::Billboard;
         options.trail_show_ribbon = true;
         options.trail_show_particles = true;
-        options.trail_show_emitter = choice != TrailLabPreset::SmokeTrail;
+        options.trail_show_emitter =
+            choice != TrailLabPreset::SmokeTrail && choice != TrailLabPreset::SilkRibbon;
         options.trail_emitting = true;
         // 视口 Workspace / Showcase、网格与坐标轴开关独立于展示预设，预设切换不覆盖。
         options.trail_rendering = TrailRenderingParameters{};
@@ -252,6 +313,17 @@ struct TrailLabSettings
             render.glow_near_intensity = 0.15f;
             render.glow_far_intensity = 0.028f;
             render.stardust_blend = 1.0f;
+        } else if (choice == TrailLabPreset::SilkRibbon) {
+            options.trail_display = TrailDisplayMode::RibbonOnly;
+            options.trail_visual_style = TrailVisualStyle::Silk;
+            options.trail_show_particles = false;
+            render.ribbon_opacity = 0.96f;
+            render.ribbon_flow_speed = 0.08f;
+        } else if (choice == TrailLabPreset::HelixTrail) {
+            options.trail_display = TrailDisplayMode::RibbonOnly;
+            options.trail_visual_style = TrailVisualStyle::Energy;
+            render.ribbon_opacity = 0.94f;
+            render.ribbon_flow_speed = 0.20f;
         } else {
             render.ribbon_flow_speed = 0.28f;
             render.ribbon_opacity = 0.94f;
@@ -263,6 +335,8 @@ struct TrailLabSettings
         if (preset == TrailLabPreset::SmokeTrail) return Eigen::Vector3f(0.0f, 1.45f, 7.8f);
         if (preset == TrailLabPreset::Cube) return Eigen::Vector3f(1.25f, 1.75f, 7.6f);
         if (preset == TrailLabPreset::HybridTrail) return Eigen::Vector3f(-0.45f, 1.55f, 6.4f);
+        if (preset == TrailLabPreset::SilkRibbon) return Eigen::Vector3f(0.0f, 1.30f, 7.1f);
+        if (preset == TrailLabPreset::HelixTrail) return Eigen::Vector3f(2.2f, 1.05f, 6.4f);
         return Eigen::Vector3f(0.0f, 1.35f, 7.8f);
     }
 
@@ -271,6 +345,8 @@ struct TrailLabSettings
         if (preset == TrailLabPreset::SmokeTrail) return Eigen::Vector3f(0.0f, 0.15f, 0.0f);
         if (preset == TrailLabPreset::Cube) return Eigen::Vector3f(-0.15f, 0.25f, 0.0f);
         if (preset == TrailLabPreset::HybridTrail) return Eigen::Vector3f(-0.95f, 0.20f, 0.0f);
+        if (preset == TrailLabPreset::SilkRibbon) return Eigen::Vector3f(0.0f, 0.12f, 0.0f);
+        if (preset == TrailLabPreset::HelixTrail) return Eigen::Vector3f(-0.05f, -0.12f, 0.0f);
         return Eigen::Vector3f(0.0f, 0.5f, 0.0f);
     }
 

@@ -5,10 +5,10 @@
 ## 最短操作
 
 1. 打开 Dandelion，进入 **Simulate → Trail**（默认子页）。
-2. 在 **Effect Presets** 的 2×3 按钮（`Energy` / `Fire` / `Smoke` / `Star & Glow` / `Digital Dissolve` / `Stardust`）中选择预设，再点击 **Play Preset**。Play Preset 会应用该预设的算法、显示与渲染参数，开始模拟并重播拖尾；数据源为 `Motion Emitter` 时还会恢复展示相机，`Scene Object` 与 `Mouse Cursor` 保持当前相机。仅点击预设按钮只更新草稿参数，需要再点 **Apply & Restart** 或 **Play Preset** 才会生效。
+2. 在 **Effect Presets** 的 2×4 按钮（`Energy` / `Fire`、`Smoke` / `Star & Glow`、`Digital Dissolve` / `Stardust`、`Silk Ribbon` / `Helix Trail`）中选择预设，再点击 **Play Preset**。Play Preset 会应用该预设的算法、显示与渲染参数，开始模拟并重播拖尾；数据源为 `Motion Emitter` 时还会恢复展示相机，`Scene Object` 与 `Mouse Cursor` 保持当前相机。仅点击预设按钮只更新草稿参数，需要再点 **Apply & Restart** 或 **Play Preset** 才会生效。
 3. 视口右上角工具栏 `Workspace | Showcase | Grid | Axes | Restore Camera` 控制显示环境：`Workspace` 为 `#1C2128` 背景、有限范围细网格与柔和坐标轴；`Showcase` 为 `#101217` 干净背景并隐藏网格与坐标轴。切换视口模式不会重置拖尾，也不会被预设切换覆盖。
-4. 在 **Display** 切换 `Display Mode`：`Ribbon` / `Particle` / `Both`，实时观察同一条轨迹；`Particle Type`（Billboard / Star & Glow / 3D Cube）修改后点击 **Apply & Restart**；`Visual Style`（Energy / Fire / Natural (Smoke)）与 `Billboard Appearance` 可实时调整。
-5. 展开 **Advanced Parameters** → **Rendering**，调透明度、纹理流动速度、光晕、Smoke Detail、Cube Material 或 Stardust Blend，可实时观察；修改 **Motion** / **Ribbon** / **Particles** 算法参数后点击底栏 **Apply & Restart**。`Motion` 中的 `Cycle Duration` 仅在开启 `Auto Replay` 时显示。
+4. 在 **Display** 切换 `Display Mode`：`Ribbon` / `Particle` / `Both`，实时观察同一条轨迹；`Particle Type`（Billboard / Star & Glow / 3D Cube）修改后点击 **Apply & Restart**；`Visual Style`（Energy / Fire / Natural (Smoke) / Silk）与 `Billboard Appearance` 可实时调整。
+5. 展开 **Advanced Parameters** → **Rendering**，调透明度、纹理流动速度、光晕、Smoke Detail、Cube Material 或 Stardust Blend，可实时观察；修改 **Motion** / **Ribbon** / **Particles** 算法参数后点击底栏 **Apply & Restart**。`Motion` 会按 Motion Mode 仅显示相关参数（Uniform Linear / Projectile、Wave、Helix）；`Cycle Duration` 仅在开启 `Auto Replay` 时显示。**Advanced → Ribbon → Geometry Debug** 可展开显示线框、采样点、中心线与真实几何统计（默认折叠且调试层默认关闭）。
 6. 底栏固定按钮：**Apply & Restart**、**Restart Trajectory**、**Emit New Trail**、**Auto Replay**（仅 Motion Emitter 显示）。关闭 `Emit New Trail` 与 `Auto Replay` 可观察旧拖尾自然消散；**Simulate → Scene** 的 `Start` / `Stop` / `Reset` 控制场景物理模拟，与拖尾发射相互独立。按住鼠标中键或 Alt/Ctrl + 左键可旋转/平移相机，滚轮缩放；`Restore Camera` 恢复当前预设展示机位。
 
 Render 页的 **Trail Effects → Rendering Settings** 与 Simulate 页使用同一份显示和渲染状态；演示时留在 Simulate 页即可。
@@ -27,6 +27,8 @@ Render 页的 **Trail Effects → Rendering Settings** 与 Simulate 页使用同
 | Star & Glow（`Star & Glow`） | Particle / Star & Glow / Energy | 斜向抛物线，3.1 秒循环；星 20/s（尺寸 0.09–0.18）、圆点 36/s（尺寸 0.025–0.06）；近/远光晕 0.12 / 0.025；暖金白色发光光点发射体（无星形/球体轮廓） | [截图](images/visual_polish_final/04_star_glow.png) |
 | Digital Dissolve (3D Cube)（`Digital Dissolve`） | Particle / 3D Cube | 纵深抛物线，2.8 秒循环；立方体 90/s、寿命 1.4 秒、尺寸 0.035–0.10、初速 0.10 / 扩散 0.22、重力 (0, -0.20, 0)、淡出起点 0.40；Enhanced 数字碎片材质（Cube Material = 1）；缓慢自转的银蓝 3D 立方体发射体 | [截图](images/visual_polish_final/05_digital_dissolve.png) |
 | Hybrid Trail（`Stardust`） | Both / Star & Glow / Energy | 匀速直线，3.4 秒循环；Ribbon 宽 0.20、青蓝外缘与浅青白核心；星 16/s（尺寸 0.10–0.15）、圆点 32/s；近/远光晕 0.15 / 0.028；Stardust Blend = 1；冰青发光球发射体 | [截图](images/visual_polish_final/06_stardust.png) |
+| Silk Ribbon（`Silk Ribbon`） | Ribbon Only / Billboard / Silk | Wave 三维波浪，4.2 秒循环；Ribbon 宽 0.40、寿命 3.9 秒、固定 Up、Catmull-Rom 细分 3、自适应采样、Arc Length UV；淡紫→青蓝；默认隐藏发射体 | [截图](images/ribbon_showcase/01_silk_ribbon.png) |
+| Helix Trail（`Helix Trail`） | Ribbon Only / Billboard / Energy | Helix 三维螺旋，4.4 秒循环；Ribbon 宽 0.13、寿命 4.1 秒（约 2.3 圈）、Camera Facing 开启、Catmull-Rom 细分 3、自适应采样、Arc Length UV；青蓝→蓝紫；青白色小光点发射体 | [截图](images/ribbon_showcase/02_helix_trail.png) |
 
 `More Presets...` 下拉提供 `Module Defaults`（保留 A/B 模块原始配置，关闭 Auto Replay）、`Integrated Showcase`（原集成场景演示轨迹）与 `Custom`（调参后由界面标记为自定义）。
 
@@ -36,6 +38,7 @@ Render 页的 **Trail Effects → Rendering Settings** 与 Simulate 页使用同
 - **Star & Glow** 复用 B2 的双纹理与形状相关近远光晕，倍率仍为 1.8 / 2.6，模糊半径 0.09，光晕采用加法混合。B2 的圆周运动不属于公共 `MotionEmitter`，正式预设沿用抛物线。
 - **Digital Dissolve** 复用 B3 的实例化立方体和方向光，在 C 侧 Shader 中实现深蓝 / 银蓝 / 青蓝数字碎片材质，在 Lambert 漫反射之上加入 Blinn–Phong 高光、适度 Fresnel 与克制的青色边缘提亮。它不包含真实网格分解算法。
 - **Hybrid Trail（Stardust）** 在 Energy Ribbon 路径上加入青蓝外缘、浅青白核心与围绕条带分布的浅金–冰青星尘，由 `Stardust Blend` 控制最终配色混合权重。
+- **Silk Ribbon** 使用独立轻量 `Silk` 材质分支（柔和半透明丝带、无中心强发光/噪声/火焰），Camera Facing 关闭、由固定 Up 构建真实空间条带；**Helix Trail** 由 Helix 解析轨迹驱动发射点，通过 RibbonTrail 历史采样与动态网格生成（非静态螺旋网格）。两套预设的 Geometry Debug 与算法对照截图见 `docs/images/ribbon_showcase/`。
 
 ## 星尘能量拖尾与数字碎片拖尾
 
@@ -68,7 +71,7 @@ Energy 的对照使用同一轨迹、相机与约 1.2 秒的模拟时刻：[原 
 
 Fire 的对照使用同一相机与约 1.2 秒的模拟时刻；新版按演示需求改为更陡的轨迹：[原 Fire](images/trail_visual_final/before_fire_combined.png) → [新版 Fire](images/trail_visual_final/after_fire_combined.png)。新版使用连续噪声扰动外缘和亮度，降低火星密度并增强暖色辨识度。
 
-最终界面与六套预设实机截图见 [README](../README.md#最终界面截图) 和 `docs/images/visual_polish_final/`（含 Energy、Star & Glow、Digital Dissolve 优化前后对照）。
+最终界面与八套预设实机截图见 [README](../README.md#最终界面截图)、`docs/images/visual_polish_final/` 与 `docs/images/ribbon_showcase/`（含 Silk Ribbon / Helix Trail 及 Geometry Debug、宽度曲线、生命周期对照）。
 
 ## 建议录屏顺序
 

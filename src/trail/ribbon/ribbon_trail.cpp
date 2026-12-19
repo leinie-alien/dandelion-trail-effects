@@ -111,6 +111,40 @@ const RibbonConfig& RibbonTrail::get_config() const
     return config_;
 }
 
+std::size_t RibbonTrail::raw_sample_count() const noexcept
+{
+    return samples_.size();
+}
+
+std::size_t RibbonTrail::centerline_point_count() const noexcept
+{
+    if (samples_.empty())
+        return 0;
+    const int subdivisions = std::clamp(config_.smoothing_subdivisions, 0, 32);
+    if (subdivisions <= 0 || samples_.size() < 2)
+        return samples_.size();
+    return (samples_.size() - 1) * static_cast<std::size_t>(subdivisions) + 1;
+}
+
+std::vector<Eigen::Vector3f> RibbonTrail::debug_raw_samples() const
+{
+    std::vector<Eigen::Vector3f> points;
+    points.reserve(samples_.size());
+    for (const Sample& sample: samples_)
+        points.push_back(sample.position);
+    return points;
+}
+
+std::vector<Eigen::Vector3f> RibbonTrail::debug_centerline() const
+{
+    const std::vector<Sample> line = build_centerline();
+    std::vector<Eigen::Vector3f> points;
+    points.reserve(line.size());
+    for (const Sample& sample: line)
+        points.push_back(sample.position);
+    return points;
+}
+
 void RibbonTrail::sanitize_config()
 {
     // ---- 寿命：必须为正的有限值，否则回退默认（它是所有年龄判断的分母/阈值） ----

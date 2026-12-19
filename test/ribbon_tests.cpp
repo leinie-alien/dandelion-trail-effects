@@ -367,3 +367,97 @@ TEST_CASE("RibbonTrail respects max_samples", "[ribbon]")
     CHECK(mesh.positions.size() <= config.max_samples * 2u);
     check_mesh_invariants(mesh);
 }
+
+
+// 验证只读调试接口与真实网格/样本/统计一致，并覆盖生命周期清空。
+TEST_CASE("RibbonTrail debug accessors match mesh and lifetime", "[ribbon]")
+{
+    RibbonConfig config;
+    config.lifetime = 1.0f;
+    config.fade_time = 0.5f;
+    config.sample_distance = 0.2f;
+    config.adaptive_sampling = false;
+    config.smoothing_subdivisions = 0;
+    config.width_start = 0.2f;
+    config.width_end = 0.1f;
+
+    RibbonTrail smooth0(config);
+    for (int i = 0; i < 8; ++i) {
+        smooth0.update(make_context(
+            0.05f, Vector3f(0.15f * static_cast<float>(i), 0.1f * std::sin(0.7f * i), 0.0f),
+            true
+        ));
+    }
+    const std::size_t raw0 = smooth0.raw_sample_count();
+    REQUIRE(raw0 >= 3);
+    CHECK(smooth0.debug_raw_samples().size() == raw0);
+    CHECK(smooth0.centerline_point_count() == raw0);
+    CHECK(smooth0.debug_centerline().size() == raw0);
+    const RibbonMeshData& mesh0 = smooth0.get_mesh_data();
+    CHECK(mesh0.positions.size() == 2u * raw0);
+    CHECK(mesh0.indices.size() / 3u == 2u * (raw0 - 1u));
+    check_mesh_invariants(mesh0);
+
+    // 同一批输入在 Catmull-Rom 细分 4 后：原始样本数不变，中心线与顶点/三角形数按公式增加。
+    config.smoothing_subdivisions = 4;
+    RibbonTrail smooth4(config);
+    for (int i = 0; i < 8; ++i) {
+        smooth4.update(make_context(
+            0.05f, Vector3f(0.15f * static_cast<float>(i), 0.1f * std::sin(0.7f * i), 0.0f),
+            true
+        ));
+    }
+    const std::size_t raw4 = smooth4.raw_sample_count();
+    const std::size_t center4 = (raw4 - 1u) * 4u + 1u;
+    CHECK(raw4 == raw0);
+    CHECK(smooth4.centerline_point_count() == center4);
+    CHECK(smooth4.debug_centerline().size() == center4);
+    CHECK(smooth4.get_mesh_data().positions.size() == 2u * center4);
+    CHECK(smooth4.get_mesh_data().indices.size() / 3u == 2u * (center4 - 1u));
+    check_mesh_invariants(smooth4.get_mesh_data());
+
+    // 关闭发射并推进超过寿命：样本、中心线与网格清空，统计归零。
+    smooth0.update(make_context(1.5f, Vector3f(5.0f, 0.0f, 0.0f), false));
+    CHECK(smooth0.raw_sample_count() == 0);
+    CHECK(smooth0.centerline_point_count() == 0);
+    CHECK(smooth0.debug_raw_samples().empty());
+    CHECK(smooth0.debug_centerline().empty());
+    CHECK(smooth0.get_mesh_data().positions.empty());
+    CHECK(smooth0.get_mesh_data().indices.empty());
+
+    smooth0.clear();
+    CHECK(smooth0.raw_sample_count() == 0);
+    CHECK(smooth0.get_mesh_data().indices.empty());
+}
+
+// 验证曲率自适应采样在弯曲轨迹上确实产生更多真实样本（同路径、同距离阈值）。
+TEST_CASE("RibbonTrail adaptive sampling increases samples on curved path", "[ribbon]")
+{
+    RibbonConfig base;
+    base.lifetime = 100.0f;
+    base.fade_time = 100.0f;
+    base.max_samples = 1024;
+    base.sample_distance = 0.10f;
+    base.sample_angle = 0.04f;
+    base.smoothing_subdivisions = 0;
+
+    RibbonConfig adaptive = base;
+    adaptive.adaptive_sampling = true;
+    base.adaptive_sampling = false;
+
+    RibbonTrail off(base);
+    RibbonTrail on(adaptive);
+    constexpr float radius = 0.5f;
+    for (int i = 0; i <= 90; ++i) {
+        const float angle = 0.06f * static_cast<float>(i);
+        const Vector3f position(radius * std::cos(angle), radius * std::sin(angle), 0.0f);
+        const auto ctx = make_context(1.0f / 60.0f, position, true);
+        off.update(ctx);
+        on.update(ctx);
+    }
+    CHECK(off.raw_sample_count() >= 2u);
+    CHECK(on.raw_sample_count() > off.raw_sample_count());
+    CHECK(on.debug_raw_samples().size() == on.raw_sample_count());
+    check_mesh_invariants(off.get_mesh_data());
+    check_mesh_invariants(on.get_mesh_data());
+}

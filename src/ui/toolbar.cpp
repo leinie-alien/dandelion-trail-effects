@@ -1047,19 +1047,21 @@ void Toolbar::render_presets_section(Scene& scene)
         const char*    label;
         ImVec4         swatch;
     };
-    const PresetEntry entries[6] = {
+    const PresetEntry entries[8] = {
         {TrailLabPreset::EnergyTrail, "Energy", ui_hex(79, 195, 224)},
         {TrailLabPreset::FireTrail, "Fire", ui_hex(242, 147, 78)},
         {TrailLabPreset::SmokeTrail, "Smoke", ui_hex(184, 194, 204)},
         {TrailLabPreset::StarGlow, "Star & Glow", ui_hex(242, 217, 138)},
         {TrailLabPreset::Cube, "Digital Dissolve", ui_hex(141, 182, 217)},
         {TrailLabPreset::HybridTrail, "Stardust", ui_hex(158, 230, 242)},
+        {TrailLabPreset::SilkRibbon, "Silk Ribbon", ui_hex(172, 164, 232)},
+        {TrailLabPreset::HelixTrail, "Helix Trail", ui_hex(104, 196, 236)},
     };
     const float gap    = px(5.0f);
     const float full_w = ImGui::GetContentRegionAvail().x;
     const float bw     = (full_w - gap) * 0.5f;
     const float bh     = px(26.0f);
-    for (int i = 0; i < 6; ++i) {
+    for (int i = 0; i < 8; ++i) {
         if (i % 2 != 0) ImGui::SameLine(0.0f, gap);
         if (preset_button(
                 entries[i].label, entries[i].swatch, trail_lab.preset == entries[i].preset,
@@ -1071,6 +1073,10 @@ void Toolbar::render_presets_section(Scene& scene)
             const char* tip = "Select preset and update draft parameters. Use Apply & Restart to commit, or Play Preset to apply and replay.";
             if (entries[i].preset == TrailLabPreset::HybridTrail)
                 tip = "Stardust (Hybrid Trail): select preset and update draft parameters. Use Apply & Restart to commit, or Play Preset to apply and replay.";
+            else if (entries[i].preset == TrailLabPreset::SilkRibbon)
+                tip = "Silk Ribbon: fixed-up 3D ribbon-only showcase using the Wave trajectory. Use Apply & Restart or Play Preset to preview.";
+            else if (entries[i].preset == TrailLabPreset::HelixTrail)
+                tip = "Helix Trail: ribbon-only 3D helix showcase using the Helix trajectory. Use Apply & Restart or Play Preset to preview.";
             ImGui::SetTooltip("%s", tip);
         }
     }
@@ -1126,11 +1132,13 @@ void Toolbar::render_trail_source_section(Scene& scene)
         trail_lab.source_type = static_cast<TrailSourceType>(source_index);
     }
     if (trail_lab.source_type == TrailSourceType::MotionEmitter) {
-        static const char* const motion_modes[] = {"Uniform Linear", "Projectile"};
+        static const char* const motion_modes[] = {
+            "Uniform Linear", "Projectile", "Wave", "Helix"
+        };
         int mode_index = static_cast<int>(trail_lab.motion.mode);
         if (prop_combo(
                 "Motion Mode", "Trajectory mode of the Motion Emitter.", &mode_index,
-                motion_modes, 2
+                motion_modes, 4
             )) {
             trail_lab.motion.mode = static_cast<MotionMode>(mode_index);
             trail_lab.preset      = TrailLabPreset::Custom;
@@ -1241,10 +1249,10 @@ void Toolbar::render_trail_display_settings()
     }
     prop_row_end();
 
-    static const char* const style_names[] = {"Energy", "Fire", "Natural (Smoke)"};
+    static const char* const style_names[] = {"Energy", "Fire", "Natural (Smoke)", "Silk"};
     int style = static_cast<int>(debug_options.trail_visual_style);
     if (prop_combo(
-            "Visual Style", "Visual style for ribbons and Billboards.", &style, style_names, 3
+            "Visual Style", "Visual style for ribbons and Billboards.", &style, style_names, 4
         )) {
         debug_options.trail_visual_style = static_cast<TrailVisualStyle>(style);
     }
@@ -1259,7 +1267,8 @@ void Toolbar::render_trail_display_settings()
         }
     }
     prop_checkbox(
-        "Show Emitter", "Show the emitter helper sphere for Motion Emitter / Scene Object sources.",
+        "Show Emitter",
+        "Show or hide the demonstration emitter (and the Scene Object attach helper).",
         &debug_options.trail_show_emitter
     );
     end_properties();
@@ -1363,19 +1372,59 @@ void Toolbar::render_advanced_section(Scene& scene)
                 scroll_to_motion_ = false;
             }
             if (begin_properties("##adv_motion")) {
+                const MotionMode motion_mode = trail_lab.motion.mode;
+                const bool analytic_motion = motion_mode == MotionMode::Wave ||
+                                             motion_mode == MotionMode::Helix;
                 edited |= prop_vec3(
-                    "Start Position", "World-space emitter start position.",
+                    analytic_motion ? "Center Position" : "Start Position",
+                    analytic_motion ? "World-space center/base position of the analytic trajectory."
+                                    : "World-space emitter start position.",
                     trail_lab.motion.start_position.data(), 0.02f, -20.0f, 20.0f, "%.2f"
                 );
-                edited |= prop_vec3(
-                    "Initial Velocity", "Initial emitter velocity (world units/s).",
-                    trail_lab.motion.initial_velocity.data(), 0.02f, -20.0f, 20.0f, "%.2f"
-                );
-                edited |= prop_vec3(
-                    "Gravity",
-                    "Gravity acceleration (world units/s^2). Affects Projectile mode only.",
-                    trail_lab.motion.gravity.data(), 0.02f, -30.0f, 30.0f, "%.2f"
-                );
+                if (motion_mode == MotionMode::UniformLinear ||
+                    motion_mode == MotionMode::Projectile) {
+                    edited |= prop_vec3(
+                        "Initial Velocity", "Initial emitter velocity (world units/s).",
+                        trail_lab.motion.initial_velocity.data(), 0.02f, -20.0f, 20.0f, "%.2f"
+                    );
+                }
+                if (motion_mode == MotionMode::Projectile) {
+                    edited |= prop_vec3(
+                        "Gravity",
+                        "Gravity acceleration (world units/s^2). Affects Projectile mode only.",
+                        trail_lab.motion.gravity.data(), 0.02f, -30.0f, 30.0f, "%.2f"
+                    );
+                } else if (motion_mode == MotionMode::Wave) {
+                    edited |= prop_slider_float(
+                        "Wave Span", "Half-span of the 3D wave along X.",
+                        &trail_lab.motion.wave_span, 0.10f, 3.0f
+                    );
+                    edited |= prop_slider_float(
+                        "Wave Amplitude", "Vertical wave amplitude along Y.",
+                        &trail_lab.motion.wave_amplitude, 0.0f, 1.5f
+                    );
+                    edited |= prop_slider_float(
+                        "Wave Depth", "Spatial depth amplitude along Z.",
+                        &trail_lab.motion.wave_depth, 0.0f, 1.5f
+                    );
+                    edited |= prop_slider_float(
+                        "Wave Frequency", "Wave angular frequency (rad/s).",
+                        &trail_lab.motion.wave_frequency, 0.2f, 4.0f
+                    );
+                } else if (motion_mode == MotionMode::Helix) {
+                    edited |= prop_slider_float(
+                        "Helix Radius", "Radius of the 3D helix around its Y axis.",
+                        &trail_lab.motion.helix_radius, 0.05f, 1.5f
+                    );
+                    edited |= prop_slider_float(
+                        "Angular Speed", "Angular speed around the helix axis (rad/s).",
+                        &trail_lab.motion.helix_angular_speed, 0.2f, 8.0f
+                    );
+                    edited |= prop_slider_float(
+                        "Axial Speed", "Travel speed along the helix axis (units/s).",
+                        &trail_lab.motion.helix_axial_speed, -2.0f, 2.0f
+                    );
+                }
                 if (trail_lab.auto_replay) {
                     (void)prop_slider_float(
                         "Cycle Duration", "Replay period of the Motion Emitter cycle.",
@@ -1463,6 +1512,43 @@ void Toolbar::render_advanced_section(Scene& scene)
                 0.0f, 1.0f
             );
             end_properties();
+        }
+        if (ImGui::CollapsingHeader("Geometry Debug")) {
+            if (begin_properties("##ribbon_debug_props")) {
+                prop_checkbox(
+                    "Show Wireframe",
+                    "Draw the actual ribbon triangle mesh wireframe in low-saturation cyan.",
+                    &debug_options.trail_geometry_wireframe
+                );
+                prop_checkbox(
+                    "Show Sample Points",
+                    "Draw the raw RibbonTrail history sample points in warm yellow.",
+                    &debug_options.trail_geometry_sample_points
+                );
+                prop_checkbox(
+                    "Show Centerline",
+                    "Draw the smoothed centerline used for mesh generation in thin white.",
+                    &debug_options.trail_geometry_centerline
+                );
+                end_properties();
+            }
+            const TrailGeometryStats& stats = debug_options.trail_geometry_stats;
+            if (begin_properties("##ribbon_debug_stats")) {
+                prop_row_begin("Raw Samples", "Number of raw trajectory samples currently stored.");
+                ImGui::Text("%zu", stats.raw_samples);
+                prop_row_end();
+                prop_row_begin("Centerline Points",
+                               "Number of centerline points after Catmull-Rom smoothing.");
+                ImGui::Text("%zu", stats.centerline_points);
+                prop_row_end();
+                prop_row_begin("Vertices", "Actual vertex count of the generated ribbon mesh.");
+                ImGui::Text("%zu", stats.vertices);
+                prop_row_end();
+                prop_row_begin("Triangles", "Actual triangle count of the generated ribbon mesh.");
+                ImGui::Text("%zu", stats.triangles);
+                prop_row_end();
+                end_properties();
+            }
         }
     }
 

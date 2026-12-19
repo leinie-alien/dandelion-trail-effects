@@ -180,6 +180,15 @@ public:
     /*! \~chinese 返回当前配置的只读引用（供 GUI 回显）。 */
     const RibbonConfig& get_config() const;
 
+    /*! \~chinese 当前原始历史样本数量（只读调试/统计接口）。 */
+    std::size_t raw_sample_count() const noexcept;
+    /*! \~chinese 当前经 Catmull-Rom 平滑后的中心线点数（只读调试/统计接口）。 */
+    std::size_t centerline_point_count() const noexcept;
+    /*! \~chinese 返回原始历史样本位置副本（从最老到最新，只读调试接口）。 */
+    std::vector<Eigen::Vector3f> debug_raw_samples() const;
+    /*! \~chinese 返回当前平滑中心线位置副本（从最老到最新，只读调试接口）。 */
+    std::vector<Eigen::Vector3f> debug_centerline() const;
+
 private:
     /*! \~chinese 轨迹上的一个采样点（私有状态，C 不可访问）。 */
     struct Sample
