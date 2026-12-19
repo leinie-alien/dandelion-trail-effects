@@ -33,6 +33,7 @@ Pop-Location
 - 第一个过滤运行全部 Trail 专项用例，覆盖 `[trail-source]` 与 `[mouse-input]`。
 - 第二个过滤运行基础用例。
 - 不带过滤运行全量测试；必须在 `build-test` 目录下运行，因为原 Dandelion 几何/渲染用例使用 `../input`、`../ans` 相对路径。不要为了跑通全量测试自行生成或替换参考样本。
+- Wave 曲率自适应对照的离线辅助程序位于 `tools/wave_adaptive_analysis/`，独立 CMake 目标直接复用 `src/trail/ribbon/ribbon_trail.cpp`；其参数、构建/运行命令、误差计算方法与预期输出见该目录 `README.md`，构建目录位于被忽略的 `build/` 下，不提交编译产物。
 
 ## GitHub Actions
 
@@ -48,7 +49,7 @@ Pop-Location
 
 ## 测试结果与已知限制
 
-2026-12-19 最终交付阶段曾用 `git archive HEAD` 导出仅含 Git 跟踪文件的干净目录，重新 Configure 并构建 Release 主程序与测试目标，使用 `run_dandelion.bat` 启动并验证资源加载与 `examples/cube.obj` 演示。新增 Silk Ribbon / Helix Trail 预设、Wave / Helix 运动模式与 Ribbon Geometry Debug 后，在当前 `feature/trail-final` 工作区重新构建 Release 主程序与测试目标并运行下表测试；随后调整 Wave 非平面轨迹、Silk 参数/展示相机与 Helix 展示相机（并更新 Wave 解析位置/速度测试断言），再次重新构建 Release 主程序与测试目标后重新运行测试（本轮未重新导出干净副本）：
+2026-12-19 最终交付阶段（v1.0.0）与 v1.1.0 阶段均用 `git archive HEAD` 导出仅含 Git 跟踪文件的干净目录，重新 Configure 并构建 Release 主程序与测试目标。v1.1.0 干净副本的测试结果与当前工作区一致；并在干净构建上启动 GUI 验证了八套预设、Scene Object 自主运动、Mouse Drag、Mouse Cursor、Geometry Debug 与参数修改功能，同时验证了 `tools/wave_adaptive_analysis/` 可复现预期输出：
 
 | 范围 | 用例 | 断言 | 结果 |
 | --- | --- | --- | --- |

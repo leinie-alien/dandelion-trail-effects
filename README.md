@@ -168,7 +168,7 @@ Camera Facing 对照（`11` / `12`）使用 Helix Trail：同一预设、同一�
 
 ## 验证与限制
 
-此前已从最终交付 Git 跟踪文件导出的干净副本完成 Release 构建、启动与资源加载验证。新增 Silk Ribbon / Helix Trail 预设、Wave / Helix 运动模式与 Ribbon Geometry Debug 后，在当前 `feature/trail-final` 工作区完成 Release 主程序与测试目标构建，并实际启动 GUI 验证原六套预设回归、两套纯 Ribbon 预设、Geometry Debug、Scene Object 与 Mouse Cursor 兼容性；本轮调整 Wave 轨迹、Silk 参数与两套预设展示相机后重新构建 Release 主程序与测试目标，并重新采集展示与对照截图。自动化测试结果：
+2026-12-19 最终交付阶段与 v1.1.0 阶段均从 Git 跟踪文件导出仅含源码/资源的干净副本，重新 Configure 并构建 Release 主程序与测试目标；在干净构建上实际启动 GUI 验证八套预设、Scene Object 自主运动、Mouse Drag、Mouse Cursor、Geometry Debug 与参数修改功能，并完成 Wave 曲率自适应离线辅助程序复现。自动化测试结果（干净副本）：
 
 - Trail 专项（`[trail],[ribbon],[trail-integration],[trail-clock],[trail-lab],[trail-modes],[trail-source],[mouse-input]`）：**48 例 / 7286 条断言全部通过**（含更新后的 Wave 解析位置/速度断言、Wave/Helix 轨迹、Ribbon Geometry Debug、曲率自适应采样与两套纯 Ribbon 预设参数测试）。
 - `[basic]`：2 例 / 15 条断言通过。
