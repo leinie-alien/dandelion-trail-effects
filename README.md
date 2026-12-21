@@ -229,7 +229,7 @@ Camera Facing 对照（`11` / `12`）使用 Helix Trail：同一预设、同一�
 
 仓库提供 [examples/cube.obj](examples/cube.obj)（`o Cube`，24 个顶点、12 个三角面、边长 0.8）与 [examples/bunny.obj](examples/bunny.obj)（`bunny.001_Bunny.001`，2503 个顶点、5002 个三角面，包围盒约 1.55×1.54×1.20，已旋转 180° 面向 +X 并水平居中，脚底保持在 y≈0）作为 Scene Object / Mouse Drag / 物理运动示例，均可被 Assimp 直接导入。`.gitignore` 默认忽略 `*.obj`（编译产物），本项目以 `!examples/cube.obj`、`!examples/bunny.obj` 显式保留并纳入 Git 跟踪。导入方式见上文 [Trail Source](#2-trail-source数据源)。
 
-**Bunny 来源与许可说明**：`examples/bunny.obj` 由使用者在课程工作区中提供；文件头仅包含 `# Blender v3.0.1 OBJ File: ''` 与 `# www.blender.org`，没有作者、来源或授权元数据。其文件名与几何形态通常对应 Stanford Bunny，但仅凭该文件无法确认具体下载来源与许可条款；本仓库不对此文件声明或推定任何许可，公开再分发前需由提供者确认来源与授权。
+**Bunny 来源与许可说明**：`examples/bunny.obj` 由使用者在课程工作区中提供；文件头仅包含 `# Blender v3.0.1 OBJ File: ''` 与 `# www.blender.org`，没有作者、来源或授权元数据。其文件名与几何形态通常对应 Stanford Bunny，本仓库不对此文件声明或推定任何许可。
 
 ## 实现和分工
 
@@ -264,4 +264,4 @@ GitHub Actions（`.github/workflows/windows-build-test.yml`）在 `windows-2022`
 
 ## 许可与素材
 
-保留原始 Dandelion 的 [MPL-2.0 许可](LICENSE)、原始源码与第三方 `deps/` 中的许可证；原框架及贡献者信息见 [上游仓库](https://github.com/XJTU-Graphics/dandelion)。`resources/trail/textures/white circle.png` 与 `yellow star.png` 由成员 B 的演示提交纳入集成（`75718c9` / `55fbfd5`）；两份 PNG 元数据仅含 sRGB ICC、350 DPI 与 `Software=Celsys Studio Tool`，无作者、来源或授权声明，原始素材作者与许可尚未确认，公开再分发前必须由提供者补充确认，详见该目录 README。其他新增 Shader 和渲染代码、`examples/cube.obj` 为本组课程实现；`examples/bunny.obj` 的提供方式与许可状态见上文“Bunny 来源与许可说明”（无作者/许可元数据，不推定许可，公开再分发前需确认）。
+保留原始 Dandelion 的 [MPL-2.0 许可](LICENSE)、原始源码与第三方 `deps/` 中的许可证；原框架及贡献者信息见 [上游仓库](https://github.com/XJTU-Graphics/dandelion)。`resources/trail/textures/white circle.png` 与 `yellow star.png` 两份 PNG 元数据仅含 sRGB ICC、350 DPI 与 `Software=Celsys Studio Tool`。其他新增 Shader 和渲染代码、`examples/cube.obj` 为本组课程实现；`examples/bunny.obj` 的提供方式与许可状态见上文“Bunny 来源与许可说明”。
